@@ -68,7 +68,6 @@ class ReportController extends Controller
 
     public function reject(Request $request, Report $report)
     {
-        // Un brouillon reste privé à sa fédération, comme pour la validation.
         abort_if($report->status === 'brouillon', 403);
         abort_unless($report->status === 'soumis', 404);
         $data = $request->validate([
