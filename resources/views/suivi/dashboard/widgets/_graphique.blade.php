@@ -4,7 +4,7 @@
 @else
     <div style="height:{{ $hauteur ?? 240 }}px"><canvas id="{{ $id }}"></canvas></div>
     @push('widgets')
-        <script>
+        <script @nonce>
             graphique(@json($id), @json($type), @json($d['labels']),
                 [{label: @json($serie ?? 'Talents'), data: @json($d['valeurs']), backgroundColor: @json($type === 'bar') ? PALETTE[0] : PALETTE}],
                 @json($type === 'bar') ? {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}} : {});

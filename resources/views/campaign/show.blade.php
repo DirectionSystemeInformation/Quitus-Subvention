@@ -200,8 +200,8 @@
                         @foreach ($campaign->allocations as $allocation)
                             <tr>
                                 <td>{{ $allocation->federation->federation_name }}</td>
-                                <td>{{ $allocation->categorie_ajustee ?? '—' }}</td>
-                                <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '—' }}</td>
+                                <td>{{ $allocation->categorie_ajustee ?? '-' }}</td>
+                                <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '-' }}</td>
                                 <td>
                                     <input aria-label="Montant arbitré pour {{ $allocation->federation->federation_name }} en FCFA" type="number" name="montants[{{ $allocation->id }}]" class="form-input" min="0" step="1000"
                                         value="{{ old('montants.'.$allocation->id, $allocation->montant_arbitre ?? $allocation->montant_propose) }}">
@@ -284,7 +284,7 @@
                         @php $reamenage = $allocation->federation->reports->first(); @endphp
                         <tr>
                             <td>{{ $allocation->federation->federation_name }}</td>
-                            <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '—' }}</td>
+                            <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>
                                 @if ($reamenage)
                                     <x-status-badge :status="$reamenage->status" />
@@ -336,12 +336,12 @@
                     @foreach ($campaign->allocations as $allocation)
                         <tr>
                             <td>{{ $allocation->federation->federation_name }}</td>
-                            <td>{{ $allocation->score_total ?? '—' }}</td>
-                            <td>{{ $allocation->categorie_ajustee ?? '—' }}</td>
-                            <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '—' }}</td>
-                            <td>{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '—' }}</td>
-                            <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '—' }}</td>
-                            <td>{{ $allocation->quitus_delivered_at ? 'Délivré' : '—' }}</td>
+                            <td>{{ $allocation->score_total ?? '-' }}</td>
+                            <td>{{ $allocation->categorie_ajustee ?? '-' }}</td>
+                            <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '-' }}</td>
+                            <td>{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '-' }}</td>
+                            <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '-' }}</td>
+                            <td>{{ $allocation->quitus_delivered_at ? 'Délivré' : '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -416,7 +416,7 @@
 
 @push('scripts')
     <script src="{{ asset('js/campaign-workspace.js') }}"></script>
-    <script>
+    <script @nonce>
         (function () {
             // Tableaux de reference consultes en modale.
             const ouvrir = (modale) => { modale.classList.add('active'); document.body.style.overflow = 'hidden'; };

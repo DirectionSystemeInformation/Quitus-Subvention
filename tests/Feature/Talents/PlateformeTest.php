@@ -17,6 +17,8 @@ class PlateformeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Mot de passe déjà re-confirmé : ces tests ne portent pas sur la confirmation (voir SecuriteTest).
+        $this->withSession(['auth.password_confirmed_at' => time()]);
         UiDatabase::create();
         $this->seed([RolesPermissionsSeeder::class, ReferentielSeeder::class, DemoSeeder::class]);
     }

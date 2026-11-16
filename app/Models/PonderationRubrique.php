@@ -17,7 +17,7 @@ class PonderationRubrique extends Model
     }
 
     /**
-     * Total des points de la rubrique — somme des points max de ses critères,
+     * Total des points de la rubrique - somme des points max de ses critères,
      * jamais saisi à la main pour rester cohérent avec la grille.
      */
     public function pointsMax(): float

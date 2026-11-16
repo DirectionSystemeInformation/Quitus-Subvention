@@ -48,9 +48,9 @@
                         <td class="recap-col-rubrique">{{ $points($ligne['sous_totaux'][$rubrique['rubrique']] ?? 0) }}</td>
                     @endforeach
                     <td class="recap-col-total">{{ $points($allocation->score_total ?? 0) }}</td>
-                    <td class="recap-col-cat {{ $categorie ? 'cat-'.strtolower($categorie) : '' }}">{{ $categorie ?? '—' }}</td>
-                    <td class="recap-col-cat">{{ $allocation->categorie_ajustee ?? '—' }}</td>
-                    <td class="recap-col-montant">{{ $montant !== null ? number_format((float) $montant, 0, ',', ' ') : '—' }}</td>
+                    <td class="recap-col-cat {{ $categorie ? 'cat-'.strtolower($categorie) : '' }}">{{ $categorie ?? '-' }}</td>
+                    <td class="recap-col-cat">{{ $allocation->categorie_ajustee ?? '-' }}</td>
+                    <td class="recap-col-montant">{{ $montant !== null ? number_format((float) $montant, 0, ',', ' ') : '-' }}</td>
                 </tr>
             @endforeach
         </tbody>

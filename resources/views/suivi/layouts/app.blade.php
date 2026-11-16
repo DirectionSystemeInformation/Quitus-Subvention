@@ -5,115 +5,118 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titre', 'Tableau de bord') · {{ config('app.name') }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
-    <style>
-        :root { --bf-rouge: #c8102e; --bf-vert: #00843d; --bf-jaune: #fcd116; --sidebar: 256px; }
-        body { background: #f3f5f7; font-size: .925rem; }
-        .sidebar { width: var(--sidebar); position: fixed; inset: 0 auto 0 0; background: #0f2a1d; color: #cfe3d6; overflow-y: auto; z-index: 1030; transition: transform .2s; }
-        .sidebar .marque { padding: 1rem 1.25rem; border-bottom: 3px solid var(--bf-rouge); background: #0b2016; }
-        .sidebar .marque .etoile { color: var(--bf-jaune); }
-        .sidebar .section { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: #7fa28e; padding: 1rem 1.25rem .35rem; }
-        .sidebar a { color: #cfe3d6; text-decoration: none; display: flex; align-items: center; gap: .65rem; padding: .45rem 1.25rem; border-left: 3px solid transparent; }
-        .sidebar a:hover { background: rgba(255,255,255,.06); color: #fff; }
-        .sidebar a.active { background: rgba(0,132,61,.35); color: #fff; border-left-color: var(--bf-jaune); }
-        .contenu { margin-left: var(--sidebar); min-height: 100vh; }
-        .topbar { background: #fff; border-bottom: 1px solid #e3e7eb; }
-        .card { border: 0; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08); }
-        .card-header { background: #fff; font-weight: 600; }
-        .kpi .valeur { font-size: 1.75rem; font-weight: 700; line-height: 1; }
-        .kpi .icone { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 1.25rem; }
-        .avatar { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; background: #e6f2eb; color: var(--bf-vert); font-weight: 700; object-fit: cover; }
-        .avatar-lg { width: 96px; height: 96px; font-size: 2rem; }
-        .btn-bf { background: var(--bf-vert); color: #fff; } .btn-bf:hover { background: #006b31; color: #fff; }
-        .table > :not(caption) > * > * { vertical-align: middle; }
-        .filtres .form-select, .filtres .form-control { font-size: .85rem; }
-        @media (max-width: 991px) { .sidebar { transform: translateX(-100%); } .sidebar.ouverte { transform: none; } .contenu { margin-left: 0; } }
-        @media print { .sidebar, .topbar, .no-print { display: none !important; } .contenu { margin: 0; } }
-    </style>
+    {{-- Même identité visuelle que Quitus : variables, cadre (barre latérale, en-tête), puis habillage de Bootstrap --}}
+    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/platform.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/suivi-theme.css') }}">
     @stack('styles')
 </head>
-<body>
-<nav class="sidebar" id="sidebar">
-    <div class="marque">
-        <div class="fw-bold text-white"><i class="bi bi-star-fill etoile"></i> Talents Sportifs BF</div>
-        <small class="text-white-50">Plateforme nationale de suivi</small>
-    </div>
-    @foreach (config('talents.menu') as $groupe)
-        @php($liens = collect($groupe['liens'])->filter(fn ($l) => ! $l[3] || auth()->user()->can($l[3])))
-        @if ($liens->isNotEmpty())
-            @if ($groupe['titre'])<div class="section">{{ $groupe['titre'] }}</div>@endif
-            @foreach ($liens as [$libelle, $route, $icone])
-                @php($prefixe = \Illuminate\Support\Str::beforeLast($route, '.'))
-                <a href="{{ route($route) }}" class="{{ request()->routeIs($route) || ($route !== 'suivi.talents.validations' && str_ends_with($route, '.index') && request()->routeIs($prefixe.'.*') && ! request()->routeIs('suivi.talents.validations')) ? 'active' : '' }}">
-                    <i class="bi {{ $icone }}"></i> {{ $libelle }}
-                </a>
-            @endforeach
-        @endif
-    @endforeach
-    @if (auth()->user()->aAccesQuitus())
-        <div class="section">Autre portail</div>
-        <a href="{{ route(home_route_name(auth()->user())) }}"><i class="bi bi-file-earmark-text"></i> Quitus de subvention</a>
-    @endif
-    <div class="p-3"></div>
-</nav>
+<body class="suivi-app">
+<a class="skip-link" href="#mainContent">Aller au contenu</a>
+<button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false">
+    <span class="hamburger"><span></span><span></span><span></span></span>
+</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<div class="contenu">
-    <header class="topbar d-flex align-items-center px-3 py-2 gap-3 sticky-top">
-        <button class="btn btn-light d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('ouverte')"><i class="bi bi-list"></i></button>
-        <form action="{{ route('suivi.talents.index') }}" class="d-none d-md-block flex-grow-1" style="max-width:420px">
-            @can('talents.voir')
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                    <input name="q" class="form-control" placeholder="Rechercher un talent (nom, ID TLT-FBF-...)">
-                </div>
-            @endcan
-        </form>
-        <div class="ms-auto dropdown">
-            <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-dark" data-bs-toggle="dropdown">
-                <span class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
-                <span class="d-none d-sm-block lh-sm">
-                    <strong>{{ auth()->user()->name }}</strong><br>
-                    <small class="text-muted">{{ auth()->user()->getRoleNames()->implode(', ') }}{{ auth()->user()->federationTalents() ? ' · '.auth()->user()->federationTalents()->sigle : '' }}</small>
-                </span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end">
-                @if (auth()->user()->aAccesQuitus())
-                    <li><a class="dropdown-item" href="{{ route('portails') }}"><i class="bi bi-arrow-left-right"></i> Changer de portail</a></li>
+<div class="platform-layout">
+    <aside class="platform-sidebar" id="sidebar" aria-label="Navigation principale">
+        <a class="platform-brand" href="{{ route('suivi.dashboard') }}" aria-label="Suivi des talents : accueil">
+            <img src="{{ asset('img/armoiries.png') }}" alt="" width="38" height="46">
+            <span><strong>TALENTS<span class="brand-point">.</span></strong><small>Suivi des talents sportifs</small></span>
+        </a>
+        <div class="platform-workspace"><span class="workspace-indicator" aria-hidden="true"></span>{{ auth()->user()->getRoleNames()->first() ?? 'Mon espace' }}{{ auth()->user()->federationTalents() ? ' · '.auth()->user()->federationTalents()->sigle : '' }}</div>
+        <nav class="platform-navigation">
+            @foreach (config('talents.menu') as $groupe)
+                @php($liens = collect($groupe['liens'])->filter(fn ($l) => ! $l[3] || auth()->user()->can($l[3])))
+                @if ($liens->isNotEmpty())
+                    <div class="platform-nav-group">
+                        @if ($groupe['titre'])<p class="platform-nav-label">{{ $groupe['titre'] }}</p>@endif
+                        @foreach ($liens as [$libelle, $route, $icone])
+                            @php($prefixe = \Illuminate\Support\Str::beforeLast($route, '.'))
+                            @php($actif = request()->routeIs($route) || ($route !== 'suivi.talents.validations' && str_ends_with($route, '.index') && request()->routeIs($prefixe.'.*') && ! request()->routeIs('suivi.talents.validations')))
+                            <a href="{{ route($route) }}" class="platform-nav-link {{ $actif ? 'active' : '' }}" @if ($actif) aria-current="page" @endif>
+                                <i class="bi {{ $icone }}" aria-hidden="true"></i><span>{{ $libelle }}</span>
+                            </a>
+                        @endforeach
+                    </div>
                 @endif
-                <li><a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="bi bi-person"></i> Mon profil</a></li>
-                <li><hr class="dropdown-divider"></li>
-                <li><form method="POST" action="{{ route('logout') }}">@csrf<button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Déconnexion</button></form></li>
-            </ul>
-        </div>
-    </header>
-
-    <main class="p-3 p-lg-4">
-        @foreach (['succes' => 'success', 'erreur' => 'danger'] as $cle => $type)
-            @if (session($cle))
-                <div class="alert alert-{{ $type }} alert-dismissible fade show">{{ session($cle) }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+            @endforeach
+            @if (auth()->user()->aAccesQuitus())
+                <div class="platform-nav-group">
+                    <p class="platform-nav-label">Autre portail</p>
+                    <a class="platform-nav-link" href="{{ route(home_route_name(auth()->user())) }}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Quitus de subvention</span></a>
+                </div>
             @endif
-        @endforeach
-        @if ($errors->any())
-            <div class="alert alert-danger"><strong>Veuillez corriger :</strong>
-                <ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-            </div>
-        @endif
+        </nav>
+    </aside>
 
-        @yield('contenu')
+    <main class="platform-main" id="mainContent" tabindex="-1">
+        <header class="platform-topbar">
+            <div class="platform-institution-wrap"><x-flag :width="33" /><div class="platform-institution">Ministère des Sports, de la Jeunesse et de l’Emploi<span>Plateforme nationale de suivi des talents sportifs</span></div></div>
+            <div class="platform-topbar-tools">
+                @can('talents.voir')
+                    <form method="GET" action="{{ route('suivi.talents.index') }}" class="platform-search" role="search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" name="q" aria-label="Rechercher un talent" placeholder="Rechercher un talent (nom, ID TLT-FBF-…)" value="{{ request()->routeIs('suivi.talents.index') ? request('q') : '' }}">
+                        <button type="submit" aria-label="Lancer la recherche"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                    </form>
+                @endcan
+                @include('layouts.partials.platform-usermenu', ['portail' => 'talents',
+                    'role' => auth()->user()->getRoleNames()->implode(', ').(auth()->user()->federationTalents() ? ' · '.auth()->user()->federationTalents()->sigle : '')])
+            </div>
+        </header>
+
+        <div class="platform-content">
+            @foreach (['succes' => 'success', 'erreur' => 'danger'] as $cle => $type)
+                @if (session($cle))
+                    <div class="alert alert-{{ $type }} alert-dismissible fade show">{{ session($cle) }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
+                @endif
+            @endforeach
+            @if ($errors->any())
+                <div class="alert alert-danger"><strong>Veuillez corriger :</strong>
+                    <ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+                </div>
+            @endif
+
+            @yield('contenu')
+
+            <footer class="suivi-copyright">
+                <x-flag :width="21" label="" /> &copy; {{ date('Y') }} Ministère des Sports, de la Jeunesse et de l'Emploi
+            </footer>
+        </div>
     </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
+<script src="{{ asset('js/usermenu.js') }}"></script>
+<script src="{{ asset('js/comportements.js') }}"></script>
+<script @nonce>
     document.querySelectorAll('select.recherche').forEach(el => new TomSelect(el, {allowEmptyOption: true, maxOptions: 500}));
     document.querySelectorAll('form[data-confirmer]').forEach(f => f.addEventListener('submit', e => {
         if (!confirm(f.dataset.confirmer)) e.preventDefault();
     }));
-    window.PALETTE = ['#00843d', '#c8102e', '#e0a800', '#1f6feb', '#6f42c1', '#20c997', '#fd7e14', '#6c757d', '#0dcaf0', '#d63384', '#198754', '#adb5bd'];
+    // Menu mobile (même comportement que Quitus)
+    (() => {
+        const bouton = document.getElementById('mobileMenuToggle'), menu = document.getElementById('sidebar'), voile = document.getElementById('sidebarOverlay');
+        const basculer = () => {
+            const ouvert = menu.classList.toggle('active');
+            bouton.classList.toggle('active', ouvert); voile.classList.toggle('active', ouvert);
+            bouton.setAttribute('aria-expanded', String(ouvert));
+            document.body.style.overflow = ouvert ? 'hidden' : '';
+        };
+        bouton.addEventListener('click', basculer); voile.addEventListener('click', basculer);
+    })();
+    // Palette aux couleurs de la plateforme (vert, rouge et or du drapeau, puis nuances)
+    window.PALETTE = ['#007a3d', '#c8191c', '#d4a900', '#1d5aa6', '#00a85a', '#e5672d', '#6b4fa3', '#88968f', '#0f8a8a', '#b8457a', '#004322', '#a9dfc1'];
+    if (window.Chart) { Chart.defaults.font.family = "'Inter', system-ui, sans-serif"; Chart.defaults.color = '#5a6a62'; }
 </script>
 @stack('scripts')
 </body>

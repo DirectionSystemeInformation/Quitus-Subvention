@@ -245,7 +245,7 @@ class PonderationController extends Controller
 
     /**
      * L'ordre d'affichage des paliers suit toujours leur seuil, du plus faible
-     * au plus élevé — c'est aussi l'ordre du barème de répartition.
+     * au plus élevé - c'est aussi l'ordre du barème de répartition.
      */
     private function reordonnerPaliers(): void
     {

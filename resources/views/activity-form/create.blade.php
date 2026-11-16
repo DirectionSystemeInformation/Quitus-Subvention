@@ -23,7 +23,7 @@
                 {{-- Ouverture exceptionnelle : choix parmi les seules années ouvertes. --}}
                 <form method="GET" action="{{ route($routePrefix.'.create') }}" class="pf-year">
                     <label for="programmeYear">Année</label>
-                    <select id="programmeYear" name="annee" class="form-select" onchange="this.form.requestSubmit()">
+                    <select id="programmeYear" name="annee" class="form-select" data-envoi-auto>
                         @foreach ($anneesOuvertes as $annee)
                             <option value="{{ $annee }}" @selected($annee === $year)>{{ $annee }}</option>
                         @endforeach

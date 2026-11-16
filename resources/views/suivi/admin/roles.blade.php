@@ -45,7 +45,7 @@
                                 </div>
                             @endforeach
                         </td>
-                        <td class="text-end"><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.perm-{{ $module }}').forEach(c => c.checked = this.checked)"></td>
+                        <td class="text-end"><input type="checkbox" class="form-check-input" data-cocher-tout=".perm-{{ $module }}"></td>
                     </tr>
                 @endforeach
                 </tbody>

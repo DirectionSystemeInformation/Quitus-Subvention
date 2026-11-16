@@ -741,7 +741,10 @@ class CampaignController extends Controller
         abort_unless($federation->role === 'federation', 404);
 
         $quitus = Quitus::pour($campaign, $federation);
-        $delais = (array) $request->input('delais', []);
+        $delais = $request->validate([
+            'delais' => ['nullable', 'array', 'max:500'],
+            'delais.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
+        ])['delais'] ?? [];
 
         if (! $quitus->allocation->quitus_delivered_at) {
             foreach ($quitus->lignes as $ligne) {
@@ -772,7 +775,10 @@ class CampaignController extends Controller
             throw ValidationException::withMessages(['delais' => "Le programme réaménagé ne contient aucune activité : le quitus ne peut pas être délivré."]);
         }
 
-        $delais = (array) $request->input('delais', []);
+        $delais = $request->validate([
+            'delais' => ['nullable', 'array', 'max:500'],
+            'delais.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
+        ])['delais'] ?? [];
         $erreurs = [];
 
         foreach ($quitus->lignes as $index => $ligne) {

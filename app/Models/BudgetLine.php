@@ -44,7 +44,7 @@ class BudgetLine extends Model
 
     /**
      * axe_label est stocké comme "Politique Nationale des Sports AXE-1 :
-     * Masse et relève sportive" — sépare le nom du programme ministériel de
+     * Masse et relève sportive" - sépare le nom du programme ministériel de
      * la description propre à l'axe (même logique que
      * FederationActivity::axeLabelParts()).
      */

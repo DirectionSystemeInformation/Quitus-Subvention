@@ -55,6 +55,7 @@ class UtilisateurController extends Controller implements HasMiddleware
         $user = new User(collect($donnees)->except('password')->all());
         $user->forceFill(['role' => 'talents', 'status' => $donnees['status'], 'password' => Hash::make($donnees['password'])])->save();
         $user->syncRoles($request->input('roles', []));
+        \App\Support\JournalSecurite::enregistrer('compte_cree', 'avertissement', "Compte du suivi des talents créé : {$user->email}", $request->user(), ['compte_id' => $user->id, 'roles' => $request->input('roles', [])]);
 
         return redirect()->route('suivi.utilisateurs.index')->with('succes', "Compte {$user->email} créé.");
     }
@@ -75,7 +76,15 @@ class UtilisateurController extends Controller implements HasMiddleware
             $utilisateur->password = Hash::make($motDePasse);
         }
         $utilisateur->save();
+        if ($motDePasse) {
+            \App\Support\SessionsUtilisateur::fermerAutres($utilisateur);
+        }
+        $avant = $utilisateur->getRoleNames()->sort()->values()->all();
         $utilisateur->syncRoles($request->input('roles', []));
+        $apres = $utilisateur->getRoleNames()->sort()->values()->all();
+        if ($avant !== $apres || $motDePasse) {
+            \App\Support\JournalSecurite::enregistrer('droits_modifies', $avant !== $apres ? 'critique' : 'avertissement', "Compte du suivi des talents modifié : {$utilisateur->email}", $request->user(), ['compte_id' => $utilisateur->id, 'roles_avant' => $avant, 'roles_apres' => $apres, 'mot_de_passe_change' => (bool) $motDePasse]);
+        }
 
         return redirect()->route('suivi.utilisateurs.index')->with('succes', 'Compte mis à jour.');
     }
@@ -83,6 +92,7 @@ class UtilisateurController extends Controller implements HasMiddleware
     public function destroy(Request $request, User $utilisateur)
     {
         $utilisateur = $this->compteTalents($utilisateur);
+        \App\Support\JournalSecurite::enregistrer('compte_supprime', 'critique', "Compte du suivi des talents supprimé : {$utilisateur->email}", $request->user(), ['compte_id' => $utilisateur->id]);
         $utilisateur->delete();
 
         return back()->with('succes', 'Compte supprimé.');
@@ -113,7 +123,7 @@ class UtilisateurController extends Controller implements HasMiddleware
             'telephone' => ['nullable', 'max:30'],
             'fonction' => ['nullable', 'max:150'],
             'talent_federation_id' => ['nullable', Rule::exists('talent_federations', 'id')],
-            'password' => [$user ? 'nullable' : 'required', 'confirmed', Password::min(8)],
+            'password' => [$user ? 'nullable' : 'required', 'confirmed', Password::defaults()],
             'roles' => ['array'],
             'roles.*' => [Rule::exists('talent_roles', 'name'), Rule::notIn(['Super administrateur'])],
         ]);

@@ -14,17 +14,41 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserRole::class,
             'portail.talents' => \App\Http\Middleware\EnsurePortailTalents::class,
+            // Zones d'administration : adresse IP autorisée (si une liste est définie) et mot de passe
+            // re-confirmé depuis moins de 15 minutes pour les actions sensibles (comptes, droits).
+            'admin.ip' => \App\Http\Middleware\RestreindreIpAdministration::class,
+            'mot-de-passe.confirme' => \App\Http\Middleware\ConfirmerMotDePasse::class,
         ]);
 
         // The framework default sends an already-authenticated user to the
-        // "dashboard" route when they hit a guest-only page (e.g. /login) —
+        // "dashboard" route when they hit a guest-only page (e.g. /login) -
         // but that route is federation-only here, so anyone else (DSHN,
         // admin, DG...) would bounce straight into a 403. Send each role to
         // its own dashboard instead.
         $middleware->redirectUsersTo(fn () => route(portail_accueil(auth()->user())));
+
+        // Sécurité : compte désactivé déconnecté immédiatement, en-têtes de protection sur toutes les pages.
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureCompteActif::class,
+            \App\Http\Middleware\ExigerChangementMotDePasse::class,
+            \App\Http\Middleware\SecurityHeaders::class,
+        ]);
+
+        // Proxys de confiance (HTTPS terminé en amont) : lus dans config/trustedproxy.php (TRUSTED_PROXIES).
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $e, $request) {
+            // Surveillance : accès refusés, formulaires falsifiés ou expirés, excès de requêtes.
+            $evenement = match ($response->getStatusCode()) {
+                403 => ['acces_refuse', 'avertissement', 'Accès refusé à '.$request->path()],
+                419 => ['jeton_csrf_invalide', 'avertissement', 'Formulaire expiré ou jeton CSRF invalide sur '.$request->path()],
+                429 => ['limite_depassee', 'avertissement', 'Trop de requêtes sur '.$request->path()],
+                default => null,
+            };
+            if ($evenement) {
+                \App\Support\JournalSecurite::enregistrer(...$evenement, user: $request->user());
+            }
+
             if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {
                 return redirect()->route('login')->with(
                     'status',

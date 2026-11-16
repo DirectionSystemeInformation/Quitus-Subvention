@@ -18,7 +18,7 @@ return new class extends Migration
         });
 
         // Backfill : les rapports déjà validés avant l'ajout de ces colonnes
-        // n'ont pas d'agent identifié — on ne renseigne que la date, à partir
+        // n'ont pas d'agent identifié - on ne renseigne que la date, à partir
         // de la meilleure approximation disponible (dernière mise à jour).
         DB::table('reports')
             ->where('status', 'valide')

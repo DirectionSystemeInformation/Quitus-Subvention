@@ -4,8 +4,14 @@ namespace App\Providers;
 
 use App\Models\Report;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +31,30 @@ class AppServiceProvider extends ServiceProvider
     {
         // Portail « Suivi des talents » : le super administrateur passe toutes les permissions talents.
         Gate::before(fn (User $user) => $user->hasRole('Super administrateur') ? true : null);
+
+        // Politique de mot de passe, appliquée partout (inscription, profil, réinitialisation, comptes créés
+        // par l'administration) : 10 caractères minimum, majuscule, minuscule, chiffre et symbole.
+        // En production, refus en plus des mots de passe connus des fuites publiques (service Have I Been
+        // Pwned interrogé de façon anonyme : seuls les 5 premiers caractères de l'empreinte sont envoyés).
+        Password::defaults(function () {
+            $regle = Password::min(10)->letters()->mixedCase()->numbers()->symbols();
+
+            return $this->app->isProduction() ? $regle->uncompromised() : $regle;
+        });
+
+        // En production : adresses en HTTPS, et jamais de mode débogage (il afficherait le code,
+        // la configuration et des données en cas d'erreur), même si APP_DEBUG=true a été oublié.
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+            config(['app.debug' => false]);
+        }
+
+        // @nonce : jeton à usage unique des scripts intégrés aux pages, exigé par la politique de
+        // sécurité du contenu (voir SecurityHeaders). Un script injecté sans ce jeton est bloqué.
+        Blade::directive('nonce', fn () => '<?php echo \'nonce="\'.e(\Illuminate\Support\Facades\Vite::cspNonce()).\'"\'; ?>');
+
+        // Limites anti-abus des formulaires publics (inscription, mot de passe oublié).
+        RateLimiter::for('formulaires-publics', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
         View::composer('layouts.dashboard', function ($view) {
             $user = auth()->user();

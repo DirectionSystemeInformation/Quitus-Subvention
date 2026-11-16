@@ -34,12 +34,12 @@ Route::get('/portails', PortailController::class)->middleware('auth')->name('por
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
-    Route::post('/register', [AuthController::class, 'register'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:formulaires-publics')->name('register');
 
     Route::get('/mot-de-passe-oublie', [PasswordResetController::class, 'showRequestForm'])->name('password.request');
-    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:formulaires-publics')->name('password.email');
     Route::get('/reinitialiser-mot-de-passe/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
-    Route::post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reset'])->name('password.update');
+    Route::post('/reinitialiser-mot-de-passe', [PasswordResetController::class, 'reset'])->middleware('throttle:formulaires-publics')->name('password.update');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -93,6 +93,10 @@ Route::get('/mes-documents/{report}/pdf', [ActivityFormController::class, 'downl
     ->name('activity-form.pdf');
 
 Route::middleware('auth')->group(function () {
+    // Re-confirmation du mot de passe avant une action sensible.
+    Route::get('/confirmer-mot-de-passe', [\App\Http\Controllers\Auth\ConfirmationController::class, 'show'])->name('mot-de-passe.confirmer');
+    Route::post('/confirmer-mot-de-passe', [\App\Http\Controllers\Auth\ConfirmationController::class, 'store'])->middleware('throttle:formulaires-publics');
+
     Route::get('/mon-profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/mon-profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/mon-profil/mot-de-passe', [ProfileController::class, 'updatePassword'])->name('profile.password');
@@ -110,7 +114,7 @@ $backOfficeRoutes = function () {
     Route::post('/federations/valider-plusieurs', [FederationController::class, 'bulkValidate'])->name('federations.bulk-validate');
     Route::post('/federations/{federation}/rejeter', [FederationController::class, 'reject'])->name('federations.reject');
     Route::put('/federations/{federation}', [FederationController::class, 'update'])->name('federations.update');
-    Route::delete('/federations/{federation}', [FederationController::class, 'destroy'])->name('federations.destroy');
+    Route::delete('/federations/{federation}', [FederationController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('federations.destroy');
 
     Route::get('/rapports', [DshnReportController::class, 'index'])->name('reports.index');
     Route::get('/rapports/{report}/telecharger', [DshnReportController::class, 'download'])->name('reports.download');
@@ -134,22 +138,27 @@ $backOfficeRoutes = function () {
 
 Route::middleware(['auth', 'role:dshn'])->prefix('dshn')->name('dshn.')->group($backOfficeRoutes);
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () use ($backOfficeRoutes) {
+Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('admin.')->group(function () use ($backOfficeRoutes) {
     $backOfficeRoutes();
 
     Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
 
-    Route::get('/comptes', [DshnUserController::class, 'index'])->name('users.index');
-    Route::post('/comptes', [DshnUserController::class, 'store'])->name('users.store');
-    Route::put('/comptes/{user}', [DshnUserController::class, 'update'])->name('users.update');
-    Route::delete('/comptes/{user}', [DshnUserController::class, 'destroy'])->name('users.destroy');
+    Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
+
+    // Comptes et droits : mot de passe re-confirmé depuis moins de 15 minutes.
+    Route::middleware('mot-de-passe.confirme')->group(function () {
+        Route::get('/comptes', [DshnUserController::class, 'index'])->name('users.index');
+        Route::post('/comptes', [DshnUserController::class, 'store'])->name('users.store');
+        Route::put('/comptes/{user}', [DshnUserController::class, 'update'])->name('users.update');
+        Route::delete('/comptes/{user}', [DshnUserController::class, 'destroy'])->name('users.destroy');
+    });
 
     // Ouvertures exceptionnelles de saisie hors exercice : administration seulement.
-    Route::post('/federations/{federation}/ouvertures', [OuvertureSaisieController::class, 'store'])->name('ouvertures.store');
-    Route::delete('/ouvertures/{ouverture}', [OuvertureSaisieController::class, 'destroy'])->name('ouvertures.destroy');
+    Route::post('/federations/{federation}/ouvertures', [OuvertureSaisieController::class, 'store'])->middleware('mot-de-passe.confirme')->name('ouvertures.store');
+    Route::delete('/ouvertures/{ouverture}', [OuvertureSaisieController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('ouvertures.destroy');
 });
 
-// Circuit de répartition budgétaire (étapes 3 à 12 du workflow officiel) — partagé
+// Circuit de répartition budgétaire (étapes 3 à 12 du workflow officiel) - partagé
 // entre DSHN/admin et les 3 acteurs du circuit d'arbitrage (DG, Comité, Ministre) ;
 // chaque action vérifie en plus le rôle exact attendu dans le contrôleur.
 Route::middleware(['auth', 'role:dshn,admin,dg,comite_arbitrage,ministre'])

@@ -9,7 +9,7 @@ class ActivityCanvasStructure
     /**
      * Structure du canevas officiel de la DSHN, utilisée à la fois pour le programme
      * d'activités budgétisé et pour le rapport d'activité. Modifiable par le DSHN
-     * (tables canvas_axes / canvas_sous_axes) — toujours la version en vigueur.
+     * (tables canvas_axes / canvas_sous_axes) - toujours la version en vigueur.
      *
      * @return array<int, array{code: string, label: string, sous_axes: array<int, array{code: string, label: string, lignes: int}>}>
      */

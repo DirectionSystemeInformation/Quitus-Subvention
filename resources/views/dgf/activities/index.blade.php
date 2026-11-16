@@ -168,12 +168,12 @@
                                     </td>
                                     <td class="al-period">
                                         @if ($statut === 'soumis')
-                                            {{ $activity->submitted_at?->format('d/m/Y') ?? '—' }}
+                                            {{ $activity->submitted_at?->format('d/m/Y') ?? '-' }}
                                             @if ($age)<span class="al-age is-{{ $age['ton'] }}">{{ $age['texte'] }}</span>@endif
                                         @elseif ($statut === 'valide')
-                                            {{ $activity->validated_at?->format('d/m/Y') ?? '—' }}
+                                            {{ $activity->validated_at?->format('d/m/Y') ?? '-' }}
                                         @else
-                                            {{ $periode($activity) ?? '—' }}
+                                            {{ $periode($activity) ?? '-' }}
                                         @endif
                                     </td>
                                     <td class="is-amount">{!! $activity->montant !== null ? e($fcfa($activity->montant)) : '<span class="al-muted">Non renseigné</span>' !!}</td>
@@ -200,7 +200,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (function () {
             'use strict';
             // Un changement de liste relance la recherche ; l'adresse ne garde que les filtres renseignés.

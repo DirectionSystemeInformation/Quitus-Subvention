@@ -34,7 +34,7 @@ final class PlatformNavigation
         if ($user->isDshn()) {
             $prefix = $user->isAdmin() ? 'admin.' : 'dshn.';
             $groups = ['Traitement' => [
-                ['dshn-dashboard', $prefix.'dashboard', 'Vue d’ensemble', 'grid'],
+                ['dshn-dashboard', $prefix.'dashboard', 'Tableau de bord', 'grid'],
                 ['reports', $prefix.'reports.index', 'Rapports & programmes', 'file', 'reports'],
                 ['federations', $prefix.'federations.index', 'Fédérations', 'users', 'federations'],
             ]];
@@ -50,6 +50,7 @@ final class PlatformNavigation
                 $groups['Administration'] = [
                     ['users', 'admin.users.index', 'Comptes agents', 'users'],
                     ['activity-log', 'admin.activity-log.index', 'Journal des actions', 'clock'],
+                    ['securite', 'admin.securite.index', 'Journal de sécurité', 'lock'],
                 ];
             }
 

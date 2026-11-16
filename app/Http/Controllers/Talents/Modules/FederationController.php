@@ -47,7 +47,7 @@ class FederationController extends RessourceController
             'telephone' => ['label' => 'Téléphone', 'col' => 4],
             'adresse' => ['label' => 'Adresse', 'col' => 8],
             'prefixe_licence' => ['label' => 'Préfixe des licences', 'col' => 4, 'aide' => 'Ex : FBF → FBF-2026-001'],
-            'api_url' => ['label' => 'URL de l\'API licences', 'type' => 'url', 'col' => 8, 'regles' => ['nullable', 'url'],
+            'api_url' => ['label' => 'URL de l\'API licences', 'type' => 'url', 'col' => 8, 'regles' => ['nullable', 'url:https'],
                 'aide' => 'La plateforme appelle {URL}/licences/{numéro} pour vérifier une licence.'],
             'api_token' => ['label' => 'Jeton API (vide = inchangé)', 'type' => 'password', 'col' => 4],
             'actif' => ['label' => 'Active dans le suivi des talents', 'type' => 'checkbox', 'col' => 12, 'defaut' => true],

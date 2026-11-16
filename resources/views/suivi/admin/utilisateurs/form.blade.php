@@ -15,7 +15,7 @@
         <div class="col-md-4"><label class="form-label">Téléphone</label><input name="telephone" value="{{ old('telephone', $u->telephone) }}" class="form-control"></div>
         <div class="col-md-4"><label class="form-label">Fédération de rattachement</label>
             <select name="talent_federation_id" class="form-select"><option value="">Niveau national (Ministère, CNOSB...)</option>
-                @foreach ($federations as $f)<option value="{{ $f->id }}" @selected(old('talent_federation_id', $u->talent_federation_id) == $f->id)>{{ $f->sigle }} — {{ $f->nom }}</option>@endforeach</select>
+                @foreach ($federations as $f)<option value="{{ $f->id }}" @selected(old('talent_federation_id', $u->talent_federation_id) == $f->id)>{{ $f->sigle }} - {{ $f->nom }}</option>@endforeach</select>
             <div class="form-text">Rattaché à une fédération, le compte ne voit que ses athlètes (sauf permission « Vue nationale »).</div></div>
         <div class="col-md-6"><label class="form-label">Rôle(s)</label>
             @foreach ($roles as $r)
@@ -25,7 +25,7 @@
         </div>
         <div class="col-md-6">
             <label class="form-label">Mot de passe {{ $u->exists ? '(laisser vide pour ne pas changer)' : '*' }}</label>
-            <input type="password" name="password" class="form-control mb-2" autocomplete="new-password" @required(! $u->exists)>
+            <input type="password" name="password" class="form-control mb-2" autocomplete="new-password" placeholder="10 caractères, majuscule, chiffre et symbole" @required(! $u->exists)>
             <input type="password" name="password_confirmation" class="form-control" placeholder="Confirmation" autocomplete="new-password">
             <div class="form-check form-switch mt-3"><input type="checkbox" class="form-check-input" name="actif" value="1" id="actif" @checked(old('actif', $u->status === 'active'))><label for="actif" class="form-check-label">Compte actif</label></div>
         </div>

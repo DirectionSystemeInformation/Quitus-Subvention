@@ -22,7 +22,7 @@ class ActivityFormController extends Controller
     ];
 
     // Libellés courts, utilisés dans les onglets et le titre de la carte de
-    // cette page (cohérents avec le tableau de bord fédération) — les noms
+    // cette page (cohérents avec le tableau de bord fédération) - les noms
     // officiels longs (TITLES) restent réservés aux contextes administratifs
     // et documents formels (journal d'activité, PDF, écrans DSHN).
     private const SHORT_LABELS = [
@@ -51,7 +51,7 @@ class ActivityFormController extends Controller
         $maxYear = max($computedDefaultYear + 2, $reports->max('year') ?? $computedDefaultYear);
         $availableYears = collect(range($maxYear, $minYear));
 
-        // Année du rapport d'activité de la campagne en cours — sert de pivot
+        // Année du rapport d'activité de la campagne en cours - sert de pivot
         // pour situer les 3 documents entre eux (le programme budgétisé et le
         // programme réaménagé de l'année N+1 se préparent aux côtés du
         // rapport d'activité de l'année N).
@@ -378,7 +378,7 @@ class ActivityFormController extends Controller
         $axeGroups = $this->buildAxeGroups($report->budgetLines);
 
         // Le nom du programme ministériel (ex. "Politique Nationale des
-        // Sports") est identique pour tous les axes d'un même canevas — on
+        // Sports") est identique pour tous les axes d'un même canevas - on
         // ne l'affiche donc qu'une seule fois, au-dessus des groupes.
         $programmeLabel = $axeGroups->first()['label_parts']['prefix'] ?? null;
 

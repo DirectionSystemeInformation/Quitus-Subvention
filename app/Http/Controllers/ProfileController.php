@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Support\SessionsUtilisateur;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -75,6 +76,9 @@ class ProfileController extends Controller
 
         $user->password = Hash::make($data['password']);
         $user->save();
+        SessionsUtilisateur::fermerAutres($user, $request->session()->getId());
+        $request->session()->forget(\App\Http\Middleware\ExigerChangementMotDePasse::CLE);
+        \App\Support\JournalSecurite::enregistrer('mot_de_passe_modifie', 'info', "{$user->name} a modifié son mot de passe", $user);
 
         ActivityLog::record(
             'updated',

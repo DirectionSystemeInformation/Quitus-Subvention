@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Couleurs d'action et animations — toutes les pages connectées.
+   Couleurs d'action et animations - toutes les pages connectées.
 
    Couleurs : vert = action principale / validation, rouge = suppression /
    rejet, bleu = consulter / télécharger un document, ambre = avertissement.
@@ -285,7 +285,7 @@
 }
 
 /* ==========================================================================
-   5. Animations — seulement si l'utilisateur n'a pas demandé moins de mouvement
+   5. Animations - seulement si l'utilisateur n'a pas demandé moins de mouvement
    ========================================================================== */
 
 @media (prefers-reduced-motion: no-preference) {

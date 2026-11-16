@@ -7,6 +7,7 @@ use App\Models\Talents\Discipline;
 use App\Models\Talents\Federation;
 use App\Services\Talents\TableauDeBord;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -36,8 +37,12 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $cles = array_keys((new TableauDeBord($user))->widgetsDisponibles());
-        $visibles = array_intersect($request->input('visibles', []), $cles);
-        $ordre = array_values(array_intersect($request->input('ordre', $cles), $cles));
+        $data = $request->validate([
+            'visibles' => ['nullable', 'array'], 'visibles.*' => ['string', Rule::in($cles)],
+            'ordre' => ['nullable', 'array'], 'ordre.*' => ['string', Rule::in($cles)],
+        ]);
+        $visibles = $data['visibles'] ?? [];
+        $ordre = array_values(array_unique($data['ordre'] ?? $cles));
 
         $user->update(['talent_preferences' => [
             'masques' => array_values(array_diff($cles, $visibles)),

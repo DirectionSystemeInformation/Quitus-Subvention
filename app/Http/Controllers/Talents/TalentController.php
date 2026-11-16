@@ -66,6 +66,25 @@ class TalentController extends Controller implements HasMiddleware
         ]);
     }
 
+    /** Photo d'un athlète : réservée aux comptes qui ont le droit de voir sa fiche. */
+    public function photo(Request $request, Talent $talent)
+    {
+        $this->autoriser($request, $talent);
+        abort_unless($talent->photo, 404);
+
+        foreach (['local', 'public'] as $disque) {
+            if (Storage::disk($disque)->exists($talent->photo)) {
+                return Storage::disk($disque)->response($talent->photo, null, [
+                    'Cache-Control' => 'private, max-age=3600',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Content-Security-Policy' => "default-src 'none'",
+                ]);
+            }
+        }
+
+        abort(404);
+    }
+
     public function imprimer(Request $request, Talent $talent)
     {
         $this->autoriser($request, $talent);
@@ -207,20 +226,21 @@ class TalentController extends Controller implements HasMiddleware
             'lieu_naissance' => ['nullable', 'string', 'max:100'],
             'genre' => ['required', Rule::in(['Masculin', 'Féminin'])],
             'nationalites' => ['required', 'string', 'max:150'],
-            'region' => ['nullable', 'string'],
+            'region' => ['nullable', 'string', Rule::in(Referentiel::liste('region')->all())],
             'telephone' => ['nullable', 'string', 'max:30'],
-            'email' => ['nullable', 'email'],
+            'email' => ['nullable', 'email', 'max:255'],
             'federation_id' => ['required', 'exists:talent_federations,id'],
             'discipline_id' => ['required', Rule::exists('talent_disciplines', 'id')->where('federation_id',
                 $user->aAccesNational() ? $request->input('federation_id') : $user->federationCloisonnee())],
             'specialite' => ['nullable', 'string', 'max:100'],
             'entraineur_id' => ['nullable', Rule::in(Entraineur::visiblePar($user)->pluck('id'))],
-            'statut_carriere' => ['required', 'string'],
-            'haut_potentiel' => ['nullable'],
-            'observations' => ['nullable', 'string'],
-            'photo' => ['nullable', 'image', 'max:2048'],
+            'statut_carriere' => ['required', 'string', Rule::in(Referentiel::liste('statut_carriere')->all())],
+            'haut_potentiel' => ['nullable', 'boolean'],
+            'observations' => ['nullable', 'string', 'max:2000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'licence_numero' => ['nullable', 'string', 'max:60', Rule::unique('talent_licences', 'numero')],
             'licence_expiration' => ['nullable', 'date'],
+            'action' => ['nullable', 'in:brouillon,soumettre'],
         ], ['licence_numero.unique' => Licence::MESSAGE_DOUBLON]);
 
         // Un compte fédération ne peut enregistrer que dans sa propre fédération.
@@ -237,9 +257,11 @@ class TalentController extends Controller implements HasMiddleware
     {
         if ($request->hasFile('photo')) {
             if ($talent->photo) {
+                Storage::disk('local')->delete($talent->photo);
                 Storage::disk('public')->delete($talent->photo);
             }
-            $talent->photo = $request->file('photo')->store('photos', 'public');
+            // Stockage privé (storage/app/private), hors du dossier public du serveur web.
+            $talent->photo = $request->file('photo')->store('photos-talents', 'local');
         }
     }
 

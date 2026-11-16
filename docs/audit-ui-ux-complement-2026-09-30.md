@@ -1,4 +1,4 @@
-# Audit UI/UX — complément du 30 septembre 2026 (état intermédiaire)
+# Audit UI/UX - complément du 30 septembre 2026 (état intermédiaire)
 
 Complète `audit-ui-ux-2026-09-29.md`, qui couvre les parcours et écarte volontairement la question du template. Ce document instruit cette question, mesures à l'appui, sur l'état **actuel** du code (y compris la refonte non commitée : `platform.css`, `PlatformNavigation`, composants Blade).
 
@@ -28,7 +28,7 @@ Accueil et connexion : aucune violation. Langue `fr` déclarée partout. Aucun d
 Accueil 1 120 Ko (visuel), pages connectées ~290 Ko, fiches avec aperçu PDF ~600 Ko (pdf.js). Aucun versionnage des assets : un navigateur peut conserver un ancien JS/CSS après mise en production.
 
 ## Constat de fond
-Le problème n'est pas le nom du template mais **l'absence de système** : pas de jetons de couleur partagés, donc chaque écran fabrique ses propres teintes — d'où les 279 couleurs et le contraste défaillant sur 263 éléments. La refonte en cours va dans le bon sens mais ajoute une troisième couche au lieu de remplacer les deux autres.
+Le problème n'est pas le nom du template mais **l'absence de système** : pas de jetons de couleur partagés, donc chaque écran fabrique ses propres teintes - d'où les 279 couleurs et le contraste défaillant sur 263 éléments. La refonte en cours va dans le bon sens mais ajoute une troisième couche au lieu de remplacer les deux autres.
 
 ## Options de template
 

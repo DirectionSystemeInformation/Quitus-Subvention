@@ -110,8 +110,8 @@
     </div>
 </div>
     @push('scripts')
-        <script id="axesData" type="application/json">{!! json_encode($axes) !!}</script>
-        <script>
+        <script id="axesData" type="application/json">@json($axes)</script>
+        <script @nonce>
             (function () {
                 const axesData = JSON.parse(document.getElementById('axesData').textContent);
                 const axeSelect = document.getElementById('axeSelect');
@@ -125,7 +125,7 @@
                         sousAxeSelect.disabled = true;
                         const opt = document.createElement('option');
                         opt.value = '';
-                        opt.textContent = "— Sélectionnez d'abord un axe —";
+                        opt.textContent = "Sélectionnez d'abord un axe";
                         sousAxeSelect.appendChild(opt);
                         return;
                     }

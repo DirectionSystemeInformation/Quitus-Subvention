@@ -121,8 +121,8 @@
                         <td>{{ $t->age }} ans<br><small class="text-muted">{{ $t->categorie_age }}</small></td>
                         <td>{{ $t->discipline->nom }}<br><small class="text-muted">{{ $t->specialite }}</small></td>
                         <td>{{ $t->federation->sigle }}</td>
-                        <td>{{ $t->licenceNationale?->numero ?? '—' }}</td>
-                        <td>@if ($t->licenceInternationale){{ $t->licenceInternationale->numero }}<br><small class="text-muted">{{ $t->licenceInternationale->club }}</small>@else — @endif</td>
+                        <td>{{ $t->licenceNationale?->numero ?? '-' }}</td>
+                        <td>@if ($t->licenceInternationale){{ $t->licenceInternationale->numero }}<br><small class="text-muted">{{ $t->licenceInternationale->club }}</small>@else - @endif</td>
                         <td>{{ badge($t->statut_carriere) }}</td>
                         <td>{{ badge($t->statut_profil) }}</td>
                         <td class="text-end"><a href="{{ route('suivi.talents.show', $t) }}" class="btn btn-sm btn-outline-success">Fiche</a></td>

@@ -1,4 +1,4 @@
-# Interface métier Quitus — 29 septembre 2026
+# Interface métier Quitus - 29 septembre 2026
 
 ## Ce qui a changé
 

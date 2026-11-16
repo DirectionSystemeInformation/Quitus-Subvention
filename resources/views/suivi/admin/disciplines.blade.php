@@ -20,7 +20,7 @@
         <div class="col-md-4"><label class="form-label">Nouvelle discipline</label><input name="nom" value="{{ old('nom') }}" class="form-control" required></div>
         @if ($national)
             <div class="col-md-3"><label class="form-label">Fédération de tutelle</label>
-                <select name="federation_id" class="form-select"><option value="">—</option>@foreach ($federations as $f)<option value="{{ $f->id }}">{{ $f->sigle }}</option>@endforeach</select></div>
+                <select name="federation_id" class="form-select"><option value="">-</option>@foreach ($federations as $f)<option value="{{ $f->id }}">{{ $f->sigle }}</option>@endforeach</select></div>
         @endif
         <div class="col-auto form-check"><input type="checkbox" class="form-check-input" name="collectif" value="1" id="coll"><label for="coll" class="form-check-label">Sport collectif</label></div>
         <input type="hidden" name="actif" value="1">
@@ -63,7 +63,7 @@
                             <form method="POST" action="{{ route('suivi.disciplines.update', $d) }}" class="mt-2">@csrf @method('PUT')
                                 <input name="nom" value="{{ $d->nom }}" class="form-control form-control-sm mb-2" required>
                                 @if ($national)
-                                    <select name="federation_id" class="form-select form-select-sm mb-2"><option value="">—</option>
+                                    <select name="federation_id" class="form-select form-select-sm mb-2"><option value="">-</option>
                                         @foreach ($federations as $f)<option value="{{ $f->id }}" @selected($d->federation_id == $f->id)>{{ $f->sigle }}</option>@endforeach</select>
                                 @endif
                                 <div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" name="collectif" value="1" @checked($d->collectif)><label class="form-check-label small">Collectif</label></div>

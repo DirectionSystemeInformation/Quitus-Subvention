@@ -158,7 +158,7 @@
                                             <span>{{ $activity->sous_axe_code }} · {{ $activity->sous_axe_label }}</span>
                                         </span>
                                     </td>
-                                    <td class="al-period">{{ $periode($activity) ?? '—' }}</td>
+                                    <td class="al-period">{{ $periode($activity) ?? '-' }}</td>
                                     <td class="is-amount">{!! $activity->montant !== null ? e($fcfa($activity->montant)) : '<span class="al-muted">Non renseigné</span>' !!}</td>
                                     <td>
                                         @if ($activity->documents_count > 0)
@@ -166,7 +166,7 @@
                                         @elseif ($manque)
                                             <span class="al-pieces is-missing">Aucune pièce</span>
                                         @else
-                                            <span class="al-muted">—</span>
+                                            <span class="al-muted">-</span>
                                         @endif
                                     </td>
                                     <td><x-status-badge :status="$activity->status" /></td>
@@ -185,7 +185,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (function () {
             'use strict';
             // Changer d'année relance la recherche.

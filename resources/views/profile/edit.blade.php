@@ -112,7 +112,7 @@
                             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
-                    <p class="strength-text" style="margin-top: 6px;">8 caractères minimum.</p>
+                    <p class="strength-text" style="margin-top: 6px;">10 caractères minimum, avec une majuscule, une minuscule, un chiffre et un symbole.</p>
                     @error('password')
                         <p class="field-error">{{ $message }}</p>
                     @enderror
@@ -136,7 +136,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (function () {
             const newPassword = document.getElementById('newPasswordInput');
             const confirmPassword = document.getElementById('newPasswordConfirmInput');

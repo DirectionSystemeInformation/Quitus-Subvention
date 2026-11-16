@@ -26,7 +26,7 @@
         @include('suivi.talents._avatar', ['t' => $t, 'taille' => 'avatar-lg'])
         <div class="flex-grow-1">
             <h1 class="h4 mb-1">{{ $t->nom_complet }} @if ($t->haut_potentiel)<i class="bi bi-star-fill text-warning" title="Haut potentiel"></i>@endif</h1>
-            <div class="text-muted mb-2"><code>{{ $t->code }}</code> · {{ $t->discipline->nom }}{{ $t->specialite ? ' — '.$t->specialite : '' }} · {{ $t->federation->sigle }} · {{ $t->age }} ans ({{ $t->categorie_age }})</div>
+            <div class="text-muted mb-2"><code>{{ $t->code }}</code> · {{ $t->discipline->nom }}{{ $t->specialite ? ' ('.$t->specialite.')' : '' }} · {{ $t->federation->sigle }} · {{ $t->age }} ans ({{ $t->categorie_age }})</div>
             {{ badge($t->statut_carriere) }} {{ badge($t->statut_profil) }}
             @if ($t->licences->firstWhere('portee', 'Internationale'))<span class="badge rounded-pill text-bg-primary"><i class="bi bi-globe"></i> International</span>@endif
         </div>
@@ -75,7 +75,7 @@
                             'Validé par' => $t->validateur ? $t->validateur->name.' le '.$t->valide_le->format('d/m/Y') : null,
                             'Observations' => $t->observations,
                         ] as $label => $valeur)
-                            <dt class="col-sm-5 text-muted fw-normal">{{ $label }}</dt><dd class="col-sm-7">{{ $valeur ?: '—' }}</dd>
+                            <dt class="col-sm-5 text-muted fw-normal">{{ $label }}</dt><dd class="col-sm-7">{{ $valeur ?: '-' }}</dd>
                         @endforeach
                     </dl>
                 </div>
@@ -91,7 +91,7 @@
                                 <td>{{ badge($l->portee, $l->portee === 'Internationale' ? 'primary' : 'dark') }}<br><small class="text-muted">{{ $l->type_licence }}</small></td>
                                 <td>{{ $l->numero }}</td><td>{{ $l->organisme }}</td>
                                 <td>{{ $l->club }}{{ $l->pays_club ? ' ('.$l->pays_club.')' : '' }}</td>
-                                <td>{{ $l->date_expiration?->format('d/m/Y') ?? '—' }}</td>
+                                <td>{{ $l->date_expiration?->format('d/m/Y') ?? '-' }}</td>
                                 <td>{{ badge($l->statut) }}</td><td>{{ badge($l->verification_api) }}</td>
                                 <td class="text-nowrap">
                                     @can('licences.verifier')
@@ -163,7 +163,7 @@
         </div>
         @if ($t->evaluations->count() > 1)
             @push('scripts')
-            <script>
+            <script @nonce>
                 @php($evals = $t->evaluations->sortBy('date_evaluation')->values())
                 new Chart(document.getElementById('evolution'), {type: 'line', data: {
                     labels: @json($evals->map(fn ($e) => $e->date_evaluation->format('m/Y'))),
@@ -204,7 +204,7 @@
                         <div class="text-success fw-bold text-nowrap" style="min-width:90px">{{ $p->saison }}</div>
                         <div class="flex-grow-1">
                             <strong>{{ $p->club }}</strong> <span class="text-muted">({{ $p->pays }})</span> {{ badge($p->statut_contractuel, 'light text-dark border') }}
-                            <div class="small text-muted">Entraîneur : {{ $p->entraineur?->nom_complet ?? '—' }} · Scolarité : {{ $p->niveau_scolaire ?? '—' }}</div>
+                            <div class="small text-muted">Entraîneur : {{ $p->entraineur?->nom_complet ?? '-' }} · Scolarité : {{ $p->niveau_scolaire ?? '-' }}</div>
                             @if ($p->commentaires)<div class="small">{{ $p->commentaires }}</div>@endif
                         </div>
                         @can('parcours.modifier')<a href="{{ route('suivi.parcours.edit', $p->id) }}" class="btn btn-sm btn-outline-primary align-self-start"><i class="bi bi-pencil"></i></a>@endcan
@@ -244,7 +244,7 @@
                     @foreach (['Fin de carrière' => $r->annee_fin_carriere, 'Motif' => $r->motif_retraite, 'Niveau d\'études' => $r->niveau_etudes,
                                'Projet' => $r->projet, 'Domaine' => $r->domaine, 'Accompagnement' => badge($r->statut_accompagnement),
                                'Rôle actuel' => $r->role_actuel, 'Appui de l\'État' => $r->programme_appui, 'Besoins' => $r->besoins] as $label => $valeur)
-                        <dt class="col-sm-3 text-muted fw-normal">{{ $label }}</dt><dd class="col-sm-9">{{ $valeur ?: '—' }}</dd>
+                        <dt class="col-sm-3 text-muted fw-normal">{{ $label }}</dt><dd class="col-sm-9">{{ $valeur ?: '-' }}</dd>
                     @endforeach
                 </dl>
                 @can('reconversions.modifier')<div class="card-footer bg-white"><a href="{{ route('suivi.reconversions.edit', $r->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Modifier</a></div>@endcan
@@ -260,7 +260,7 @@
                 <li class="list-group-item d-flex gap-3">
                     <small class="text-muted text-nowrap">{{ $h->created_at->format('d/m/Y H:i') }}</small>
                     <span>{{ badge($h->action, 'light text-dark border') }} par <strong>{{ $h->user?->name ?? 'Système' }}</strong>
-                        @if ($h->modifications)<small class="text-muted">— {{ implode(', ', array_keys($h->modifications)) }}</small>@endif</span>
+                        @if ($h->modifications)<small class="text-muted">({{ implode(', ', array_keys($h->modifications)) }})</small>@endif</span>
                 </li>
             @empty
                 <li class="list-group-item text-muted">Aucun historique.</li>

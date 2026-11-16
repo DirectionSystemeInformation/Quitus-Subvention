@@ -197,7 +197,7 @@
     <footer class="landing-footer">
         <x-flag :width="21" label="" />&copy; {{ date('Y') }} Ministère des Sports, de la Jeunesse et de l'Emploi : Direction du Sport de Haut Niveau
     </footer>
-    <script>
+    <script @nonce>
         (function() {
             const slides = document.querySelectorAll('.landing-hero-slide');
             let current = 0;

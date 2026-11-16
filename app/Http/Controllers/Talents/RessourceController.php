@@ -208,7 +208,12 @@ abstract class RessourceController extends Controller implements HasMiddleware
     {
         $retour = $request->input('retour');
 
-        return ($retour && str_starts_with($retour, url('/')) ? redirect($retour) : redirect()->route("{$this->route}.index"))
+        // Redirection uniquement vers une page de la plateforme (même hôte), jamais vers un site externe.
+        $interne = is_string($retour) && strlen($retour) <= 2000
+            && parse_url($retour, PHP_URL_HOST) === $request->getHost()
+            && in_array(parse_url($retour, PHP_URL_SCHEME), ['http', 'https'], true);
+
+        return ($interne ? redirect($retour) : redirect()->route("{$this->route}.index"))
             ->with('succes', $message);
     }
 

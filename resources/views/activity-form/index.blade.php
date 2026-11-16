@@ -16,7 +16,7 @@
             <form method="GET" action="{{ route('documents.index') }}" class="year-select-form">
                 <input type="hidden" name="type" value="{{ $type }}">
                 <label for="yearSelect" class="year-select-label">Année</label>
-                <select name="annee" id="yearSelect" class="year-select" onchange="this.form.submit()">
+                <select name="annee" id="yearSelect" class="year-select" data-envoi-auto>
                     @foreach ($availableYears as $y)
                         <option value="{{ $y }}" {{ $y === $selectedYear ? 'selected' : '' }}>{{ $y }}</option>
                     @endforeach

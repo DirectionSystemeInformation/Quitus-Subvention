@@ -86,7 +86,8 @@ class Talent extends Model
 
     public function getPhotoUrlAttribute(): ?string
     {
-        return $this->photo ? Storage::url($this->photo) : null;
+        // Photo servie par une route protégée (connexion + droit de voir l'athlète), jamais en accès public.
+        return $this->photo ? route('suivi.talents.photo', $this).'?v='.substr(md5($this->photo), 0, 8) : null;
     }
 
     public function getInitialesAttribute(): string

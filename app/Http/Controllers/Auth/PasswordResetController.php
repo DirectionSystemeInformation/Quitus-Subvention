@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Support\SessionsUtilisateur;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -33,6 +34,7 @@ class PasswordResetController extends Controller
         $request->validate(['email' => ['required', 'email']]);
 
         $status = Password::sendResetLink($request->only('email'));
+        \App\Support\JournalSecurite::enregistrer('reinitialisation_demandee', 'info', 'Lien de réinitialisation demandé', null, ['compte_existant' => $status !== Password::INVALID_USER], $request->input('email'));
 
         if ($status === Password::RESET_LINK_SENT || $status === Password::INVALID_USER) {
             return back()->with('status', $this->statusMessage(Password::RESET_LINK_SENT));
@@ -61,6 +63,8 @@ class PasswordResetController extends Controller
             $data,
             function ($user, $password) {
                 $user->forceFill(['password' => Hash::make($password)])->save();
+                SessionsUtilisateur::fermerAutres($user);
+                \App\Support\JournalSecurite::enregistrer('mot_de_passe_reinitialise', 'avertissement', "Mot de passe réinitialisé par lien e-mail pour {$user->name}", $user);
 
                 ActivityLog::record(
                     'updated',

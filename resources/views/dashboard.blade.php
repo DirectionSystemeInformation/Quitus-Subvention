@@ -9,6 +9,7 @@
         $user = auth()->user();
         $dossier = \App\Support\FederationDossier::forUser($user, request('annee'));
         extract($dossier);
+        $tdb = \App\Support\TableauDeBord::pourFederation($user, $rapportYear, $activities);
     @endphp
     <header class="page-header dossier-header">
         <div><p class="dossier-eyebrow">{{ $user->federation_name }}</p><h1>Mon dossier : Campagne {{ $programmeYear }}</h1><p>Rapport {{ $rapportYear }} et programme {{ $programmeYear }}</p></div>
@@ -42,6 +43,21 @@
     @if ($lastEvent)
         <p class="dossier-event"><strong>Dernière mise à jour</strong> · {{ $lastEvent['date']->format('d/m/Y à H:i') }} : @if ($lastEvent['url'])<a href="{{ $lastEvent['url'] }}">{{ $lastEvent['label'] }}</a>@else{{ $lastEvent['label'] }}@endif</p>
     @endif
+    @include('tableau-de-bord._kpis', ['kpis' => $tdb['kpis']])
+    <div class="dash-grid">
+        <section class="dash-card span-4" aria-labelledby="statutsTitle">
+            <div class="dash-card-header"><h2 id="statutsTitle">Mes activités {{ $rapportYear }}</h2><a href="{{ $activitiesUrl }}">Gérer</a></div>
+            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_statuts', 'type' => 'doughnut', 'd' => $tdb['statuts'], 'serie' => 'Activités', 'hauteur' => 230, 'couleurs' => ['#007a3d', '#1d5aa6', '#88968f', '#c8191c']])</div>
+        </section>
+        <section class="dash-card span-4" aria-labelledby="axesTitle">
+            <div class="dash-card-header"><h2 id="axesTitle">Montants validés par axe</h2><small>{{ $rapportYear }}</small></div>
+            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_axes', 'type' => 'bar', 'd' => $tdb['axes'], 'serie' => 'Montant validé', 'hauteur' => 230, 'monnaie' => true, 'couleurs' => ['#007a3d', '#d4a900', '#c8191c']])</div>
+        </section>
+        <section class="dash-card span-4" aria-labelledby="subventionsTitle">
+            <div class="dash-card-header"><h2 id="subventionsTitle">Subventions obtenues</h2><small>Par campagne</small></div>
+            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_subventions', 'type' => 'bar', 'd' => $tdb['subventions'], 'serie' => 'Subvention', 'hauteur' => 230, 'monnaie' => true])</div>
+        </section>
+    </div>
     <div class="dossier-section-heading"><h2>Les documents de mon dossier</h2><a href="{{ $documentsUrl }}">Tous mes documents</a></div>
     <div class="dossier-documents">
         @php
@@ -64,15 +80,6 @@
             </article>
         @endforeach
     </div>
-    <section class="card dossier-activity-summary" aria-labelledby="activityOverviewTitle">
-        <div><h2 id="activityOverviewTitle">Mes activités {{ $rapportYear }}</h2><p>Les activités validées alimentent votre rapport automatiquement.</p></div>
-        <dl>
-            @foreach (['brouillon' => 'Brouillons', 'soumis' => 'À vérifier par la DGF', 'valide' => 'Validées', 'rejete' => 'À corriger'] as $status => $label)
-                <div><dt>{{ $label }}</dt><dd>{{ $activityCounts->get($status, 0) }}</dd></div>
-            @endforeach
-        </dl>
-        <a class="btn" href="{{ $activitiesUrl }}">Voir mes activités</a>
-    </section>
     <section class="card" aria-labelledby="archiveTitle">
         <h2 class="card-title" id="archiveTitle">Historique des documents</h2>
         @if ($reports->isEmpty())
@@ -85,4 +92,5 @@
             </tbody></table></div>
         @endif
     </section>
+    @include('tableau-de-bord._scripts')
 @endsection

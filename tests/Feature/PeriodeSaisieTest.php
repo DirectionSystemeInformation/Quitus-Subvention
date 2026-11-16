@@ -25,6 +25,8 @@ class PeriodeSaisieTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Mot de passe déjà re-confirmé : ces tests ne portent pas sur la confirmation (voir SecuriteTest).
+        $this->withSession(['auth.password_confirmed_at' => time()]);
         $this->travelTo(now()->setDate(2026, 9, 30));
         URL::forceRootUrl('http://localhost');
         UiDatabase::create();

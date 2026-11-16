@@ -70,7 +70,7 @@
                 <td colspan="3" class="pg-libelle-total">Catégorie</td>
                 <td class="pg-bareme"></td>
                 @foreach ($allocations as $allocation)
-                    <td class="pg-fede {{ $allocation->categorie ? 'cat-'.strtolower($allocation->categorie) : '' }}">{{ $allocation->categorie ?? '—' }}</td>
+                    <td class="pg-fede {{ $allocation->categorie ? 'cat-'.strtolower($allocation->categorie) : '' }}">{{ $allocation->categorie ?? '-' }}</td>
                 @endforeach
             </tr>
         </tfoot>

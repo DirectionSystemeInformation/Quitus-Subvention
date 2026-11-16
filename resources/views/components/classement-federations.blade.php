@@ -34,12 +34,12 @@
                     <td class="cl-num">{{ $index + 1 }}</td>
                     <td>{{ $allocation->federation->federation_name }}</td>
                     <td class="cl-points">{{ $points($allocation->score_total ?? 0) }}</td>
-                    <td class="cl-cat {{ $allocation->categorie ? 'cat-'.strtolower($allocation->categorie) : '' }}">{{ $allocation->categorie ?? '—' }}</td>
-                    <td class="cl-cat">{{ $allocation->categorie_ajustee ?? '—' }}</td>
-                    <td class="cl-montant">{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '—' }}</td>
+                    <td class="cl-cat {{ $allocation->categorie ? 'cat-'.strtolower($allocation->categorie) : '' }}">{{ $allocation->categorie ?? '-' }}</td>
+                    <td class="cl-cat">{{ $allocation->categorie_ajustee ?? '-' }}</td>
+                    <td class="cl-montant">{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '-' }}</td>
                     @if ($avecMontantsFinaux)
-                        <td class="cl-montant">{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '—' }}</td>
-                        <td class="cl-montant cl-montant-final">{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '—' }}</td>
+                        <td class="cl-montant">{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '-' }}</td>
+                        <td class="cl-montant cl-montant-final">{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '-' }}</td>
                     @endif
                     @if ($avecSurcharge)
                         <td class="cl-override">

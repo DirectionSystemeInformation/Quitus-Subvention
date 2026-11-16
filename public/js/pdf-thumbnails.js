@@ -31,7 +31,7 @@
                         });
                 })
                 .catch(function () {
-                    // Rendu impossible (fichier corrompu, etc.) — l'icône de repli reste affichée.
+                    // Rendu impossible (fichier corrompu, etc.) - l'icône de repli reste affichée.
                 });
         });
     }

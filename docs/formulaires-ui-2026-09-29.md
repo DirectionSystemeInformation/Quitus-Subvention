@@ -1,4 +1,4 @@
-# Harmonisation des formulaires — 29 septembre 2026
+# Harmonisation des formulaires - 29 septembre 2026
 
 ## Direction visuelle appliquée
 

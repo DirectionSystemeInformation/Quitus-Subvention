@@ -22,3 +22,13 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Sécurité : aucun secret ni donnée réelle dans le dépôt
+.env.*
+!.env.example
+!.env.production.example
+/database/*.sql
+/database/*.sql.gz
+*.sqlite-journal
+/Comptes-*.docx
+/Guide-comptes-*.docx

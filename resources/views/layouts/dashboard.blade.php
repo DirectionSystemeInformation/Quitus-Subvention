@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-style.css') }}">
     <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app-enhancements.css') }}">
@@ -35,7 +36,7 @@
         <!-- Main Content -->
         <main class="platform-main" id="mainContent" tabindex="-1">
             <header class="platform-topbar">
-                <div class="platform-institution-wrap"><x-flag :width="33" /><div class="platform-institution">Ministère des Sports, de la Jeunesse et de l’Emploi<span>Direction du Sport de Haut Niveau</span></div></div>
+                <div class="platform-institution-wrap"><x-flag :width="33" /><div class="platform-institution">Ministère des Sports, de la Jeunesse et de l’Emploi<span>Plateforme nationale de gestion des subventions sportives</span></div></div>
                 <div class="platform-topbar-tools">
                     @if (auth()->user()->isDshn())
                         <form method="GET" action="{{ role_route('search.index') }}" class="platform-search" role="search">
@@ -43,9 +44,8 @@
                             <input type="search" name="q" aria-label="Rechercher dans la plateforme" placeholder="Rechercher une fédération, un document…" value="{{ request()->routeIs('*.search.index') ? request('q') : '' }}">
                             <button type="submit" aria-label="Lancer la recherche"><x-ui-icon name="arrow" /></button>
                         </form>
-                    @else
-                        <span class="platform-topbar-label"><span class="workspace-indicator" aria-hidden="true"></span>{{ \App\Support\PlatformNavigation::roleLabel(auth()->user()) }}</span>
                     @endif
+                    @include('layouts.partials.platform-usermenu', ['portail' => 'quitus'])
                 </div>
             </header>
 
@@ -106,6 +106,8 @@
     </div>
 
     <script src="{{ asset('js/templatemo-crypto-script.js') }}"></script>
+    <script src="{{ asset('js/usermenu.js') }}"></script>
+    <script src="{{ asset('js/comportements.js') }}"></script>
     @stack('scripts')
     <script src="{{ asset('js/interactions.js') }}"></script>
 </body>

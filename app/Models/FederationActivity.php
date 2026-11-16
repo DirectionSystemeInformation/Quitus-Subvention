@@ -51,7 +51,7 @@ class FederationActivity extends Model
 
     /**
      * axe_label is stored as "Politique Nationale des Sports AXE-1 : Masse et
-     * relève sportive" — split the ministry-programme prefix from the axe's
+     * relève sportive" - split the ministry-programme prefix from the axe's
      * own description so the UI doesn't have to repeat "AXE N" next to the
      * "Axe N" badge. Falls back to the raw label if the format ever changes.
      */

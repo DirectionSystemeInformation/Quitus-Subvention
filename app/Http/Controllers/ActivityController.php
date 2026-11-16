@@ -166,7 +166,7 @@ class ActivityController extends Controller
         }
 
         $request->validate([
-            'pieces' => ['required', 'array'],
+            'pieces' => ['required', 'array', 'max:10'],
             'pieces.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
@@ -272,7 +272,8 @@ class ActivityController extends Controller
 
         $validator = Validator::make($request->all(), [
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
-            'sous_axe_code' => ['required', 'string'],
+            'sous_axe_code' => ['required', 'string', 'max:20'],
+            'intent' => ['nullable', 'in:draft,submit'],
             'designation' => ['required', 'string', 'max:255'],
             'montant' => ['nullable', 'numeric', 'min:0'],
             'contribution_partenaires' => ['nullable', 'numeric', 'min:0'],
@@ -337,16 +338,18 @@ class ActivityController extends Controller
         }
 
         $request->validate([
-            'pieces' => ['array'],
+            'pieces' => ['array', 'max:10'],
             'pieces.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
         foreach ($request->file('pieces') as $file) {
             $path = $file->store("activites/{$activity->id}", 'local');
 
+            // Nom d'origine conservé pour l'affichage seulement : sans chemin, sans caractères de contrôle, longueur bornée.
+            $nom = preg_replace('/[\x00-\x1F\x7F\/\\\\]+/u', '', basename(str_replace('\\', '/', (string) $file->getClientOriginalName())));
             $activity->documents()->create([
                 'file_path' => $path,
-                'original_filename' => $file->getClientOriginalName(),
+                'original_filename' => \Illuminate\Support\Str::limit($nom !== '' ? $nom : 'piece-justificative.'.$file->extension(), 200, ''),
             ]);
         }
     }

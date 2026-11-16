@@ -229,6 +229,14 @@ class TableauDeBord
     /** Agrégat générique groupé par colonne → ['labels' => [...], 'valeurs' => [...]]. */
     private function compter(Builder $query, string $colonne, ?string $somme = null): array
     {
+        // Les noms de colonnes ne peuvent pas être passés en paramètre SQL : seuls des identifiants
+        // simples (« table.colonne ») sont acceptés, jamais une valeur saisie par un utilisateur.
+        foreach (array_filter([$colonne, $somme]) as $identifiant) {
+            if (! preg_match('/^[a-z_]+(\.[a-z_]+)?$/', $identifiant)) {
+                throw new \InvalidArgumentException("Colonne non autorisée : {$identifiant}");
+            }
+        }
+
         $rows = $query->reorder()->selectRaw("$colonne as cle, ".($somme ? "sum($somme)" : 'count(*)').' as total')
             ->whereNotNull($colonne)->groupBy($colonne)->orderByDesc('total')->get();
 

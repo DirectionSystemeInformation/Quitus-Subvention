@@ -105,10 +105,10 @@
                                         <span class="quitus-sous-axe">{{ $ligne->sous_axe_code }} · {{ $ligne->sous_axe_label }}</span>
                                     </td>
                                     <td class="is-amount">{{ $fcfa($ligne->montant) }}</td>
-                                    <td>{{ $ligne->date?->format('d/m/Y') ?? '—' }}</td>
+                                    <td>{{ $ligne->date?->format('d/m/Y') ?? '-' }}</td>
                                     <td>
                                         @if ($delivre)
-                                            {{ $ligne->delai_justification?->format('d/m/Y') ?? '—' }}
+                                            {{ $ligne->delai_justification?->format('d/m/Y') ?? '-' }}
                                         @else
                                             <input type="date" name="delais[{{ $ligne->id }}]" class="form-input quitus-delai"
                                                 value="{{ old('delais.'.$ligne->id, $ligne->delai_justification?->format('Y-m-d')) }}"
@@ -146,7 +146,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (function () {
             'use strict';
             const bouton = document.querySelector('[data-quitus-fill]');

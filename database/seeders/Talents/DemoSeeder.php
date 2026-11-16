@@ -28,6 +28,13 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // Jeu de démonstration (mot de passe connu « password ») : interdit en production.
+        if (app()->isProduction()) {
+            $this->command?->error('DemoSeeder refusé : il crée des comptes au mot de passe public. Réservé aux tests et au développement.');
+
+            return;
+        }
+
         // Comptes Quitus : leur rôle talents est déduit de leur rôle Quitus
         foreach ([
             ['admin@talents.bf', 'Administrateur Plateforme', 'admin'],

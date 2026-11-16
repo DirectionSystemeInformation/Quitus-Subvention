@@ -201,7 +201,7 @@
 @endsection
 
 @push('scripts')
-    <script>
+    <script @nonce>
         (function () {
             const modal = document.getElementById('editFederationModal');
             if (!modal) return;

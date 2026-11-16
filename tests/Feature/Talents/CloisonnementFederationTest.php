@@ -51,8 +51,10 @@ class CloisonnementFederationTest extends TestCase
 
         foreach ($ecrans as $ecran) {
             $page = $this->actingAs($this->fbf)->get(route('suivi.'.$ecran))->assertOk();
+            // Les jetons aléatoires (CSRF, jeton anti-XSS des scripts) peuvent contenir « FBA », « FBC »... par hasard.
+            $contenu = preg_replace('/(nonce|value|content)="[A-Za-z0-9+\/=]{30,}"/', '', $page->getContent());
             foreach (self::TRACES_AUTRES as $trace) {
-                $page->assertDontSee($trace, false);
+                $this->assertStringNotContainsString($trace, $contenu, "Écran $ecran");
             }
         }
 

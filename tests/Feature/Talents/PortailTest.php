@@ -104,10 +104,11 @@ class PortailTest extends TestCase
         $this->connexion($federation);
         $this->get(route('suivi.dashboard'))->assertOk();
 
-        // La DSHN rejette le compte dans Quitus : l'accès talents tombe à la requête suivante
+        // La DSHN rejette le compte dans Quitus : déconnexion et perte de l'accès talents à la requête suivante
         $federation->forceFill(['status' => 'rejected'])->save();
         $this->app['auth']->forgetGuards(); // comme en production : le compte est relu en base à chaque requête
-        $this->get(route('suivi.dashboard'))->assertForbidden();
+        $this->get(route('suivi.dashboard'))->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertFalse($federation->fresh()->hasRole('Fédération'));
     }
 

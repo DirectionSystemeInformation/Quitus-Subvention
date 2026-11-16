@@ -29,11 +29,4 @@
             </div>
         @endif
     </nav>
-    <div class="platform-sidebar-footer">
-        <a class="platform-account platform-nav-link {{ ($active ?? '') === 'profile' ? 'active' : '' }}" href="{{ route('profile.edit') }}" @if (($active ?? '') === 'profile') aria-current="page" @endif>
-            <span class="platform-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($navigationUser->name, 0, 1)) }}</span>
-            <span><strong>{{ $navigationUser->name }}</strong><small>Mon profil et mes accès</small></span>
-        </a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit" class="platform-logout"><x-ui-icon name="logout" />Déconnexion</button></form>
-    </div>
 </aside>

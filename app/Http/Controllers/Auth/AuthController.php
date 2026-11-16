@@ -6,14 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\Talents\AccesTalents;
+use App\Support\JournalSecurite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    /** Hachage bcrypt d'un mot de passe aléatoire, comparé quand l'identifiant n'existe pas. */
+    private const HACHAGE_FICTIF = '$2y$12$v/3OVPap7eL.WugAqvOoCOO52IcJ/k5YoQWjxokHqz/08UYz8bS8W';
+
     public function showLogin()
     {
         return view('auth.login');
@@ -22,19 +28,42 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'identifiant' => ['required', 'string'],
-            'password' => ['required'],
+            'identifiant' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
+
+        // Anti force brute : 5 essais par minute pour un même identifiant depuis une même adresse IP,
+        // et 20 essais par minute depuis une même adresse IP, tous identifiants confondus.
+        $cleCompte = 'connexion:'.Str::lower(trim($credentials['identifiant'])).'|'.$request->ip();
+        $cleIp = 'connexion-ip:'.$request->ip();
+        foreach ([[$cleCompte, 5], [$cleIp, 20]] as [$cle, $max]) {
+            if (RateLimiter::tooManyAttempts($cle, $max)) {
+                JournalSecurite::enregistrer('connexion_bloquee', 'avertissement', 'Connexion bloquée après trop d’essais pour « '.Str::limit($credentials['identifiant'], 80).' »', null, ['attente_secondes' => RateLimiter::availableIn($cle)], $credentials['identifiant']);
+                throw ValidationException::withMessages([
+                    'identifiant' => 'Trop de tentatives de connexion. Réessayez dans '.RateLimiter::availableIn($cle).' secondes.',
+                ]);
+            }
+        }
 
         $user = User::where('email', $credentials['identifiant'])
             ->orWhere('arrete_numero', $credentials['identifiant'])
             ->first();
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+        // Vérification toujours effectuée, même sans compte, pour ne pas révéler par le temps de
+        // réponse qu'un identifiant existe.
+        $motDePasseValide = Hash::check($credentials['password'], $user?->password ?? self::HACHAGE_FICTIF);
+
+        if (! $user || ! $motDePasseValide) {
+            RateLimiter::hit($cleCompte, 60);
+            RateLimiter::hit($cleIp, 60);
+            JournalSecurite::connexionEchouee($user, $credentials['identifiant']);
+
             throw ValidationException::withMessages([
                 'identifiant' => "Ces identifiants ne correspondent à aucun compte.",
             ]);
         }
+
+        RateLimiter::clear($cleCompte);
 
         if ($user->role === 'federation' && $user->status === 'pending') {
             throw ValidationException::withMessages([
@@ -52,14 +81,26 @@ class AuthController extends Controller
             ]);
         }
 
-        if ($user->isComptesTalents() && ! $user->isActive()) {
+        if (! $user->isActive()) {
             throw ValidationException::withMessages([
-                'identifiant' => "Votre compte du suivi des talents est désactivé. Contactez l'administrateur de la plateforme.",
+                'identifiant' => "Votre compte est désactivé. Contactez l'administrateur de la plateforme.",
             ]);
+        }
+
+        // Hachage remis au niveau de sécurité actuel (coût bcrypt relevé, algorithme changé...).
+        if (Hash::needsRehash($user->password)) {
+            $user->forceFill(['password' => Hash::make($credentials['password'])])->save();
         }
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+
+        // Mot de passe publié (anciens comptes par défaut) ou trop faible pour la règle actuelle : à changer d'abord.
+        if (self::motDePasseAChanger($credentials['password'])) {
+            $request->session()->put(\App\Http\Middleware\ExigerChangementMotDePasse::CLE, true);
+            JournalSecurite::enregistrer('mot_de_passe_a_changer', 'critique', "{$user->name} s'est connecté avec un mot de passe public ou trop faible : changement exigé", $user);
+        }
+        JournalSecurite::enregistrer('connexion_reussie', 'info', "Connexion de {$user->name}", $user);
 
         // Rôle du portail « Suivi des talents » déduit du rôle Quitus, puis choix du portail
         // (Quitus ou Suivi des talents) pour les comptes qui ont accès aux deux.
@@ -67,6 +108,17 @@ class AuthController extends Controller
         $request->session()->put('talents.synchro', $user->role.'|'.$user->status);
 
         return redirect()->intended(route(portail_accueil($user)));
+    }
+
+    /** Anciens mots de passe par défaut, publiés dans l'historique du dépôt : considérés comme compromis. */
+    private const MOTS_DE_PASSE_PUBLICS = ['Admin@2026', 'password', 'Test@2026'];
+
+    private static function motDePasseAChanger(string $motDePasse): bool
+    {
+        // Mot de passe publié : partout. Mot de passe trop faible pour la règle actuelle : en production
+        // (en développement et en test, des comptes fictifs aux mots de passe simples restent utilisables).
+        return in_array($motDePasse, self::MOTS_DE_PASSE_PUBLICS, true)
+            || (app()->isProduction() && \Illuminate\Support\Facades\Validator::make(['p' => $motDePasse], ['p' => [Password::defaults()]])->fails());
     }
 
     public function register(Request $request)
@@ -105,6 +157,9 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        if ($request->user()) {
+            JournalSecurite::enregistrer('deconnexion', 'info', "Déconnexion de {$request->user()->name}", $request->user());
+        }
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

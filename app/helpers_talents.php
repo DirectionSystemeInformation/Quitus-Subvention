@@ -7,7 +7,7 @@ if (! function_exists('badge')) {
     function badge(?string $texte, ?string $couleur = null): HtmlString
     {
         if ($texte === null || $texte === '') {
-            return new HtmlString('<span class="text-muted">—</span>');
+            return new HtmlString('<span class="text-muted">-</span>');
         }
         $couleur ??= couleur_statut($texte);
 
@@ -32,6 +32,6 @@ if (! function_exists('couleur_statut')) {
 if (! function_exists('montant')) {
     function montant($valeur, string $devise = 'FCFA'): string
     {
-        return $valeur === null ? '—' : number_format((float) $valeur, 0, ',', ' ').' '.$devise;
+        return $valeur === null ? '-' : number_format((float) $valeur, 0, ',', ' ').' '.$devise;
     }
 }

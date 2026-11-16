@@ -6,3 +6,9 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Purge quotidienne des événements de sécurité de plus d'un an (voir SecurityEvent::prunable).
+// En production, une tâche planifiée du serveur doit lancer « php artisan schedule:run » chaque minute.
+Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [App\Models\SecurityEvent::class]])->daily();
+// Suppression des jetons de réinitialisation de mot de passe expirés.
+Illuminate\Support\Facades\Schedule::command('auth:clear-resets')->everyFifteenMinutes();

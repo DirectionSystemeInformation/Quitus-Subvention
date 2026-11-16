@@ -1,2 +1,14 @@
+# Seules la page d'accueil et la connexion sont publiques : aucune zone privée à indexer.
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /dshn
+Disallow: /dgf
+Disallow: /campagnes
+Disallow: /suivi-talents
+Disallow: /tableau-de-bord
+Disallow: /documents
+Disallow: /activites
+Disallow: /mes-documents
+Disallow: /mon-profil
+Disallow: /portails
+Disallow: /reinitialiser-mot-de-passe

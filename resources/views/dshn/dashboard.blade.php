@@ -1,34 +1,81 @@
 @extends('layouts.dashboard', ['active' => 'dshn-dashboard'])
-@section('title', 'Vue d’ensemble')
+@section('title', 'Tableau de bord')
 @push('styles')<link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">@endpush
+@use('App\Support\TableauDeBord')
 @section('content')
-    <x-page-heading title="Chaque dossier, une prochaine étape." eyebrow="Vue d’ensemble" :description="'Bonjour '.auth()->user()->name.'. Retrouvez les éléments qui attendent votre intervention.'" />
+    <x-page-heading title="Tableau de bord" eyebrow="Vue d’ensemble" :description="'Bonjour '.auth()->user()->name.'. Vue nationale : toutes fédérations, tous exercices.'" />
+
     @php $nextItem = $actionItems->first(); @endphp
     @if ($nextItem)
         <section class="platform-feature" aria-labelledby="priorityTitle">
             <div><p class="platform-eyebrow">Le dossier en attente depuis le plus longtemps</p><h2 id="priorityTitle">{{ $nextItem['federation'] }}</h2><p>{{ $nextItem['type'] }} · En attente depuis {{ (int) $nextItem['since']->diffInDays(now()) }} jour(s).</p></div>
             <a class="btn" href="{{ $nextItem['url'] }}">Examiner le dossier <x-ui-icon name="arrow" /></a>
         </section>
-    @else
-        <section class="platform-feature"><div><p class="platform-eyebrow">Votre file de traitement</p><h2>Aucun dossier en attente.</h2><p>Les nouvelles transmissions apparaîtront ici.</p></div><a class="btn" href="{{ role_route('reports.index', ['statut' => 'tous']) }}">Consulter les documents</a></section>
     @endif
-    <div class="platform-action-grid">
-        <x-action-card title="Documents à examiner" :count="$stats['reports_soumis']" :href="role_route('reports.index')" description="Rapports et programmes transmis." icon="file" />
-        <x-action-card title="Fédérations à valider" :count="$stats['pending_federations']" :href="role_route('federations.index')" description="Demandes d’accès à la plateforme." icon="users" />
-        @if ($isAdmin)<x-action-card title="Activités soumises" :count="$stats['activities_soumis']" :href="route('dgf.activities.index')" description="Justificatifs à contrôler par la DGF." icon="check" />@endif
+
+    @include('tableau-de-bord._kpis', ['kpis' => $tdb['kpis']])
+
+    <div class="dash-grid">
+        <section class="dash-card span-7" aria-labelledby="attentionTitle">
+            <div class="dash-card-header"><h2 id="attentionTitle">À votre attention</h2><a href="{{ role_route('reports.index') }}">Tous les documents</a></div>
+            <div class="dash-card-body">
+                @if ($actionItems->isEmpty())
+                    <div class="dash-empty"><i class="bi bi-check2-all" aria-hidden="true"></i>Votre file est à jour.</div>
+                @else
+                    <ul class="dash-list">
+                        @foreach ($actionItems->take(6) as $item)
+                            @php $jours = (int) $item['since']->diffInDays(now()); @endphp
+                            <li>
+                                <span class="dash-initials" aria-hidden="true">{{ TableauDeBord::initiales($item['federation']) }}</span>
+                                <span class="dash-list-main"><a href="{{ $item['url'] }}">{{ $item['federation'] }}</a><small>{{ $item['type'] }} · transmis le {{ $item['since']->format('d/m/Y') }}</small></span>
+                                <span class="dash-pill {{ $jours > 15 ? 'is-late' : '' }}">{{ $jours }} j</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </section>
+        <section class="dash-card span-5" aria-labelledby="documentsTitle">
+            <div class="dash-card-header"><h2 id="documentsTitle">Documents par statut</h2><small>Rapports et programmes</small></div>
+            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_documents', 'type' => 'doughnut', 'd' => $tdb['documents'], 'serie' => 'Documents', 'hauteur' => 250, 'couleurs' => ['#d4a900', '#007a3d', '#c8191c']])</div>
+        </section>
+
+        <section class="dash-card span-7" aria-labelledby="moisTitle">
+            <div class="dash-card-header"><h2 id="moisTitle">Activités validées par la DGF en {{ $tdb['mois']['annee'] }}</h2><small>Par mois de validation</small></div>
+            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_mois', 'type' => 'bar', 'd' => $tdb['mois'], 'serie' => 'Activités validées', 'hauteur' => 250])</div>
+        </section>
+        <section class="dash-card span-5" aria-labelledby="campagnesTitle">
+            <div class="dash-card-header"><h2 id="campagnesTitle">Campagnes de subvention</h2><a href="{{ route('campagnes.index') }}">Toutes</a></div>
+            <div class="dash-card-body">
+                @forelse ($tdb['campagnes'] as $c)
+                    <div class="dash-campaign {{ $c['campagne']->statut === 'termine' ? 'is-done' : '' }}">
+                        <div class="dash-campaign-top"><a href="{{ route('campagnes.show', $c['campagne']) }}">Campagne {{ $c['campagne']->annee_n1 }}</a><span>{{ $c['campagne']->statut === 'termine' ? 'Terminée' : 'Étape '.$c['campagne']->etape.' : '.$c['campagne']->etapeLabel() }}</span></div>
+                        <div class="dash-progress" role="progressbar" aria-valuenow="{{ $c['progression'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement de la campagne {{ $c['campagne']->annee_n1 }}"><span style="width: {{ max(4, $c['progression']) }}%"></span></div>
+                        <div class="dash-campaign-meta"><span><strong>{{ $c['campagne']->allocations_count }}</strong> fédération(s)</span>@if ($c['montant'] > 0)<span><strong>{{ TableauDeBord::fcfaCourt($c['montant']) }}</strong> alloués</span>@endif @if ($c['campagne']->etape >= 11)<span><strong>{{ $c['quitus'] }}</strong> quitus délivré(s)</span>@endif</div>
+                    </div>
+                @empty
+                    <div class="dash-empty"><i class="bi bi-flag" aria-hidden="true"></i>Aucune campagne créée.</div>
+                @endforelse
+            </div>
+        </section>
+
+        <section class="dash-card span-5" aria-labelledby="categoriesTitle">
+            <div class="dash-card-header"><h2 id="categoriesTitle">Fédérations par catégorie</h2>@if ($tdb['categories']['campagne'])<small>Campagne {{ $tdb['categories']['campagne'] }}</small>@endif</div>
+            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_categories', 'type' => 'bar', 'd' => $tdb['categories'], 'serie' => 'Fédérations', 'hauteur' => 250, 'couleurs' => $tdb['categories']['couleurs']])</div>
+        </section>
+        <section class="dash-card span-7" aria-labelledby="journalTitle">
+            <div class="dash-card-header"><h2 id="journalTitle">Activité récente</h2>@if ($tdb['journalUrl'])<a href="{{ $tdb['journalUrl'] }}">Journal complet</a>@endif</div>
+            <div class="dash-card-body">
+                <ul class="dash-list dash-timeline">
+                    @forelse ($tdb['journal'] as $log)
+                        <li><time datetime="{{ $log->created_at->toIso8601String() }}">{{ TableauDeBord::depuis($log->created_at) }}</time><p><strong>{{ $log->causer_name ?? 'Système' }}</strong> {{ $log->description }}</p></li>
+                    @empty
+                        <li><p>Aucune action enregistrée.</p></li>
+                    @endforelse
+                </ul>
+            </div>
+        </section>
     </div>
-    <section class="platform-panel platform-queue">
-        <div class="platform-queue-header"><h2>À votre attention</h2><p>Les dossiers les plus anciens en premier · {{ $actionItems->count() }} élément(s) affiché(s)</p></div>
-        @if ($actionItems->isEmpty())
-            <x-empty-state icon="check" title="Votre file est à jour." description="Vous pouvez suivre les campagnes et consulter les dossiers déjà traités." />
-        @else
-            <div class="table-responsive" tabindex="0" role="region" aria-label="Liste des dossiers"><table class="market-table"><thead><tr><th scope="col">Fédération</th><th scope="col">À examiner</th><th scope="col">En attente depuis</th><th scope="col">Action</th></tr></thead><tbody>
-                @foreach ($actionItems as $item)
-                    <tr><td><strong>{{ $item['federation'] }}</strong></td><td data-label="À examiner">{{ $item['type'] }}</td><td data-label="En attente depuis">{{ $item['since']->format('d/m/Y') }}<small>{{ (int) $item['since']->diffInDays(now()) }} jour(s)</small></td><td><a class="security-btn" href="{{ $item['url'] }}">Examiner <x-ui-icon name="arrow" /></a></td></tr>
-                @endforeach
-            </tbody></table></div>
-        @endif
-    </section>
-    <div class="platform-section-title"><h2>Repères de suivi</h2><p>Tous exercices confondus</p></div>
-    <dl class="platform-metrics"><div><dt>Fédérations actives</dt><dd>{{ $stats['active_federations'] }}</dd></div><div><dt>Documents validés</dt><dd>{{ $stats['reports_valide'] }}</dd></div><div><dt>Documents rejetés</dt><dd>{{ $stats['reports_rejete'] }}</dd></div></dl>
+
+    @include('tableau-de-bord._scripts')
 @endsection

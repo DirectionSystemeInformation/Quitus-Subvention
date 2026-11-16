@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FederationActivity;
 use App\Models\Report;
 use App\Models\User;
+use App\Support\TableauDeBord;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -75,6 +76,8 @@ class DashboardController extends Controller
 
         $actionItems = $actionItems->sortBy('since')->take(8)->values();
 
-        return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin'));
+        $tdb = TableauDeBord::pourAgent(Auth::user());
+
+        return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb'));
     }
 }

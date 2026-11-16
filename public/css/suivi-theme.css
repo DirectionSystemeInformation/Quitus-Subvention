@@ -1,0 +1,162 @@
+/* ==========================================================================
+   Portail « Suivi des talents » : habillage de Bootstrap aux couleurs de Quitus
+   Le cadre (barre latérale, en-tête, contenu) vient de platform.css ; ce fichier
+   aligne les composants Bootstrap (cartes, boutons, tableaux, formulaires) sur
+   les variables de tokens.css.
+   ========================================================================== */
+
+.suivi-app {
+    --bs-body-font-family: var(--font);
+    --bs-body-font-size: .9375rem;
+    --bs-body-color: var(--ink);
+    --bs-body-bg: var(--canvas);
+    --bs-secondary-color: var(--ink-3);
+    --bs-border-color: var(--line);
+    --bs-border-radius: 10px;
+    --bs-border-radius-sm: 8px;
+    --bs-border-radius-lg: var(--radius-lg);
+    --bs-link-color: var(--brand-600);
+    --bs-link-color-rgb: 0, 122, 61;
+    --bs-link-hover-color: var(--brand-700);
+    --bs-link-hover-color-rgb: 0, 96, 47;
+    --bs-primary: var(--brand-600);
+    --bs-primary-rgb: 0, 122, 61;
+    --bs-success: var(--brand-600);
+    --bs-success-rgb: 0, 122, 61;
+    --bs-danger-rgb: 200, 25, 28;
+    --bs-warning-rgb: 212, 169, 0;
+    --bs-info-rgb: 29, 90, 166;
+    --bs-primary-bg-subtle: var(--brand-50);
+    --bs-success-bg-subtle: var(--success-bg);
+    --bs-danger-bg-subtle: var(--danger-bg);
+    --bs-warning-bg-subtle: var(--gold-100);
+    --bs-info-bg-subtle: var(--info-bg);
+    --bs-primary-text-emphasis: var(--brand-700);
+    --bs-success-text-emphasis: var(--brand-700);
+    --bs-danger-text-emphasis: var(--danger-strong);
+    --bs-warning-text-emphasis: var(--gold-600);
+    --bs-info-text-emphasis: var(--info);
+    --bs-focus-ring-color: rgb(0 122 61 / .22);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.55;
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+.suivi-app .text-primary, .suivi-app .text-success { color: var(--brand-600) !important; }
+.suivi-app .text-danger { color: var(--danger) !important; }
+.suivi-app .text-warning { color: var(--gold-600) !important; }
+.suivi-app .text-info { color: var(--info) !important; }
+.suivi-app .bg-primary-subtle, .suivi-app .bg-success-subtle { background-color: var(--brand-50) !important; }
+.suivi-app .bg-danger-subtle { background-color: var(--danger-bg) !important; }
+.suivi-app .bg-warning-subtle { background-color: var(--gold-100) !important; }
+.suivi-app .bg-info-subtle { background-color: var(--info-bg) !important; }
+.suivi-app .bg-secondary-subtle { background-color: #eef2ef !important; }
+.suivi-app ::selection { background: var(--brand-100); }
+.suivi-app :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+
+/* Cadre : icônes Bootstrap dans la barre latérale et la recherche */
+.suivi-app .platform-sidebar a { text-decoration: none; }
+.suivi-app .platform-search > .bi { font-size: 15px; }
+.suivi-app .platform-search button .bi { font-size: 15px; }
+.suivi-app .platform-search input { box-shadow: none; }
+.suivi-copyright { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 13px; text-align: center; }
+.suivi-copyright .bf-flag { margin-right: 6px; transform: translateY(-1px); }
+
+/* Titres de page */
+.suivi-app .platform-content > h1, .suivi-app .platform-content h1.h4, .suivi-app .platform-content h1.h3 {
+    font-size: clamp(24px, 2.2vw, 30px); font-weight: 750; letter-spacing: -.03em; line-height: 1.2; color: var(--ink);
+}
+.suivi-app h2, .suivi-app h3, .suivi-app h4, .suivi-app h5, .suivi-app h6 { color: var(--ink); letter-spacing: -.015em; }
+
+/* Cartes */
+.suivi-app .card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-xs); }
+.suivi-app .card-header { padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--line-soft); font-size: 15.5px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.suivi-app .card-header:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.suivi-app .card-body { padding: 18px 20px; }
+.suivi-app .card-footer { background: var(--surface-2); border-top: 1px solid var(--line-soft); }
+.suivi-app .list-group { --bs-list-group-bg: var(--surface); --bs-list-group-border-color: var(--line-soft); --bs-list-group-color: var(--ink-2); }
+
+/* Boutons */
+.suivi-app .btn { --bs-btn-font-weight: 600; --bs-btn-border-radius: 10px; --bs-btn-padding-y: .45rem; --bs-btn-padding-x: .95rem; --bs-btn-font-size: .875rem; box-shadow: var(--shadow-xs); }
+.suivi-app .btn-sm { --bs-btn-padding-y: .3rem; --bs-btn-padding-x: .7rem; --bs-btn-font-size: .8125rem; --bs-btn-border-radius: 8px; }
+.suivi-app :is(.btn-primary, .btn-success, .btn-bf) {
+    --bs-btn-bg: var(--brand-600); --bs-btn-border-color: var(--brand-600); --bs-btn-color: #fff;
+    --bs-btn-hover-bg: var(--brand-700); --bs-btn-hover-border-color: var(--brand-700); --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--brand-800); --bs-btn-active-border-color: var(--brand-800);
+    --bs-btn-disabled-bg: var(--brand-600); --bs-btn-disabled-border-color: var(--brand-600);
+    background: var(--bs-btn-bg); border-color: var(--bs-btn-border-color); color: var(--bs-btn-color);
+}
+.suivi-app :is(.btn-primary, .btn-success, .btn-bf):hover { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
+.suivi-app :is(.btn-outline-primary, .btn-outline-success) {
+    --bs-btn-color: var(--brand-700); --bs-btn-border-color: var(--brand-200); --bs-btn-bg: var(--surface);
+    --bs-btn-hover-bg: var(--brand-50); --bs-btn-hover-color: var(--brand-800); --bs-btn-hover-border-color: var(--brand-500);
+    --bs-btn-active-bg: var(--brand-100); --bs-btn-active-color: var(--brand-800); --bs-btn-active-border-color: var(--brand-500);
+}
+.suivi-app .btn-outline-secondary, .suivi-app .btn-light {
+    --bs-btn-color: var(--ink); --bs-btn-bg: var(--surface); --bs-btn-border-color: var(--line);
+    --bs-btn-hover-bg: var(--surface-2); --bs-btn-hover-color: var(--ink); --bs-btn-hover-border-color: #c9d4cd;
+    --bs-btn-active-bg: var(--line-soft); --bs-btn-active-color: var(--ink); --bs-btn-active-border-color: #c9d4cd;
+}
+.suivi-app .btn-outline-danger { --bs-btn-color: var(--danger); --bs-btn-border-color: var(--danger-line); --bs-btn-hover-bg: var(--danger-bg); --bs-btn-hover-color: var(--danger-strong); --bs-btn-hover-border-color: var(--danger); }
+.suivi-app .btn-danger { --bs-btn-bg: var(--danger); --bs-btn-border-color: var(--danger); --bs-btn-hover-bg: var(--danger-strong); --bs-btn-hover-border-color: var(--danger-strong); }
+.suivi-app .btn-link { box-shadow: none; --bs-btn-color: var(--brand-600); --bs-btn-hover-color: var(--brand-800); }
+
+/* Formulaires */
+.suivi-app :is(.form-control, .form-select) { border-color: #cfd8d2; border-radius: 10px; color: var(--ink); box-shadow: var(--shadow-xs); }
+.suivi-app :is(.form-control, .form-select):hover { border-color: #b3c1b8; }
+.suivi-app :is(.form-control, .form-select):focus { border-color: var(--brand-500); box-shadow: var(--ring); }
+.suivi-app :is(.form-control-sm, .form-select-sm) { border-radius: 8px; }
+.suivi-app .form-label { font-weight: 600; color: var(--ink-2); font-size: 14px; }
+.suivi-app .form-check-input:checked { background-color: var(--brand-600); border-color: var(--brand-600); }
+.suivi-app .form-check-input:focus { border-color: var(--brand-500); box-shadow: var(--ring); }
+.suivi-app .input-group-text { background: var(--surface-2); border-color: #cfd8d2; color: var(--ink-3); }
+.suivi-app .ts-control { border-color: #cfd8d2; border-radius: 10px; }
+.suivi-app .filtres { background: var(--surface); }
+
+/* Tableaux : même lecture que les tableaux Quitus */
+.suivi-app .table { --bs-table-hover-bg: var(--surface-2); --bs-table-striped-bg: var(--surface-2); color: var(--ink-2); font-size: 14px; margin-bottom: 0; }
+.suivi-app .table > thead > tr > th, .suivi-app .table > thead.table-light > tr > th { padding: 11px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); color: var(--ink-3); font-size: 12.5px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
+.suivi-app .table > tbody > tr > td { padding: 12px 14px; border-color: var(--line-soft); }
+.suivi-app .table a:not(.btn) { font-weight: 600; text-decoration: none; }
+.suivi-app .table a:not(.btn):hover { text-decoration: underline; text-underline-offset: 3px; }
+.suivi-app .card > .table-responsive:last-child .table, .suivi-app .card > .table:last-child { border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+
+/* Badges, alertes, onglets, pagination */
+.suivi-app .badge { padding: .38em .7em; border-radius: var(--radius-full); font-weight: 600; letter-spacing: .01em; }
+.suivi-app .badge.bg-success, .suivi-app .badge.text-bg-success { background-color: var(--success-bg) !important; color: var(--success) !important; border: 1px solid var(--success-line); }
+.suivi-app .badge.bg-danger, .suivi-app .badge.text-bg-danger { background-color: var(--danger-bg) !important; color: var(--danger) !important; border: 1px solid var(--danger-line); }
+.suivi-app .badge.bg-warning, .suivi-app .badge.text-bg-warning { background-color: var(--warning-bg) !important; color: var(--warning) !important; border: 1px solid var(--warning-line); }
+.suivi-app .badge.bg-info, .suivi-app .badge.text-bg-info { background-color: var(--info-bg) !important; color: var(--info) !important; border: 1px solid var(--info-line); }
+.suivi-app .badge.bg-secondary, .suivi-app .badge.text-bg-secondary { background-color: #eef2ef !important; color: var(--ink-3) !important; border: 1px solid var(--line); }
+.suivi-app .badge.bg-primary, .suivi-app .badge.text-bg-primary { background-color: var(--brand-50) !important; color: var(--brand-700) !important; border: 1px solid var(--brand-100); }
+.suivi-app .alert { border-radius: var(--radius); border-left-width: 4px; font-size: 14px; }
+.suivi-app .alert-success { background: var(--success-bg); border-color: var(--success-line); border-left-color: var(--success); color: var(--brand-800); }
+.suivi-app .alert-danger { background: var(--danger-bg); border-color: var(--danger-line); border-left-color: var(--danger); color: var(--danger-strong); }
+.suivi-app .alert-info { background: var(--info-bg); border-color: var(--info-line); border-left-color: var(--info); color: var(--info); }
+.suivi-app .alert-warning { background: var(--warning-bg); border-color: var(--warning-line); border-left-color: var(--gold-500); color: var(--warning); }
+.suivi-app .nav-tabs { border-bottom-color: var(--line); }
+.suivi-app .nav-tabs .nav-link { color: var(--ink-3); font-weight: 600; border: 0; border-bottom: 3px solid transparent; }
+.suivi-app .nav-tabs .nav-link:hover { color: var(--ink); border-bottom-color: var(--line); }
+.suivi-app .nav-tabs .nav-link.active { color: var(--brand-700); background: none; border-bottom-color: var(--brand-600); }
+.suivi-app .pagination { --bs-pagination-color: var(--brand-700); --bs-pagination-active-bg: var(--brand-600); --bs-pagination-active-border-color: var(--brand-600); --bs-pagination-border-color: var(--line); --bs-pagination-hover-color: var(--brand-800); --bs-pagination-focus-box-shadow: var(--ring); }
+.suivi-app .modal-content { border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.suivi-app .dropdown-menu { border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow-md); }
+.suivi-app .dropdown-item:active { background: var(--brand-600); }
+
+/* Tableau de bord : indicateurs et avatars */
+.suivi-app .kpi { transition: background .15s; }
+.suivi-app .kpi:hover { background: var(--surface-2); }
+.suivi-app .kpi .valeur { font-size: 26px; font-weight: 750; line-height: 1.05; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.suivi-app .kpi .icone { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; flex-shrink: 0; }
+.suivi-app .avatar { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--brand-50); color: var(--brand-700); font-weight: 700; object-fit: cover; flex-shrink: 0; }
+.suivi-app .avatar-lg { width: 96px; height: 96px; font-size: 2rem; }
+.suivi-app .table > :not(caption) > * > * { vertical-align: middle; }
+.suivi-app .filtres .form-select, .suivi-app .filtres .form-control { font-size: .85rem; }
+
+@media print {
+    .platform-sidebar, .platform-topbar, .mobile-menu-toggle, .no-print { display: none !important; }
+    .platform-layout { display: block; background: none; }
+    .platform-content { padding: 0; max-width: none; }
+}

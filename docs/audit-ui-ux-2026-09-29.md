@@ -1,4 +1,4 @@
-# Audit UI/UX — Quitus et subventions
+# Audit UI/UX - Quitus et subventions
 
 Date : 29 septembre 2026.
 
@@ -30,19 +30,19 @@ Direction recommandée : **un dossier guidé pour les fédérations, un espace d
 
 P1 : impact fort sur la tâche ou obstacle d'accès. P2 : friction importante et amélioration structurante. P3 : optimisation. Les efforts indiqués sont relatifs, pas des estimations contractuelles.
 
-### 1. L'année du dossier se perd à la création d'une activité — P1
+### 1. L'année du dossier se perd à la création d'une activité - P1
 
 **Confirmé dans le navigateur et le code.** L'ouverture de `/activites/nouvelle?annee=2025` affiche « Année d'exercice 2026 ». Le contrôleur impose l'année courante et l'écran présente l'année en lecture seule. Le bouton « Nouvelle activité » ne transmet pas non plus le filtre annuel de la liste.
 
 **Conséquence :** une fédération qui régularise une ancienne campagne risque d'enregistrer ses activités dans le mauvais exercice, sans pouvoir corriger cette année depuis le formulaire.
 
-**Proposition :** propager le contexte annuel sur tous les liens, afficher « Activités réalisées en 2025 — Dossier 2026 » et permettre le choix parmi les exercices autorisés par les règles métier.
+**Proposition :** propager le contexte annuel sur tous les liens, afficher « Activités réalisées en 2025 - Dossier 2026 » et permettre le choix parmi les exercices autorisés par les règles métier.
 
 **Réussite attendue :** partir d'une campagne antérieure, créer une activité et revenir à la liste conserve le même exercice. Effort : faible à moyen.
 
 Sources : `app/Http/Controllers/ActivityController.php:32`, `resources/views/activities/index.blade.php`, `resources/views/activities/create.blade.php`.
 
-### 2. Le dépôt de pièces comporte un obstacle clavier — P1
+### 2. Le dépôt de pièces comporte un obstacle clavier - P1
 
 **Confirmé dans le DOM rendu.** Le champ fichier de la zone de dépôt est en `display: none` ; le label qui le remplace n'est pas focusable. L'arbre d'accessibilité présente l'instruction de dépôt mais pas un contrôle fichier utilisable au clavier.
 
@@ -52,7 +52,7 @@ Sources : `app/Http/Controllers/ActivityController.php:32`, `resources/views/act
 
 Sources : `public/css/app-enhancements.css:485`, `resources/views/activities/create.blade.php`.
 
-### 3. La promesse de verrouillage après soumission est contradictoire — P1
+### 3. La promesse de verrouillage après soumission est contradictoire - P1
 
 **Confirmé par lecture croisée.** Le formulaire annonce que les informations sont verrouillées après soumission. Pourtant, la fiche conserve « Modifier » tant que l'activité n'est pas validée, et les actions `edit` et `update` autorisent une activité soumise.
 
@@ -64,7 +64,7 @@ Sources : `public/css/app-enhancements.css:485`, `resources/views/activities/cre
 
 Sources : `resources/views/activities/create.blade.php`, `resources/views/activities/show.blade.php`, `app/Http/Controllers/ActivityController.php:73`.
 
-### 4. La pondération impose une saisie trop étendue — P1
+### 4. La pondération impose une saisie trop étendue - P1
 
 **Mesuré dans le navigateur à 1280 px.** La table fait environ **3 333 px**, pour **867 px visibles**, avec **23 champs de score par fédération**. Les champs mesurent environ **52 × 19 px**. La première colonne fixe et les intitulés dépliables sont utiles, mais ne suffisent pas à rendre cette saisie confortable.
 
@@ -74,17 +74,17 @@ Sources : `resources/views/activities/create.blade.php`, `resources/views/activi
 
 Sources : `resources/views/campaign/show.blade.php:75`, `database/migrations/2026_09_17_100000_create_ponderation_tables.php`.
 
-### 5. La protection de la saisie est inégale — P1
+### 5. La protection de la saisie est inégale - P1
 
 **Constat dans le code.** Le programme avertit avant de quitter une saisie modifiée. Aucun dispositif équivalent n'a été trouvé pour la création d'activité ou la saisie des scores. Le programme n'effectue pas non plus de sauvegarde automatique : son alerte protège contre certaines sorties, pas contre une interruption imprévue.
 
-**Proposition :** généraliser d'abord l'avertissement de sortie. Puis ajouter un enregistrement automatique serveur des brouillons, avec « Enregistré à 14:32 », « Enregistrement en cours » et « Échec — Réessayer ». Ne jamais afficher une réussite avant confirmation du serveur.
+**Proposition :** généraliser d'abord l'avertissement de sortie. Puis ajouter un enregistrement automatique serveur des brouillons, avec « Enregistré à 14:32 », « Enregistrement en cours » et « Échec - Réessayer ». Ne jamais afficher une réussite avant confirmation du serveur.
 
 **Réussite attendue :** après interruption, retrouver la dernière version effectivement enregistrée ; rester informé des modifications encore locales. Effort : faible pour l'alerte, élevé pour une reprise robuste.
 
 Sources : `public/js/programme-form.js:100`, `resources/views/activities/create.blade.php`, `resources/views/campaign/show.blade.php`.
 
-### 6. Les indicateurs ne reflètent pas toujours les tâches réellement traitables — P2
+### 6. Les indicateurs ne reflètent pas toujours les tâches réellement traitables - P2
 
 **Confirmé avec la même donnée fictive.** Le tableau de bord admin affiche une activité « à vérifier », alors que la file DGF affiche « À vérifier (0) » et « En attente de justificatif (1) ». Le tableau des actions de l'admin inclut également cette activité incomplète. Dans l'onglet sans justificatif, le statut de ligne reste « À vérifier ».
 
@@ -94,7 +94,7 @@ Sources : `public/js/programme-form.js:100`, `resources/views/activities/create.
 
 Sources : `app/Http/Controllers/Dshn/DashboardController.php`, `resources/views/dgf/activities/index.blade.php`.
 
-### 7. Le tableau de bord agent met le suivi avant le travail — P2
+### 7. Le tableau de bord agent met le suivi avant le travail - P2
 
 **Observation visuelle.** Les cartes statistiques puis les diagrammes occupent le premier écran ; la liste « Éléments nécessitant une action » vient ensuite. Les compteurs sont des blocs non cliquables. La navigation admin nécessite aussi un défilement à la hauteur observée.
 
@@ -104,7 +104,7 @@ Sources : `app/Http/Controllers/Dshn/DashboardController.php`, `resources/views/
 
 Source : `resources/views/dshn/dashboard.blade.php:68`, `resources/views/layouts/dashboard.blade.php`.
 
-### 8. Le tri des tableaux n'est pas accessible au clavier — P2
+### 8. Le tri des tableaux n'est pas accessible au clavier - P2
 
 **Confirmé dans le DOM et le script.** Les en-têtes triables ont `tabIndex: -1`, sans bouton ni `aria-sort`. Le tri est relié au clic sur l'en-tête. Les groupes repliables de tableaux utilisent un mécanisme similaire à examiner.
 
@@ -114,7 +114,7 @@ Source : `resources/views/dshn/dashboard.blade.php:68`, `resources/views/layouts
 
 Sources : `public/js/templatemo-crypto-script.js:683`, `resources/views/dgf/activities/index.blade.php`.
 
-### 9. L'attente d'activation manque d'issue explicite — P2
+### 9. L'attente d'activation manque d'issue explicite - P2
 
 **Constat dans le code.** La connexion d'un compte en attente promet une notification après activation. Les actions d'activation examinées enregistrent un changement de statut et un historique ; aucun envoi de notification d'activation n'y a été trouvé. La notification de réinitialisation de mot de passe existe. Une éventuelle intégration externe reste à vérifier.
 
@@ -124,7 +124,7 @@ Sources : `public/js/templatemo-crypto-script.js:683`, `resources/views/dgf/acti
 
 Sources : `app/Http/Controllers/Auth/AuthController.php:40`, `app/Http/Controllers/Dshn/FederationController.php:43`.
 
-### 10. Les termes et repères de progression peuvent être unifiés — P2
+### 10. Les termes et repères de progression peuvent être unifiés - P2
 
 **Constats.** Le menu dit « Tableau de bord », l'écran « Mon dossier ». « Rapport & Programme » devient « Mes documents » dans le fil d'Ariane. Le rapport automatique absent est nommé « Non déposé », ce qui peut suggérer un dépôt manuel. Le circuit campagne annonce douze étapes mais ne représente que les étapes 3 à 12.
 
@@ -132,7 +132,7 @@ Sources : `app/Http/Controllers/Auth/AuthController.php:40`, `app/Http/Controlle
 
 **Réussite attendue :** retrouver la même tâche sous le même nom et comprendre l'étape courante sans connaître le circuit interne. Effort : faible à moyen.
 
-### 11. L'accueil gagnerait à devenir plus pratique — P3
+### 11. L'accueil gagnerait à devenir plus pratique - P3
 
 **Observation.** Le grand visuel sportif et les appels à créer un compte dominent le premier écran. Le parcours est expliqué plus bas, mais il manque un accès visible à l'aide, aux pièces à préparer et aux modalités de suivi d'une demande.
 
@@ -144,9 +144,9 @@ Sources : `app/Http/Controllers/Auth/AuthController.php:40`, `app/Http/Controlle
 
 | Direction | Expérience proposée | Bénéfice | Compromis |
 |---|---|---|---|
-| **A — Dossier guidé** | Une prochaine action, liste de pièces, cinq phases, historique des décisions, assistance contextuelle | Réduit l'incertitude des fédérations ; prolonge les acquis actuels | Demande un modèle précis des blocages et responsabilités |
-| **B — Bureau de traitement** | File priorisée, dossier et justificatifs côte à côte, commentaire ciblé, décision puis dossier suivant | Limite les allers-retours des agents DSHN/DGF | À adapter sur mobile en vues successives |
-| **C — Pilotage des campagnes** | Vue par phase, exceptions à résoudre, synthèse des montants et comparaison proposé/arbitré/final | Aide les responsables à décider et repérer les blocages | Dépend de données fiables et d'indicateurs métier définis |
+| **A - Dossier guidé** | Une prochaine action, liste de pièces, cinq phases, historique des décisions, assistance contextuelle | Réduit l'incertitude des fédérations ; prolonge les acquis actuels | Demande un modèle précis des blocages et responsabilités |
+| **B - Bureau de traitement** | File priorisée, dossier et justificatifs côte à côte, commentaire ciblé, décision puis dossier suivant | Limite les allers-retours des agents DSHN/DGF | À adapter sur mobile en vues successives |
+| **C - Pilotage des campagnes** | Vue par phase, exceptions à résoudre, synthèse des montants et comparaison proposé/arbitré/final | Aide les responsables à décider et repérer les blocages | Dépend de données fiables et d'indicateurs métier définis |
 
 **Choix recommandé : A pour les fédérations et B pour les agents.** Introduire C ensuite pour DG, Comité et Ministre. Ce sont des vues adaptées aux rôles, compatibles avec une identité graphique commune.
 
@@ -164,9 +164,9 @@ Sources : `app/Http/Controllers/Auth/AuthController.php:40`, `app/Http/Controlle
 
 | Lot | Contenu | Validation |
 |---|---|---|
-| **1 — Fiabilité et accès** | Année conservée, dépôt clavier, droits après soumission, compteurs cohérents, avertissement de sortie | Parcours anciens exercices, tâche au clavier, cohérence des statuts |
-| **2 — Travail quotidien** | File agent en premier, compteurs cliquables, notation par rubrique, vocabulaire, suivi d'activation | Scénarios complets avec fédérations et agents |
-| **3 — Évolutions** | Sauvegarde automatique robuste, historique des versions, espace de décision, reprise d'un programme antérieur avec vérification | Tests d'interruption, traçabilité et contrôle des données reportées |
+| **1 - Fiabilité et accès** | Année conservée, dépôt clavier, droits après soumission, compteurs cohérents, avertissement de sortie | Parcours anciens exercices, tâche au clavier, cohérence des statuts |
+| **2 - Travail quotidien** | File agent en premier, compteurs cliquables, notation par rubrique, vocabulaire, suivi d'activation | Scénarios complets avec fédérations et agents |
+| **3 - Évolutions** | Sauvegarde automatique robuste, historique des versions, espace de décision, reprise d'un programme antérieur avec vérification | Tests d'interruption, traçabilité et contrôle des données reportées |
 
 Éviter de copier automatiquement dates et montants d'une année antérieure sans revue : la duplication doit créer un brouillon explicitement à vérifier.
 
@@ -178,4 +178,4 @@ Scénarios : préparer un ancien exercice ; reprendre un brouillon ; soumettre u
 
 Mesurer d'abord la situation actuelle, puis comparer : réussite sans assistance, erreurs d'exercice, temps de traitement d'un dossier, retours pour pièce manquante, pertes de saisie et demandes d'aide. Aucun gain chiffré ne peut être affirmé avant ces mesures.
 
-Les prochains contrôles d'accessibilité doivent couvrir clavier, libellés, focus, zoom, contrastes et petits écrans. Les tableaux bidimensionnels peuvent nécessiter un défilement horizontal ; celui-ci n'est pas à lui seul une preuve de non-conformité. Références : [WCAG 2.2 — W3C](https://www.w3.org/TR/WCAG22/) et [guide de vérification WAI](https://www.w3.org/WAI/WCAG22/quickref/). Le présent audit ne certifie pas la conformité WCAG.
+Les prochains contrôles d'accessibilité doivent couvrir clavier, libellés, focus, zoom, contrastes et petits écrans. Les tableaux bidimensionnels peuvent nécessiter un défilement horizontal ; celui-ci n'est pas à lui seul une preuve de non-conformité. Références : [WCAG 2.2 - W3C](https://www.w3.org/TR/WCAG22/) et [guide de vérification WAI](https://www.w3.org/WAI/WCAG22/quickref/). Le présent audit ne certifie pas la conformité WCAG.

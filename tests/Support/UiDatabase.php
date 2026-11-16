@@ -31,6 +31,12 @@ final class UiDatabase
             $table->rememberToken();
             $table->timestamps();
         });
+        // Liens de réinitialisation du mot de passe (table créée par la première migration de Laravel)
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
         Schema::create('reports', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
@@ -68,6 +74,8 @@ final class UiDatabase
             '2026_10_26_200100_create_talent_referentiel_tables.php',
             '2026_10_26_200200_create_talents_tables.php',
             '2026_10_26_200300_create_talent_suivi_tables.php',
+            '2026_11_15_120000_chiffrer_donnees_medicales_talents.php',
+            '2026_11_15_130000_create_security_events_table.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }

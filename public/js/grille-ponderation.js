@@ -171,7 +171,7 @@
             }));
             const tries = actifs.filter(p => p.saisi).sort((a, b) => a.seuil - b.seuil);
 
-            lignes.forEach(tr => { tr.querySelector('[data-gp-plage]').textContent = tr.classList.contains('is-deleted') ? 'Supprimé' : '—'; });
+            lignes.forEach(tr => { tr.querySelector('[data-gp-plage]').textContent = tr.classList.contains('is-deleted') ? 'Supprimé' : '-'; });
             tries.forEach((p, i) => {
                 const suivant = tries[i + 1];
                 p.tr.querySelector('[data-gp-plage]').textContent = suivant

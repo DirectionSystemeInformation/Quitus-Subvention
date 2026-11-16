@@ -194,10 +194,10 @@
                         <tr>
                             <td class="col-num">{{ $line->numero_ligne }}</td>
                             <td class="col-designation">{{ $line->designation }}</td>
-                            <td class="col-montant">{{ $line->montant !== null ? number_format((float) $line->montant, 0, ',', ' ') : '—' }}</td>
-                            <td class="col-contrib">{{ is_numeric($line->contribution_partenaires) ? number_format((float) $line->contribution_partenaires, 0, ',', ' ') : ($line->contribution_partenaires ?: '—') }}</td>
-                            <td class="col-date">{{ optional($line->date)->format('d/m/Y') ?? '—' }}</td>
-                            <td class="col-obs">{{ $line->observations ?: '—' }}</td>
+                            <td class="col-montant">{{ $line->montant !== null ? number_format((float) $line->montant, 0, ',', ' ') : '-' }}</td>
+                            <td class="col-contrib">{{ is_numeric($line->contribution_partenaires) ? number_format((float) $line->contribution_partenaires, 0, ',', ' ') : ($line->contribution_partenaires ?: '-') }}</td>
+                            <td class="col-date">{{ optional($line->date)->format('d/m/Y') ?? '-' }}</td>
+                            <td class="col-obs">{{ $line->observations ?: '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

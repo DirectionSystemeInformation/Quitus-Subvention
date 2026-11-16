@@ -142,7 +142,7 @@ class PonderationGrille
 
     /**
      * Palier correspondant à un score : celui dont le seuil minimum est le plus
-     * élevé sans dépasser le score. Un score nul n'est pas classé — une
+     * élevé sans dépasser le score. Un score nul n'est pas classé - une
      * fédération sans aucun point n'entre dans aucune catégorie.
      *
      * @return array{code: string, categorie: string, seuil_min: float}|null
@@ -173,7 +173,7 @@ class PonderationGrille
     }
 
     /**
-     * Catégorie ajustée — le palier lui-même (D3 … A1 dans la grille officielle).
+     * Catégorie ajustée - le palier lui-même (D3 … A1 dans la grille officielle).
      */
     public function categorieAjustee(float $total): string
     {

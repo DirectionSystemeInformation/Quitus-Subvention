@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Journal de sécurité (connexions, échecs, accès refusés...) conservé un an, séparé du journal applicatif.
+        'securite' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/securite.log'),
+            'level' => 'info',
+            'days' => env('LOG_SECURITE_DAYS', 365),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

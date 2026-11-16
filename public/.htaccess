@@ -1,3 +1,6 @@
+# Pas de listing du contenu des dossiers (indépendant des modules chargés)
+Options -Indexes
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
@@ -22,4 +25,19 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Sécurité : fichiers cachés (.env, .git...) et fichiers sensibles (sauvegardes, journaux, configuration)
+# jamais servis, même s'ils étaient déposés par erreur dans public/.
+<FilesMatch "(^\.|\.(env|log|sql|sqlite|bak|backup|old|orig|swp|ini|conf|sh|lock|yml|yaml|md|dist|example|phar)$|^(composer|package)(-lock)?\.json$)">
+    Require all denied
+</FilesMatch>
+
+# En-têtes de sécurité aussi sur les fichiers statiques (CSS, JS, images), servis sans passer par Laravel.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
 </IfModule>

@@ -5,38 +5,42 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Comptes initiaux de la plateforme.
+     *
+     * Sécurité : aucun mot de passe n'est écrit dans le code (il serait public dans le dépôt Git).
+     * Un mot de passe aléatoire est généré et affiché UNE SEULE FOIS à la création du compte ;
+     * un compte existant n'est jamais modifié (relancer db:seed ne réinitialise rien).
      */
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'dshn@sports.gov.bf'],
-            [
-                'name' => 'Agent DSHN',
-                'password' => bcrypt('password'),
-                'role' => 'dshn',
-                'status' => 'active',
-            ]
-        );
+        foreach ([
+            ['admin@sports.gov.bf', 'Administrateur Principal', 'admin'],
+            ['dshn@sports.gov.bf', 'Agent DSHN', 'dshn'],
+        ] as [$email, $nom, $role]) {
+            if (User::where('email', $email)->exists()) {
+                continue;
+            }
 
-        User::updateOrCreate(
-            ['email' => 'admin@sports.gov.bf'],
-            [
-                'name' => 'Administrateur Principal',
-                'password' => bcrypt('Admin@2026'),
-                'role' => 'admin',
-                'status' => 'active',
-            ]
-        );
+            $motDePasse = self::motDePasseAleatoire();
+            User::create(['email' => $email, 'name' => $nom, 'password' => $motDePasse, 'role' => $role, 'status' => 'active']);
+            $this->command?->warn("Compte {$role} créé : {$email} / {$motDePasse}  (à noter maintenant et à changer à la première connexion)");
+        }
 
         if (\App\Models\CanvasAxe::count() === 0) {
             $this->call(CanvasStructureSeeder::class);
         }
+    }
+
+    /** 16 caractères conformes à la politique de mot de passe (majuscule, minuscule, chiffre, symbole). */
+    private static function motDePasseAleatoire(): string
+    {
+        return Str::password(13).'aA1';
     }
 }

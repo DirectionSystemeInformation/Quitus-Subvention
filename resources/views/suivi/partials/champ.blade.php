@@ -14,15 +14,15 @@
         @switch($type)
             @case('talent')
                 <select name="{{ $nom }}" id="{{ $nom }}" class="form-select recherche @error($nom) is-invalid @enderror" @required($requis)>
-                    <option value="">— Choisir un talent —</option>
+                    <option value="">Choisir un talent</option>
                     @foreach ($talents as $t)
-                        <option value="{{ $t->id }}" @selected($valeur == $t->id)>{{ $t->code }} — {{ $t->nom_complet }}</option>
+                        <option value="{{ $t->id }}" @selected($valeur == $t->id)>{{ $t->code }} - {{ $t->nom_complet }}</option>
                     @endforeach
                 </select>
                 @break
             @case('select')
                 <select name="{{ $nom }}" id="{{ $nom }}" class="form-select @error($nom) is-invalid @enderror" @required($requis)>
-                    <option value="">—</option>
+                    <option value="">-</option>
                     @foreach ($champ['options'] as $cle => $libelle)
                         <option value="{{ $cle }}" @selected((string) $valeur === (string) $cle)>{{ $libelle }}</option>
                     @endforeach

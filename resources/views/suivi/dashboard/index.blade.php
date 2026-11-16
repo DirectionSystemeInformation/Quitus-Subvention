@@ -6,7 +6,7 @@
     <div>
         <h1 class="h4 mb-0">Tableau de bord</h1>
         <small class="text-muted">
-            {{ auth()->user()->aAccesNational() ? 'Vue nationale — toutes fédérations' : 'Périmètre : '.auth()->user()->federationTalents()?->nom }}
+            {{ auth()->user()->aAccesNational() ? 'Vue nationale : toutes fédérations' : 'Périmètre : '.auth()->user()->federationTalents()?->nom }}
         </small>
     </div>
     <button class="btn btn-outline-secondary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#personnaliser"><i class="bi bi-sliders"></i> Personnaliser</button>
@@ -75,7 +75,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script @nonce>
     document.getElementById('liste-widgets').addEventListener('click', e => {
         const btn = e.target.closest('button'); if (!btn) return;
         const li = btn.closest('li');

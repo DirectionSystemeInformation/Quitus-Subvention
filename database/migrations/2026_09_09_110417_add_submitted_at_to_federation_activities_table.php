@@ -17,7 +17,7 @@ return new class extends Migration
         });
 
         // Backfill: activities already sitting as "soumis" didn't record a
-        // submission date before this column existed — use their creation
+        // submission date before this column existed - use their creation
         // date as the best available approximation.
         DB::table('federation_activities')
             ->where('status', 'soumis')

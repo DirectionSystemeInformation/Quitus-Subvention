@@ -1,0 +1,14 @@
+# Filet de sécurité : si le serveur web pointe par erreur sur la racine du projet (au lieu de public/),
+# aucun fichier sensible (.env, code, base, journaux, pièces justificatives) n'est servi :
+# toutes les adresses sont renvoyées vers le dossier public/.
+# Ce fichier n'est pas lu quand le serveur pointe correctement sur public/ (configuration recommandée).
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

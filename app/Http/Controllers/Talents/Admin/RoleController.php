@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -44,8 +45,14 @@ class RoleController extends Controller implements HasMiddleware
     public function update(Request $request, Role $role)
     {
         abort_if($role->name === 'Super administrateur', 422, 'Le rôle Super administrateur conserve toutes les permissions.');
-        $permissions = Permission::whereIn('name', $request->input('permissions', []))->get();
+        $data = $request->validate([
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['string', Rule::exists('talent_permissions', 'name')],
+        ]);
+        $permissions = Permission::whereIn('name', $data['permissions'] ?? [])->get();
+        $avant = $role->permissions->pluck('name')->sort()->values()->all();
         $role->syncPermissions($permissions);
+        \App\Support\JournalSecurite::enregistrer('droits_modifies', 'critique', "Permissions du rôle « {$role->name} » modifiées", $request->user(), ['ajoutees' => array_values(array_diff($permissions->pluck('name')->all(), $avant)), 'retirees' => array_values(array_diff($avant, $permissions->pluck('name')->all()))]);
 
         return back()->with('succes', "Permissions du rôle « {$role->name} » enregistrées.");
     }

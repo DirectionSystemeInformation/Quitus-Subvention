@@ -28,6 +28,7 @@ Route::middleware(['auth', 'portail.talents'])->prefix('suivi-talents')->name('s
     Route::post('/talents/{talent}/valider', [TalentController::class, 'valider'])->name('talents.valider');
     Route::post('/talents/{talent}/rejeter', [TalentController::class, 'rejeter'])->name('talents.rejeter');
     Route::get('/talents/{talent}/imprimer', [TalentController::class, 'imprimer'])->name('talents.imprimer');
+    Route::get('/talents/{talent}/photo', [TalentController::class, 'photo'])->name('talents.photo');
     Route::resource('talents', TalentController::class);
 
     // Modules de suivi (un écran par module)
@@ -59,6 +60,9 @@ Route::middleware(['auth', 'portail.talents'])->prefix('suivi-talents')->name('s
     Route::post('/disciplines/{discipline}/specialites', [DisciplineController::class, 'ajouterSpecialite'])->name('specialites.store');
     Route::delete('/specialites/{specialite}', [DisciplineController::class, 'supprimerSpecialite'])->name('specialites.destroy');
     Route::resource('referentiels', ReferentielController::class)->only(['index', 'store', 'update', 'destroy']);
-    Route::resource('utilisateurs', UtilisateurController::class)->except('show');
-    Route::resource('roles', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
+    // Comptes et rôles : adresse autorisée et mot de passe re-confirmé depuis moins de 15 minutes.
+    Route::middleware(['admin.ip', 'mot-de-passe.confirme'])->group(function () {
+        Route::resource('utilisateurs', UtilisateurController::class)->except('show');
+        Route::resource('roles', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
+    });
 });

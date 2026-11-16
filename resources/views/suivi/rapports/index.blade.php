@@ -4,7 +4,7 @@
 @section('contenu')
 <div class="d-flex align-items-center mb-3">
     <h1 class="h4 mb-0"><i class="bi bi-bar-chart-line text-success"></i> Rapports & exports</h1>
-    <button onclick="window.print()" class="btn btn-outline-secondary btn-sm ms-auto no-print"><i class="bi bi-printer"></i> Imprimer</button>
+    <button type="button" data-imprimer class="btn btn-outline-secondary btn-sm ms-auto no-print"><i class="bi bi-printer"></i> Imprimer</button>
 </div>
 
 <form class="card card-body filtres mb-3 py-2 no-print"><div class="row g-2">

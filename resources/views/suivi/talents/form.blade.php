@@ -32,7 +32,7 @@
                     <div class="col-md-4"><label class="form-label">Nationalité(s) <span class="text-danger">*</span></label>
                         <input name="nationalites" value="{{ old('nationalites', $talent->nationalites) }}" class="form-control" required></div>
                     <div class="col-md-4"><label class="form-label">Région d'origine</label>
-                        <select name="region" class="form-select"><option value="">—</option>
+                        <select name="region" class="form-select"><option value="">-</option>
                             @foreach ($regions as $r)<option @selected(old('region', $talent->region) === $r)>{{ $r }}</option>@endforeach
                         </select></div>
                     <div class="col-md-4"><label class="form-label">Téléphone</label>
@@ -47,18 +47,18 @@
                 <div class="card-body row g-3">
                     <div class="col-md-4"><label class="form-label">Fédération <span class="text-danger">*</span></label>
                         <select name="federation_id" id="federation_id" class="form-select" required>
-                            @foreach ($federations as $f)<option value="{{ $f->id }}" @selected(old('federation_id', $talent->federation_id) == $f->id)>{{ $f->sigle }} — {{ $f->nom }}</option>@endforeach
+                            @foreach ($federations as $f)<option value="{{ $f->id }}" @selected(old('federation_id', $talent->federation_id) == $f->id)>{{ $f->sigle }} - {{ $f->nom }}</option>@endforeach
                         </select></div>
                     <div class="col-md-4"><label class="form-label">Discipline <span class="text-danger">*</span></label>
                         <select name="discipline_id" id="discipline_id" class="form-select" required>
-                            <option value="">—</option>
+                            <option value="">-</option>
                             @foreach ($disciplines as $d)<option value="{{ $d->id }}" data-federation="{{ $d->federation_id }}" @selected(old('discipline_id', $talent->discipline_id) == $d->id)>{{ $d->nom }}</option>@endforeach
                         </select></div>
                     <div class="col-md-4"><label class="form-label">Spécialité / poste</label>
                         <input name="specialite" id="specialite" list="liste_specialites" value="{{ old('specialite', $talent->specialite) }}" class="form-control">
                         <datalist id="liste_specialites"></datalist></div>
                     <div class="col-md-6"><label class="form-label">Entraîneur référent</label>
-                        <select name="entraineur_id" class="form-select recherche"><option value="">—</option>
+                        <select name="entraineur_id" class="form-select recherche"><option value="">-</option>
                             @foreach ($entraineurs as $e)<option value="{{ $e->id }}" @selected(old('entraineur_id', $talent->entraineur_id) == $e->id)>{{ $e->nom_complet }} ({{ $e->structure }})</option>@endforeach
                         </select></div>
                     <div class="col-md-3"><label class="form-label">Statut de carrière <span class="text-danger">*</span></label>
@@ -115,12 +115,13 @@
 @endsection
 
 @push('scripts')
-<script>
+<script @nonce>
     // Spécialités proposées selon la discipline ; disciplines filtrées selon la fédération.
     const specialites = @json($disciplines->mapWithKeys(fn ($d) => [$d->id => $d->specialites->pluck('nom')]));
     const fed = document.getElementById('federation_id'), disc = document.getElementById('discipline_id');
     function majSpecialites() {
-        document.getElementById('liste_specialites').innerHTML = (specialites[disc.value] || []).map(s => `<option value="${s}">`).join('');
+        const liste = document.getElementById('liste_specialites');
+        liste.replaceChildren(...(specialites[disc.value] || []).map(s => { const o = document.createElement('option'); o.value = s; return o; }));
     }
     function majDisciplines() {
         [...disc.options].forEach(o => { if (o.value) o.hidden = o.dataset.federation && o.dataset.federation !== fed.value; });
