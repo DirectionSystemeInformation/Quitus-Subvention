@@ -8,7 +8,8 @@
     $canSubmit = ! $activity->exists || in_array($activity->status, ['brouillon', 'rejete'], true);
     $primaryLabel = (! $activity->exists || $activity->status === 'brouillon') ? 'Enregistrer le brouillon' : 'Enregistrer les modifications';
     $fcfa = fn ($montant) => number_format((float) $montant, 0, ',', ' ').' FCFA';
-    $etat = \App\Support\ProgrammeAJustifier::etat($ligne);
+    /** @var \App\Support\ProgrammeAJustifier $programme */
+    $etat = $programme->etat($ligne);
     $axeParts = (new \App\Models\FederationActivity(['axe_label' => $ligne->axe_label]))->axeLabelParts();
 @endphp
 @section('content')
@@ -23,6 +24,12 @@
             @if ($activity->exists) @method('PUT') @endif
             @unless ($activity->exists)<input type="hidden" name="programme_line_id" value="{{ $ligne->id }}">@endunless
             <p class="creation-required">Les champs marqués d’un <span>*</span> sont obligatoires pour transmettre l’activité.</p>
+            @if ($etat['rouvert'])
+                <div class="notice notice-warning creation-reouverture" role="status">
+                    <strong>Dépôt rouvert par la DSHN{{ $programme->reouverture->expires_on ? ' jusqu’au '.$programme->reouverture->expires_on->format('d/m/Y') : '' }}.</strong>
+                    Le délai fixé sur le quitus a expiré le {{ $ligne->delai_justification->format('d/m/Y') }} : la DGF verra que la justification a été transmise après le délai.
+                </div>
+            @endif
 
             <x-form-section step="01" title="L’activité prévue au programme" description="Reprise de votre programme réaménagé validé et du quitus : elle ne se modifie pas ici.">
                 <dl class="programme-prevu">

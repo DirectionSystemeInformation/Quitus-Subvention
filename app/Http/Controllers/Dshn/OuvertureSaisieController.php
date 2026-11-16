@@ -7,13 +7,17 @@ use App\Models\ActivityLog;
 use App\Models\OuvertureSaisie;
 use App\Models\User;
 use App\Support\PeriodeSaisie;
+use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 /**
- * Ouvertures exceptionnelles de saisie hors exercice, réservées à
- * l'administration (voir PeriodeSaisie).
+ * Ouvertures exceptionnelles de saisie (voir PeriodeSaisie).
+ *
+ * - « Justification des activités » : rouvre, après le délai fixé sur le quitus,
+ *   le dépôt des justifications du programme réaménagé de l'année. DSHN ou administration.
+ * - Programmes budgétisé et réaménagé hors exercice : administration seulement.
  */
 class OuvertureSaisieController extends Controller
 {
@@ -35,7 +39,13 @@ class OuvertureSaisieController extends Controller
             'motif' => 'motif',
         ]);
 
-        if ((int) $data['year'] === PeriodeSaisie::anneeDeDroit($data['type'])) {
+        $this->autoriser($data['type']);
+
+        if ($data['type'] === PeriodeSaisie::ACTIVITES) {
+            if (! ProgrammeAJustifier::pour($federation, (int) $data['year'])) {
+                return back()->withInput()->withErrors(['year' => 'Cette fédération n’a pas de programme réaménagé '.$data['year'].' avec quitus délivré : il n’y a rien à rouvrir.']);
+            }
+        } elseif ((int) $data['year'] === PeriodeSaisie::anneeDeDroit($data['type'])) {
             return back()->withInput()->withErrors(['year' => 'L’année '.$data['year'].' est déjà ouverte de droit pour cette saisie.']);
         }
 
@@ -52,12 +62,19 @@ class OuvertureSaisieController extends Controller
             $federation->federation_name
         );
 
-        return redirect()->to(role_route('federations.show', $federation))->withFragment('ouvertures')
-            ->with('status', "Saisie « {$libelle} » {$data['year']} ouverte pour {$federation->federation_name}.");
+        $message = $data['type'] === PeriodeSaisie::ACTIVITES
+            ? "Dépôt des justifications {$data['year']} rouvert pour {$federation->federation_name}."
+            : "Saisie « {$libelle} » {$data['year']} ouverte pour {$federation->federation_name}.";
+
+        return redirect()->to(role_route('federations.show', $federation))
+            ->withFragment($data['type'] === PeriodeSaisie::ACTIVITES ? 'justification' : 'ouvertures')
+            ->with('status', $message);
     }
 
     public function destroy(OuvertureSaisie $ouverture)
     {
+        $this->autoriser($ouverture->type);
+
         $federation = $ouverture->federation;
         $libelle = PeriodeSaisie::LIBELLES[$ouverture->type] ?? $ouverture->type;
         $ouverture->delete();
@@ -69,7 +86,18 @@ class OuvertureSaisieController extends Controller
             $federation->federation_name
         );
 
-        return redirect()->to(role_route('federations.show', $federation))->withFragment('ouvertures')
-            ->with('status', "Saisie « {$libelle} » {$ouverture->year} refermée.");
+        $message = $ouverture->type === PeriodeSaisie::ACTIVITES
+            ? "Dépôt des justifications {$ouverture->year} refermé."
+            : "Saisie « {$libelle} » {$ouverture->year} refermée.";
+
+        return redirect()->to(role_route('federations.show', $federation))
+            ->withFragment($ouverture->type === PeriodeSaisie::ACTIVITES ? 'justification' : 'ouvertures')
+            ->with('status', $message);
+    }
+
+    /** La DSHN ne rouvre que le dépôt des justifications ; le reste relève de l'administration. */
+    private function autoriser(string $type): void
+    {
+        abort_unless(Auth::user()->isAdmin() || $type === PeriodeSaisie::ACTIVITES, 403);
     }
 }

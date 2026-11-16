@@ -10,7 +10,8 @@
         $realise = $activity->montant !== null ? (float) $activity->montant : null;
         $ecart = $prevu !== null && $realise !== null ? $realise - $prevu : null;
         $delai = $ligne->delai_justification;
-        $transmise = $activity->submitted_at;
+        // Première transmission : un renvoi après correction ne compte pas comme un retard.
+        $transmise = $activity->first_submitted_at ?? $activity->submitted_at;
         $enRetard = $delai && (($transmise && $transmise->copy()->startOfDay()->gt($delai)) || (! $transmise && today()->gt($delai)));
     @endphp
     <section class="ad-card ad-prevu" aria-labelledby="adPrevuTitle">

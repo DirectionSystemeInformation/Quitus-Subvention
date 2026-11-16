@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\OuvertureSaisie;
 use App\Models\User;
+use App\Support\PeriodeSaisie;
+use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -52,11 +54,15 @@ class FederationController extends Controller
         $logs = ActivityLog::where('subject_id', $federation->id)
             ->where('subject_name', $federation->federation_name)->latest()->take(20)->get();
 
-        // Ouvertures exceptionnelles de saisie, gérées par l'administration.
-        $ouvertures = OuvertureSaisie::where('user_id', $federation->id)->with('grantedBy')
-            ->orderByDesc('year')->orderBy('type')->get();
+        // Ouvertures exceptionnelles de saisie des programmes (administration).
+        $ouvertures = OuvertureSaisie::where('user_id', $federation->id)->where('type', '!=', PeriodeSaisie::ACTIVITES)
+            ->with('grantedBy')->orderByDesc('year')->orderBy('type')->get();
 
-        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures'));
+        // Programmes réaménagés à justifier : délais du quitus et réouvertures du dépôt (DSHN).
+        $programmesQuitus = ProgrammeAJustifier::tous($federation);
+        $programmesQuitus->each(fn ($programme) => $programme->reouverture?->load('grantedBy'));
+
+        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus'));
     }
 
     public function validate_(User $federation)

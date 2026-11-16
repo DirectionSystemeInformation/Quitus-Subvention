@@ -6,6 +6,7 @@ use App\Models\BudgetLine;
 use App\Models\Campaign;
 use App\Models\CampaignAllocation;
 use App\Models\FederationActivity;
+use App\Models\OuvertureSaisie;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -16,15 +17,18 @@ use Tests\TestCase;
 
 /**
  * Les activités à justifier auprès de la DGF sont celles du programme réaménagé
- * validé, une fois le quitus délivré : une justification par activité, montant
- * réalisé libre (écart visible par la DGF).
+ * validé, dès la délivrance du quitus : une justification par activité, montant
+ * réalisé libre (écart visible par la DGF). Le dépôt ferme au délai fixé sur le
+ * quitus ; après, seule la DSHN (ou l'administration) peut le rouvrir.
  */
 class ProgrammeJustificationTest extends TestCase
 {
     private User $federation;
 
+    /** Délai au 15/12/2026 : dépôt ouvert. */
     private BudgetLine $tournoi;
 
+    /** Délai au 01/09/2026 : dépassé au 30/09/2026. */
     private BudgetLine $stage;
 
     protected function setUp(): void
@@ -55,6 +59,11 @@ class ProgrammeJustificationTest extends TestCase
         return User::create(['name' => $nom, 'email' => uniqid().'@example.test', 'password' => 'Test-only-password', 'role' => 'federation', 'status' => 'active', 'federation_name' => $nom]);
     }
 
+    private function agent(string $role): User
+    {
+        return User::create(['name' => 'Agent '.$role, 'email' => $role.'@example.test', 'password' => 'Test-only-password', 'role' => $role, 'status' => 'active']);
+    }
+
     /** Programme réaménagé validé de l'année, avec ou sans quitus délivré. */
     private function programme(User $federation, int $annee, bool $quitusDelivre): array
     {
@@ -66,7 +75,16 @@ class ProgrammeJustificationTest extends TestCase
             'numero_ligne' => 1, 'designation' => $designation, 'montant' => $montant, 'delai_justification' => $delai,
         ]);
 
-        return [$ligne('Tournoi régional', 300000, '2026-12-15'), $ligne('Stage des arbitres', 200000, '2026-09-01')];
+        return [$ligne('Tournoi régional', 300000, $annee.'-12-15'), $ligne('Stage des arbitres', 200000, $annee.'-09-01')];
+    }
+
+    private function justification(BudgetLine $ligne, string $status, array $attributs = []): FederationActivity
+    {
+        return FederationActivity::create($attributs + [
+            'user_id' => $this->federation->id, 'programme_line_id' => $ligne->id, 'year' => 2026, 'status' => $status,
+            'designation' => $ligne->designation, 'axe' => 'II', 'axe_label' => 'Politique Nationale des Sports AXE-2 : Élite',
+            'sous_axe_code' => 'II.3', 'sous_axe_label' => 'Activités régionales', 'montant' => 100000,
+        ]);
     }
 
     public function test_la_liste_presente_le_programme_a_justifier_avec_les_delais(): void
@@ -75,9 +93,23 @@ class ProgrammeJustificationTest extends TestCase
             ->assertOk()
             ->assertSee('Programme réaménagé 2026 à justifier')
             ->assertSeeInOrder(['Tournoi régional', '300 000 FCFA', '15/12/2026', 'À justifier', 'Justifier'])
-            ->assertSeeInOrder(['Stage des arbitres', '01/09/2026', 'Délai dépassé'])
+            ->assertSeeInOrder(['Stage des arbitres', '01/09/2026', 'Délai dépassé', 'Dépôt fermé', 'Réouverture DSHN requise'])
             ->assertSee(route('activities.create', ['ligne' => $this->tournoi->id]), false)
-            ->assertSee('1 en retard');
+            ->assertDontSee(route('activities.create', ['ligne' => $this->stage->id]), false)
+            ->assertSee('1 en retard')
+            ->assertSee('1 activité ne peut plus être justifiée');
+    }
+
+    public function test_le_programme_se_justifie_des_le_quitus_sans_attendre_son_annee(): void
+    {
+        // Quitus 2027 délivré en 2026 : la justification n'attend pas le 1er janvier.
+        [$ligne2027] = $this->programme($this->federation, 2027, true);
+
+        $this->actingAs($this->federation)->get(route('activities.index'))
+            ->assertOk()->assertSeeInOrder(['Programme réaménagé 2027 à justifier', 'Programme réaménagé 2026 à justifier']);
+        $this->get(route('activities.create', ['ligne' => $ligne2027->id]))->assertOk()->assertSee('Exercice 2027');
+        $this->post(route('activities.store'), ['programme_line_id' => $ligne2027->id, 'montant' => '1000'])->assertSessionHasNoErrors();
+        $this->assertSame(2027, FederationActivity::firstOrFail()->year);
     }
 
     public function test_on_ne_justifie_qu_une_activite_du_programme(): void
@@ -97,7 +129,7 @@ class ProgrammeJustificationTest extends TestCase
         $sansQuitus = $this->federation('Fédération Burkinabè de Lutte');
         [$ligne] = $this->programme($sansQuitus, 2026, false);
 
-        $this->actingAs($sansQuitus)->get(route('activities.index'))->assertOk()->assertSee('Aucune activité à justifier pour 2026');
+        $this->actingAs($sansQuitus)->get(route('activities.index'))->assertOk()->assertSee('Aucune activité à justifier pour le moment');
         $this->post(route('activities.store'), ['programme_line_id' => $ligne->id, 'montant' => '1000'])->assertSessionHasErrors('ligne');
         $this->assertSame(0, FederationActivity::count());
     }
@@ -126,18 +158,82 @@ class ProgrammeJustificationTest extends TestCase
     public function test_transmettre_exige_le_montant_realise(): void
     {
         $this->actingAs($this->federation)
-            ->post(route('activities.store'), ['programme_line_id' => $this->stage->id, 'intent' => 'submit'])
+            ->post(route('activities.store'), ['programme_line_id' => $this->tournoi->id, 'intent' => 'submit'])
             ->assertSessionHasErrors('montant');
         $this->assertSame(0, FederationActivity::count());
     }
 
+    public function test_apres_le_delai_le_depot_est_ferme(): void
+    {
+        $this->actingAs($this->federation)->get(route('activities.create', ['ligne' => $this->stage->id]))
+            ->assertRedirect(route('activities.index'))
+            ->assertSessionHasErrors(['ligne' => 'Le délai de justification de cette activité a expiré le 01/09/2026 : seule la DSHN peut rouvrir le dépôt.']);
+        $this->post(route('activities.store'), ['programme_line_id' => $this->stage->id, 'intent' => 'submit', 'montant' => '1000'])
+            ->assertSessionHasErrors('ligne');
+        $this->assertSame(0, FederationActivity::count());
+
+        // Un brouillon commencé mais non transmis avant le délai ne part plus.
+        $brouillon = $this->justification($this->stage, 'brouillon');
+        $this->get(route('activities.show', $brouillon))->assertOk()->assertSee('Délai de justification dépassé')->assertDontSee('Soumettre à la DGF');
+        $this->get(route('activities.edit', $brouillon))->assertRedirect(route('activities.show', $brouillon));
+        $this->post(route('activities.submit', $brouillon))->assertSessionHasErrors('ligne');
+        $this->assertSame('brouillon', $brouillon->fresh()->status);
+    }
+
+    public function test_la_dshn_rouvre_le_depot_apres_le_delai(): void
+    {
+        $dshn = $this->agent('dshn');
+        $this->actingAs($dshn)->withSession(['auth.password_confirmed_at' => time()])
+            ->get(route('dshn.federations.show', $this->federation))
+            ->assertOk()->assertSee('Justification des activités')->assertSee('1 activité n’a pas été transmise avant le délai.', false)
+            ->assertSee('Rouvrir le dépôt du programme 2026');
+
+        $this->post(route('dshn.ouvertures.store', $this->federation), ['type' => 'activites', 'year' => 2026, 'expires_on' => '2026-10-15', 'motif' => 'Pièces reçues tardivement'])
+            ->assertRedirect(route('dshn.federations.show', $this->federation).'#justification');
+        $this->assertDatabaseHas('ouvertures_saisie', ['user_id' => $this->federation->id, 'type' => 'activites', 'year' => 2026, 'granted_by' => $dshn->id]);
+
+        $this->actingAs($this->federation)->get(route('activities.index'))
+            ->assertOk()->assertSee('Dépôt rouvert par la DSHN jusqu’au 15/10/2026', false)->assertSee(route('activities.create', ['ligne' => $this->stage->id]), false);
+        $this->get(route('activities.create', ['ligne' => $this->stage->id]))->assertOk()->assertSee('la DGF verra que la justification a été transmise après le délai');
+        $this->post(route('activities.store'), ['programme_line_id' => $this->stage->id, 'intent' => 'submit', 'montant' => '210 000'])->assertSessionHasNoErrors();
+        $this->assertSame('soumis', FederationActivity::firstOrFail()->status);
+
+        // Passé la date limite de la réouverture, le dépôt se referme.
+        $this->travelTo(now()->setDate(2026, 10, 16));
+        $this->assertSame(0, OuvertureSaisie::active()->count());
+    }
+
+    public function test_la_dshn_ne_rouvre_que_ce_qui_existe(): void
+    {
+        $dshn = $this->agent('dshn');
+        $this->actingAs($dshn)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('dshn.ouvertures.store', $this->federation), ['type' => 'activites', 'year' => 2025, 'motif' => 'Test'])
+            ->assertSessionHasErrors('year');
+        $this->actingAs($this->federation)->post(route('dshn.ouvertures.store', $this->federation), ['type' => 'activites', 'year' => 2026, 'motif' => 'Test'])
+            ->assertForbidden();
+        $this->assertSame(0, OuvertureSaisie::count());
+    }
+
+    public function test_une_justification_transmise_dans_le_delai_reste_corrigeable(): void
+    {
+        // Transmise le 20/08 (délai au 01/09), rejetée par la DGF après le délai.
+        $activite = $this->justification($this->stage, 'rejete', ['first_submitted_at' => '2026-08-20 10:00:00', 'submitted_at' => '2026-08-20 10:00:00', 'rejection_reason' => 'Facture illisible']);
+
+        $this->actingAs($this->federation)->get(route('activities.edit', $activite))->assertOk();
+        $this->put(route('activities.update', $activite), ['intent' => 'submit', 'montant' => '190 000'])
+            ->assertSessionHas('status', 'Activité soumise pour vérification.');
+
+        $activite->refresh();
+        $this->assertSame('soumis', $activite->status);
+        $this->assertSame('2026-08-20', $activite->first_submitted_at->toDateString());
+
+        $this->actingAs($this->agent('dgf'))->get(route('dgf.activities.show', $activite))
+            ->assertOk()->assertSee('transmise dans le délai')->assertDontSee('transmise après le délai');
+    }
+
     public function test_une_justification_rejetee_se_corrige_sans_quitter_le_programme(): void
     {
-        $activite = FederationActivity::create([
-            'user_id' => $this->federation->id, 'programme_line_id' => $this->tournoi->id, 'year' => 2026, 'status' => 'rejete',
-            'designation' => 'Tournoi régional', 'axe' => 'II', 'axe_label' => 'Politique Nationale des Sports AXE-2 : Élite',
-            'sous_axe_code' => 'II.3', 'sous_axe_label' => 'Activités régionales', 'montant' => 100000, 'rejection_reason' => 'Montant à revoir',
-        ]);
+        $activite = $this->justification($this->tournoi, 'rejete', ['rejection_reason' => 'Montant à revoir']);
 
         $this->actingAs($this->federation)->get(route('activities.edit', $activite))
             ->assertOk()->assertSee('Prévu au programme : 300 000 FCFA')->assertSee('value="100000.00"', false);
@@ -149,6 +245,7 @@ class ProgrammeJustificationTest extends TestCase
         $activite->refresh();
         $this->assertSame('soumis', $activite->status);
         $this->assertEquals(280000, (float) $activite->montant);
+        $this->assertNotNull($activite->first_submitted_at);
         // L'activité reste rattachée à sa ligne du programme, avec son intitulé.
         $this->assertSame($this->tournoi->id, $activite->programme_line_id);
         $this->assertSame('Tournoi régional', $activite->designation);
@@ -156,14 +253,9 @@ class ProgrammeJustificationTest extends TestCase
 
     public function test_la_dgf_voit_le_prevu_le_realise_et_le_retard(): void
     {
-        $activite = FederationActivity::create([
-            'user_id' => $this->federation->id, 'programme_line_id' => $this->stage->id, 'year' => 2026, 'status' => 'soumis',
-            'designation' => 'Stage des arbitres', 'axe' => 'II', 'axe_label' => 'Politique Nationale des Sports AXE-2 : Élite',
-            'sous_axe_code' => 'II.3', 'sous_axe_label' => 'Activités régionales', 'montant' => 250000, 'submitted_at' => now(),
-        ]);
-        $dgf = User::create(['name' => 'Agent DGF', 'email' => 'dgf@example.test', 'password' => 'Test-only-password', 'role' => 'dgf', 'status' => 'active']);
+        $activite = $this->justification($this->stage, 'soumis', ['montant' => 250000, 'submitted_at' => now(), 'first_submitted_at' => now()]);
 
-        $this->actingAs($dgf)->get(route('dgf.activities.show', $activite))
+        $this->actingAs($this->agent('dgf'))->get(route('dgf.activities.show', $activite))
             ->assertOk()
             ->assertSee('Prévu au programme réaménagé 2026')
             ->assertSeeInOrder(['Montant prévu', '200 000 FCFA', 'Montant réalisé', '250 000 FCFA', 'Écart', '+50 000 FCFA', '+25 %'])

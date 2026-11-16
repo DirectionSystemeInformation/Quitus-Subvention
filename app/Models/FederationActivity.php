@@ -22,6 +22,7 @@ class FederationActivity extends Model
         'observations',
         'status',
         'submitted_at',
+        'first_submitted_at',
         'rejection_reason',
         'validated_by',
         'validated_at',
@@ -37,6 +38,7 @@ class FederationActivity extends Model
             'montant' => 'decimal:2',
             'validated_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'first_submitted_at' => 'datetime',
         ];
     }
 

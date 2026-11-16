@@ -9,9 +9,14 @@ use Illuminate\Support\Collection;
 /**
  * Années pour lesquelles une fédération peut saisir.
  *
- * De droit : l'année en cours pour les activités réalisées, l'année N+1 pour
- * les programmes budgétisé et réaménagé. Toute autre année n'est ouverte que
- * par une ouverture exceptionnelle accordée par l'administration.
+ * Programmes budgétisé et réaménagé : de droit l'année N+1 ; toute autre année
+ * n'est ouverte que par une ouverture exceptionnelle de l'administration.
+ *
+ * Justification des activités : le dépôt suit le quitus (voir ProgrammeAJustifier),
+ * ouvert jusqu'au délai fixé pour chaque activité. Une ouverture « activités »
+ * de l'année Y, accordée par la DSHN ou l'administration, rouvre le dépôt du
+ * programme réaménagé Y après ce délai. Les activités déclarées avant cette
+ * règle suivent encore l'année en cours.
  */
 final class PeriodeSaisie
 {
@@ -22,7 +27,7 @@ final class PeriodeSaisie
     public const PROGRAMME_REAMENAGE = 'programme_reamenage';
 
     public const LIBELLES = [
-        self::ACTIVITES => 'Activités réalisées',
+        self::ACTIVITES => 'Justification des activités',
         self::PROGRAMME_BUDGETISE => 'Programme budgétisé',
         self::PROGRAMME_REAMENAGE => 'Programme réaménagé',
     ];

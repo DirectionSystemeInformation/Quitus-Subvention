@@ -113,20 +113,91 @@
         @endif
     </div>
 
+    {{-- Justification des activités : dépôt ouvert jusqu'au délai du quitus ; après,
+         la DSHN ou l'administration peut le rouvrir pour un programme. --}}
+    <section class="card ouv-card" id="justification" aria-labelledby="justificationTitre">
+        <div class="card-header">
+            <h2 class="card-title" id="justificationTitre">Justification des activités</h2>
+        </div>
+        <p class="ouv-intro">La fédération justifie auprès de la DGF chaque activité de son programme réaménagé jusqu’au <strong>délai fixé sur le quitus</strong>. Passé ce délai, le dépôt est fermé : vous pouvez le rouvrir pour un programme, de préférence avec une date limite.</p>
+
+        @forelse ($programmesQuitus as $programme)
+            @php
+                $total = $programme->lignes->count();
+                $validees = $programme->nombreJustifiees();
+                // Activités dont le délai est passé sans transmission dans le délai, et pas encore transmises.
+                $horsDelai = $programme->lignes->filter(fn ($l) => \App\Support\ProgrammeAJustifier::delaiDepasse($l)
+                    && ! \App\Support\ProgrammeAJustifier::transmiseDansLeDelai($l, $l->justification)
+                    && ! in_array($l->justification?->status, ['soumis', 'valide'], true))->count();
+                $reouverture = $programme->reouverture;
+            @endphp
+            <div class="jus-programme">
+                <ul class="ouv-list">
+                    <li>
+                        <div class="ouv-body">
+                            <strong>Programme réaménagé {{ $programme->annee }}</strong>
+                            <span>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF · quitus délivré le {{ $programme->allocation->quitus_delivered_at->format('d/m/Y') }}</span>
+                            @if ($reouverture)
+                                <span>Dépôt rouvert {{ $reouverture->expires_on ? 'jusqu’au '.$reouverture->expires_on->format('d/m/Y') : 'sans date limite' }} · accordé le {{ $reouverture->created_at->format('d/m/Y') }}{{ $reouverture->grantedBy ? ' par '.$reouverture->grantedBy->name : '' }}</span>
+                                <span class="ouv-motif">Motif : {{ $reouverture->motif }}</span>
+                            @elseif ($horsDelai)
+                                <span class="jus-alerte">{{ $horsDelai }} {{ $horsDelai > 1 ? 'activités n’ont pas été transmises' : 'activité n’a pas été transmise' }} avant le délai.</span>
+                            @endif
+                        </div>
+                        @if ($reouverture)
+                            <span class="status-badge status-gain">Rouvert</span>
+                            <form method="POST" action="{{ role_route('ouvertures.destroy', $reouverture) }}" data-confirm="Refermer le dépôt des justifications {{ $programme->annee }} pour {{ $federation->federation_name }} ? Les activités dont le délai est dépassé ne pourront plus être justifiées." data-confirm-tone="danger" data-confirm-label="Refermer">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm danger">Refermer</button>
+                            </form>
+                        @elseif ($horsDelai)
+                            <span class="status-badge status-loss">Dépôt fermé</span>
+                        @else
+                            <span class="status-badge status-muted">Dans les délais</span>
+                        @endif
+                    </li>
+                </ul>
+                @if (! $reouverture && $horsDelai)
+                    <form method="POST" action="{{ role_route('ouvertures.store', $federation) }}" class="ouv-form is-court">
+                        @csrf
+                        <input type="hidden" name="type" value="activites">
+                        <input type="hidden" name="year" value="{{ $programme->annee }}">
+                        <p class="ouv-form-title">Rouvrir le dépôt du programme {{ $programme->annee }}</p>
+                        <div class="form-group">
+                            <label class="form-label" for="jusMotif{{ $programme->annee }}">Motif</label>
+                            <input id="jusMotif{{ $programme->annee }}" type="text" name="motif" class="form-input" maxlength="255" placeholder="Ex. Pièces reçues tardivement du partenaire" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="jusLimite{{ $programme->annee }}">Jusqu’au <span class="optional">(facultatif)</span></label>
+                            <input id="jusLimite{{ $programme->annee }}" type="date" name="expires_on" class="form-input" min="{{ today()->format('Y-m-d') }}">
+                        </div>
+                        <div class="ouv-form-actions">
+                            <button type="submit" class="btn primary"><x-ui-icon name="lock" /> Rouvrir le dépôt</button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        @empty
+            <p class="ouv-empty">Aucun programme réaménagé avec quitus délivré pour cette fédération : rien à justifier pour l’instant.</p>
+        @endforelse
+    </section>
+
     @if (auth()->user()->isAdmin())
         @php
-            $saisies = \App\Support\PeriodeSaisie::LIBELLES;
+            // La justification des activités se rouvre dans la carte ci-dessus.
+            $saisies = \Illuminate\Support\Arr::except(\App\Support\PeriodeSaisie::LIBELLES, \App\Support\PeriodeSaisie::ACTIVITES);
             $droit = fn ($type) => \App\Support\PeriodeSaisie::anneeDeDroit($type);
         @endphp
-        {{-- Saisie hors exercice : seule l'administration peut rouvrir une autre année. --}}
+        {{-- Programmes hors exercice : seule l'administration peut rouvrir une autre année. --}}
         <section class="card ouv-card" id="ouvertures" aria-labelledby="ouverturesTitre">
             <div class="card-header">
                 <h2 class="card-title" id="ouverturesTitre">Saisie hors exercice</h2>
             </div>
-            <p class="ouv-intro">De droit, la fédération déclare ses activités réalisées pour <strong>{{ $droit('activites') }}</strong> et prépare ses programmes pour <strong>{{ $droit('programme_budgetise') }}</strong>. Vous pouvez rouvrir exceptionnellement une autre année, pour une saisie précise.</p>
+            <p class="ouv-intro">De droit, la fédération prépare ses programmes pour <strong>{{ $droit('programme_budgetise') }}</strong>. Vous pouvez rouvrir exceptionnellement une autre année, pour un programme précis.</p>
 
             @if ($ouvertures->isEmpty())
-                <p class="ouv-empty">Aucune ouverture exceptionnelle pour cette fédération.</p>
+                <p class="ouv-empty">Aucune ouverture exceptionnelle de programme pour cette fédération.</p>
             @else
                 <ul class="ouv-list">
                     @foreach ($ouvertures as $ouverture)
@@ -161,7 +232,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="ouvAnnee">Année à rouvrir</label>
-                    <input id="ouvAnnee" type="number" name="year" class="form-input" min="2000" max="2100" value="{{ old('year', $droit('activites') - 1) }}" required>
+                    <input id="ouvAnnee" type="number" name="year" class="form-input" min="2000" max="2100" value="{{ old('year', $droit('programme_budgetise') - 1) }}" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="ouvLimite">Date limite <span class="optional">(facultatif)</span></label>
@@ -169,7 +240,7 @@
                 </div>
                 <div class="form-group ouv-motif-field">
                     <label class="form-label" for="ouvMotif">Motif</label>
-                    <input id="ouvMotif" type="text" name="motif" class="form-input" maxlength="255" placeholder="Ex. Rapport 2025 incomplet, pièces reçues tardivement" value="{{ old('motif') }}" required>
+                    <input id="ouvMotif" type="text" name="motif" class="form-input" maxlength="255" placeholder="Ex. Programme 2026 déposé hors délai" value="{{ old('motif') }}" required>
                 </div>
                 <div class="ouv-form-actions">
                     <button type="submit" class="btn primary"><x-ui-icon name="lock" /> Ouvrir la saisie</button>

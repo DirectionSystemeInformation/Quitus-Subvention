@@ -63,7 +63,7 @@ class ActivityListTest extends TestCase
         // Sans programme réaménagé à justifier, la page l'explique ; les justifications restent listées.
         $this->actingAs($this->federation)->get(route('activities.index'))
             ->assertOk()
-            ->assertSee('Aucune activité à justifier pour '.now()->year)
+            ->assertSee('Aucune activité à justifier pour le moment')
             ->assertSee('Vos justifications')
             ->assertSee('Rejetée à corriger')
             ->assertSee('12–26 sept. 2026')

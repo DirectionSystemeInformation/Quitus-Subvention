@@ -134,6 +134,11 @@ $backOfficeRoutes = function () {
     Route::get('/ponderation', [PonderationController::class, 'index'])->name('ponderation.index');
     Route::put('/ponderation/grille', [PonderationController::class, 'updateGrille'])->name('ponderation.grille.update');
     Route::put('/ponderation/paliers', [PonderationController::class, 'updatePaliers'])->name('ponderation.paliers.update');
+
+    // Ouvertures exceptionnelles : la DSHN rouvre le dépôt des justifications après le délai
+    // du quitus ; les programmes hors exercice restent réservés à l'administration (contrôleur).
+    Route::post('/federations/{federation}/ouvertures', [OuvertureSaisieController::class, 'store'])->middleware('mot-de-passe.confirme')->name('ouvertures.store');
+    Route::delete('/ouvertures/{ouverture}', [OuvertureSaisieController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('ouvertures.destroy');
 };
 
 Route::middleware(['auth', 'role:dshn'])->prefix('dshn')->name('dshn.')->group($backOfficeRoutes);
@@ -153,9 +158,6 @@ Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('ad
         Route::delete('/comptes/{user}', [DshnUserController::class, 'destroy'])->name('users.destroy');
     });
 
-    // Ouvertures exceptionnelles de saisie hors exercice : administration seulement.
-    Route::post('/federations/{federation}/ouvertures', [OuvertureSaisieController::class, 'store'])->middleware('mot-de-passe.confirme')->name('ouvertures.store');
-    Route::delete('/ouvertures/{ouverture}', [OuvertureSaisieController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('ouvertures.destroy');
 });
 
 // Circuit de répartition budgétaire (étapes 3 à 12 du workflow officiel) - partagé

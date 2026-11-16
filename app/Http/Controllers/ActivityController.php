@@ -47,50 +47,56 @@ class ActivityController extends Controller
             ->orderByDesc('id')
             ->paginate(20)->withQueryString();
 
-        // Programmes réaménagés à justifier (années ouvertes, quitus délivré).
-        $anneesOuvertes = PeriodeSaisie::anneesOuvertes(Auth::user(), PeriodeSaisie::ACTIVITES);
-        $programmes = ProgrammeAJustifier::ouverts(Auth::user());
+        // Programmes réaménagés à justifier (quitus délivré ; dépôt jusqu'au délai du quitus).
+        $programmes = ProgrammeAJustifier::aJustifier(Auth::user());
         $programmes->each(fn ($programme) => $programme->lignes->each(fn ($ligne) => $ligne->justification?->loadCount('documents')));
 
         $availableYears = Auth::user()->activities()
             ->select('year')->distinct()->orderByDesc('year')->pluck('year');
 
-        $ouvertures = PeriodeSaisie::ouvertures(Auth::user(), PeriodeSaisie::ACTIVITES);
-
-        return view('activities.index', compact('activities', 'availableYears', 'year', 'search', 'status', 'counts', 'programmes', 'montantValide', 'anneesOuvertes', 'ouvertures'));
+        return view('activities.index', compact('activities', 'availableYears', 'year', 'search', 'status', 'counts', 'programmes', 'montantValide'));
     }
 
     public function create(Request $request)
     {
-        // On ne justifie qu'une activité du programme réaménagé (quitus délivré, année ouverte).
-        $ligne = ProgrammeAJustifier::ligne(Auth::user(), $request->query('ligne'));
+        // On ne justifie qu'une activité du programme réaménagé (quitus délivré), avant son délai.
+        $trouve = ProgrammeAJustifier::trouver(Auth::user(), $request->query('ligne'));
 
-        if (! $ligne) {
+        if (! $trouve) {
             return redirect()->route('activities.index')
                 ->withErrors(['ligne' => 'Choisissez, dans votre programme réaménagé, l’activité à justifier.']);
         }
+        [$programme, $ligne] = $trouve;
         if ($ligne->justification) {
             return redirect()->route('activities.show', $ligne->justification);
+        }
+        if (! $programme->depotOuvert($ligne)) {
+            return redirect()->route('activities.index')->withErrors(['ligne' => ProgrammeAJustifier::messageFerme($ligne)]);
         }
 
         return view('activities.create', [
             'activity' => new FederationActivity(),
+            'programme' => $programme,
             'ligne' => $ligne,
-            'year' => (int) $ligne->report->year,
+            'year' => $programme->annee,
         ]);
     }
 
     public function store(Request $request)
     {
-        $ligne = ProgrammeAJustifier::ligne(Auth::user(), $request->input('programme_line_id'));
+        $trouve = ProgrammeAJustifier::trouver(Auth::user(), $request->input('programme_line_id'));
 
-        if (! $ligne) {
+        if (! $trouve) {
             return redirect()->route('activities.index')
                 ->withErrors(['ligne' => 'Cette activité ne fait pas partie d’un programme réaménagé à justifier.']);
         }
+        [$programme, $ligne] = $trouve;
         if ($ligne->justification) {
             return redirect()->route('activities.show', $ligne->justification)
                 ->withErrors(['ligne' => 'Cette activité du programme est déjà justifiée.']);
+        }
+        if (! $programme->depotOuvert($ligne)) {
+            return redirect()->route('activities.index')->withErrors(['ligne' => ProgrammeAJustifier::messageFerme($ligne)]);
         }
 
         $data = $this->validateActivity($request) + $this->depuisLigne($ligne);
@@ -119,16 +125,16 @@ class ActivityController extends Controller
         abort_unless($activity->user_id === Auth::id(), 403);
 
         $activity->load('documents', 'programmeLine');
-        $exerciceOuvert = PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year);
+        $depot = $this->etatDepot($activity);
 
-        return view('activities.show', compact('activity', 'exerciceOuvert'));
+        return view('activities.show', compact('activity', 'depot'));
     }
 
     public function edit(FederationActivity $activity)
     {
         abort_unless($activity->user_id === Auth::id(), 403);
         abort_unless($activity->status !== 'valide', 403);
-        if ($refus = $this->exerciceClos($activity)) {
+        if ($refus = $this->depotFerme($activity)) {
             return $refus;
         }
 
@@ -136,12 +142,14 @@ class ActivityController extends Controller
             return $refus;
         }
 
-        $activity->load('documents', 'programmeLine');
+        [$programme, $ligne] = ProgrammeAJustifier::trouver(Auth::user(), $activity->programme_line_id);
+        $activity->load('documents');
 
         return view('activities.create', [
             'activity' => $activity,
-            'ligne' => $activity->programmeLine,
-            'year' => $activity->year,
+            'programme' => $programme,
+            'ligne' => $ligne,
+            'year' => $programme->annee,
         ]);
     }
 
@@ -149,7 +157,7 @@ class ActivityController extends Controller
     {
         abort_unless($activity->user_id === Auth::id(), 403);
         abort_unless($activity->status !== 'valide', 403);
-        if ($refus = $this->exerciceClos($activity)) {
+        if ($refus = $this->depotFerme($activity)) {
             return $refus;
         }
 
@@ -184,7 +192,7 @@ class ActivityController extends Controller
     {
         abort_unless($activity->user_id === Auth::id(), 403);
         abort_unless($activity->status !== 'valide', 403);
-        if ($refus = $this->exerciceClos($activity)) {
+        if ($refus = $this->depotFerme($activity)) {
             return $refus;
         }
 
@@ -202,7 +210,7 @@ class ActivityController extends Controller
     {
         abort_unless($activity->user_id === Auth::id(), 403);
         abort_unless($activity->status !== 'valide', 403);
-        if ($refus = $this->exerciceClos($activity)) {
+        if ($refus = $this->depotFerme($activity)) {
             return $refus;
         }
 
@@ -214,7 +222,7 @@ class ActivityController extends Controller
                 ->withErrors(['montant' => 'Indiquez le montant réellement dépensé avant de transmettre l’activité à la DGF.']);
         }
 
-        $activity->update(['status' => 'soumis', 'rejection_reason' => null, 'submitted_at' => now()]);
+        $activity->update(['status' => 'soumis', 'rejection_reason' => null, 'submitted_at' => now(), 'first_submitted_at' => $activity->first_submitted_at ?? now()]);
 
         ActivityLog::record(
             'created',
@@ -269,6 +277,7 @@ class ActivityController extends Controller
             return [
                 'status' => 'soumis',
                 'submitted_at' => now(),
+                'first_submitted_at' => $activity->first_submitted_at ?? now(),
                 'rejection_reason' => null,
             ];
         }
@@ -281,17 +290,51 @@ class ActivityController extends Controller
     }
 
     /**
-     * Une activité d'une année close ne peut plus être modifiée, complétée ni
-     * soumise, sauf ouverture exceptionnelle accordée par l'administration.
+     * La fédération peut-elle encore modifier, compléter ou transmettre cette justification ?
+     * Activité du programme : jusqu'au délai du quitus, sauf réouverture par la DSHN
+     * (voir ProgrammeAJustifier). Activité antérieure à cette règle : année de l'exercice.
+     *
+     * @return array{ouvert: bool, champ: string, message: string, titre: string, texte: string}
      */
-    private function exerciceClos(FederationActivity $activity)
+    private function etatDepot(FederationActivity $activity): array
     {
-        if (PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year)) {
+        if (! $activity->programme_line_id) {
+            return [
+                'ouvert' => PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year),
+                'champ' => 'year',
+                'message' => PeriodeSaisie::messageFerme(PeriodeSaisie::ACTIVITES, $activity->year),
+                'titre' => 'Exercice '.$activity->year.' clos',
+                'texte' => 'Cette activité ne peut plus être modifiée, complétée ni soumise. Si nécessaire, la DSHN peut rouvrir exceptionnellement cet exercice.',
+            ];
+        }
+
+        $trouve = ProgrammeAJustifier::trouver(Auth::user(), $activity->programme_line_id);
+        if (! $trouve) {
+            $message = 'Le programme réaménagé de cette activité n’est plus ouvert à la justification.';
+
+            return ['ouvert' => false, 'champ' => 'ligne', 'message' => $message, 'titre' => 'Justification fermée', 'texte' => $message];
+        }
+
+        [$programme, $ligne] = $trouve;
+
+        return [
+            'ouvert' => $programme->depotOuvert($ligne),
+            'champ' => 'ligne',
+            'message' => ProgrammeAJustifier::messageFerme($ligne),
+            'titre' => 'Délai de justification dépassé',
+            'texte' => 'Le délai fixé sur le quitus pour cette activité a expiré le '.$ligne->delai_justification?->format('d/m/Y')
+                .'. Seule la DSHN peut rouvrir le dépôt : contactez-la si vous devez encore transmettre cette justification.',
+        ];
+    }
+
+    private function depotFerme(FederationActivity $activity)
+    {
+        $depot = $this->etatDepot($activity);
+        if ($depot['ouvert']) {
             return null;
         }
 
-        return redirect()->route('activities.show', $activity)
-            ->withErrors(['year' => PeriodeSaisie::messageFerme(PeriodeSaisie::ACTIVITES, $activity->year)]);
+        return redirect()->route('activities.show', $activity)->withErrors([$depot['champ'] => $depot['message']]);
     }
 
     /**

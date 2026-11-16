@@ -11,9 +11,10 @@
     $statut = $activity->status;
     $pieces = $activity->documents;
     $sansPiece = $pieces->isEmpty();
-    // Une année close (hors ouverture exceptionnelle) se consulte sans modification.
-    $modifiable = $statut !== 'valide' && $exerciceOuvert;
-    $soumettable = $exerciceOuvert && in_array($statut, ['brouillon', 'rejete'], true);
+    // Dépôt fermé (délai du quitus dépassé, sans réouverture) : consultation seule.
+    $depotOuvert = $depot['ouvert'];
+    $modifiable = $statut !== 'valide' && $depotOuvert;
+    $soumettable = $depotOuvert && in_array($statut, ['brouillon', 'rejete'], true);
     $axeParts = $activity->axeLabelParts();
     $jour = fn ($date) => $date?->locale('fr')->translatedFormat('j F Y');
     $fcfa = fn ($montant) => number_format((float) $montant, 0, ',', ' ').' FCFA';
@@ -46,9 +47,12 @@
             'texte' => 'Vos justificatifs sont joints. Soumettez l’activité pour qu’elle soit examinée par la DGF.'],
     };
 
-    if (! $exerciceOuvert && $statut !== 'valide') {
-        $etape = ['ton' => 'neutral', 'titre' => 'Exercice '.$activity->year.' clos',
-            'texte' => 'Cette activité ne peut plus être modifiée, complétée ni soumise. Si nécessaire, l’administration peut rouvrir exceptionnellement cet exercice.'];
+    // Dépôt fermé : une justification transmise reste examinée par la DGF, mais ne se complète plus.
+    if (! $depotOuvert && $statut === 'soumis') {
+        $etape = ['ton' => 'info', 'titre' => 'En cours d’examen par la DGF',
+            'texte' => 'Soumise le '.$jour($activity->submitted_at).'. Le dépôt étant fermé, les pièces ne peuvent plus être complétées.'];
+    } elseif (! $depotOuvert && $statut !== 'valide') {
+        $etape = ['ton' => 'neutral', 'titre' => $depot['titre'], 'texte' => $depot['texte']];
     }
 
     // Suivi : Brouillon → Soumise → Examen DGF → Validée et versée au rapport.
@@ -98,8 +102,8 @@
                 <p>{{ $etape['texte'] }}</p>
             </div>
             <div class="ad-next-actions">
-                @if (! $exerciceOuvert && $statut !== 'valide')
-                    {{-- Exercice clos : aucune action possible. --}}
+                @if (! $depotOuvert && $statut !== 'valide')
+                    {{-- Dépôt fermé : aucune action possible. --}}
                 @elseif ($statut === 'valide')
                     @if ($rapport)
                         <a href="{{ route('activity-form.show', $rapport) }}" class="btn info"><x-ui-icon name="file" /> Voir le rapport d’activité</a>

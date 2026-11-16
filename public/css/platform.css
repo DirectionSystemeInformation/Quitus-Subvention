@@ -1106,6 +1106,11 @@
 .ouv-form .form-group { margin: 0; }
 .ouv-form .ouv-motif-field { grid-column: 1 / -1; }
 .ouv-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+/* Justification des activités : un bloc par programme réaménagé. */
+.jus-programme + .jus-programme { margin-top: 14px; }
+.jus-programme .ouv-list { margin-bottom: 10px; }
+.jus-programme .ouv-body .jus-alerte { color: #912018; font-weight: 600; }
+.ouv-form.is-court { grid-template-columns: minmax(0, 1fr) 190px; }
 @media (max-width: 760px) {
     .ouv-form { grid-template-columns: minmax(0, 1fr); }
     .ouv-list li { flex-wrap: wrap; }
