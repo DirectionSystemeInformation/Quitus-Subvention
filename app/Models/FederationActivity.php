@@ -26,6 +26,7 @@ class FederationActivity extends Model
         'validated_by',
         'validated_at',
         'budget_line_id',
+        'programme_line_id',
     ];
 
     protected function casts(): array
@@ -91,5 +92,11 @@ class FederationActivity extends Model
     public function budgetLine()
     {
         return $this->belongsTo(BudgetLine::class);
+    }
+
+    /** Activité du programme réaménagé que cette activité réalisée justifie. */
+    public function programmeLine()
+    {
+        return $this->belongsTo(BudgetLine::class, 'programme_line_id');
     }
 }

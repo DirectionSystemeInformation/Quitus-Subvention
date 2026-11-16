@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\FederationActivity;
 use App\Support\ActivityCanvasStructure;
+use App\Models\BudgetLine;
 use App\Support\PeriodeSaisie;
+use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -45,38 +47,53 @@ class ActivityController extends Controller
             ->orderByDesc('id')
             ->paginate(20)->withQueryString();
 
-        // Actions à mener, toutes années confondues, les plus urgentes d'abord.
+        // Programmes réaménagés à justifier (années ouvertes, quitus délivré).
         $anneesOuvertes = PeriodeSaisie::anneesOuvertes(Auth::user(), PeriodeSaisie::ACTIVITES);
-        $aTraiter = Auth::user()->activities()->where($aFaire)->whereIn('year', $anneesOuvertes)->withCount('documents')->get()
-            ->sortBy(fn ($activity) => [match ($activity->status) { 'soumis' => 0, 'rejete' => 1, default => 2 }, -$activity->updated_at->timestamp])
-            ->values();
+        $programmes = ProgrammeAJustifier::ouverts(Auth::user());
+        $programmes->each(fn ($programme) => $programme->lignes->each(fn ($ligne) => $ligne->justification?->loadCount('documents')));
 
         $availableYears = Auth::user()->activities()
             ->select('year')->distinct()->orderByDesc('year')->pluck('year');
 
         $ouvertures = PeriodeSaisie::ouvertures(Auth::user(), PeriodeSaisie::ACTIVITES);
 
-        return view('activities.index', compact('activities', 'availableYears', 'year', 'search', 'status', 'counts', 'aTraiter', 'montantValide', 'anneesOuvertes', 'ouvertures'));
+        return view('activities.index', compact('activities', 'availableYears', 'year', 'search', 'status', 'counts', 'programmes', 'montantValide', 'anneesOuvertes', 'ouvertures'));
     }
 
     public function create(Request $request)
     {
-        // L'année en cours, ou une année rouverte par l'administration.
-        $annees = PeriodeSaisie::anneesOuvertes(Auth::user(), PeriodeSaisie::ACTIVITES);
-        $demandee = (int) $request->query('annee');
+        // On ne justifie qu'une activité du programme réaménagé (quitus délivré, année ouverte).
+        $ligne = ProgrammeAJustifier::ligne(Auth::user(), $request->query('ligne'));
+
+        if (! $ligne) {
+            return redirect()->route('activities.index')
+                ->withErrors(['ligne' => 'Choisissez, dans votre programme réaménagé, l’activité à justifier.']);
+        }
+        if ($ligne->justification) {
+            return redirect()->route('activities.show', $ligne->justification);
+        }
 
         return view('activities.create', [
-            'axes' => ActivityCanvasStructure::axes(),
             'activity' => new FederationActivity(),
-            'year' => $annees->contains($demandee) ? $demandee : PeriodeSaisie::anneeDeDroit(PeriodeSaisie::ACTIVITES),
-            'anneesOuvertes' => $annees,
-            'ouvertures' => PeriodeSaisie::ouvertures(Auth::user(), PeriodeSaisie::ACTIVITES),
+            'ligne' => $ligne,
+            'year' => (int) $ligne->report->year,
         ]);
     }
 
     public function store(Request $request)
     {
-        $data = $this->validateActivity($request);
+        $ligne = ProgrammeAJustifier::ligne(Auth::user(), $request->input('programme_line_id'));
+
+        if (! $ligne) {
+            return redirect()->route('activities.index')
+                ->withErrors(['ligne' => 'Cette activité ne fait pas partie d’un programme réaménagé à justifier.']);
+        }
+        if ($ligne->justification) {
+            return redirect()->route('activities.show', $ligne->justification)
+                ->withErrors(['ligne' => 'Cette activité du programme est déjà justifiée.']);
+        }
+
+        $data = $this->validateActivity($request) + $this->depuisLigne($ligne);
         $data += $this->resolveStatusData($request, new FederationActivity());
 
         $activity = Auth::user()->activities()->create($data);
@@ -101,7 +118,7 @@ class ActivityController extends Controller
     {
         abort_unless($activity->user_id === Auth::id(), 403);
 
-        $activity->load('documents');
+        $activity->load('documents', 'programmeLine');
         $exerciceOuvert = PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year);
 
         return view('activities.show', compact('activity', 'exerciceOuvert'));
@@ -115,14 +132,16 @@ class ActivityController extends Controller
             return $refus;
         }
 
-        $activity->load('documents');
+        if ($refus = $this->horsProgramme($activity)) {
+            return $refus;
+        }
+
+        $activity->load('documents', 'programmeLine');
 
         return view('activities.create', [
-            'axes' => ActivityCanvasStructure::axes(),
             'activity' => $activity,
+            'ligne' => $activity->programmeLine,
             'year' => $activity->year,
-            'anneesOuvertes' => collect([$activity->year]),
-            'ouvertures' => collect(),
         ]);
     }
 
@@ -131,6 +150,10 @@ class ActivityController extends Controller
         abort_unless($activity->user_id === Auth::id(), 403);
         abort_unless($activity->status !== 'valide', 403);
         if ($refus = $this->exerciceClos($activity)) {
+            return $refus;
+        }
+
+        if ($refus = $this->horsProgramme($activity)) {
             return $refus;
         }
 
@@ -181,6 +204,14 @@ class ActivityController extends Controller
         abort_unless($activity->status !== 'valide', 403);
         if ($refus = $this->exerciceClos($activity)) {
             return $refus;
+        }
+
+        if ($refus = $this->horsProgramme($activity)) {
+            return $refus;
+        }
+        if ($activity->montant === null) {
+            return redirect()->route('activities.edit', $activity)
+                ->withErrors(['montant' => 'Indiquez le montant réellement dépensé avant de transmettre l’activité à la DGF.']);
         }
 
         $activity->update(['status' => 'soumis', 'rejection_reason' => null, 'submitted_at' => now()]);
@@ -263,6 +294,36 @@ class ActivityController extends Controller
             ->withErrors(['year' => PeriodeSaisie::messageFerme(PeriodeSaisie::ACTIVITES, $activity->year)]);
     }
 
+    /**
+     * Activités antérieures à la règle « programme réaménagé » : consultables, mais plus
+     * modifiables ni transmissibles faute d'activité du programme à laquelle les rattacher.
+     */
+    private function horsProgramme(FederationActivity $activity)
+    {
+        if ($activity->programme_line_id) {
+            return null;
+        }
+
+        return redirect()->route('activities.show', $activity)
+            ->withErrors(['ligne' => 'Cette activité n’est rattachée à aucune activité du programme réaménagé : elle ne peut plus être modifiée ni transmise.']);
+    }
+
+    /** Identification de l'activité : reprise telle quelle du programme réaménagé. */
+    private function depuisLigne(BudgetLine $ligne): array
+    {
+        return [
+            'programme_line_id' => $ligne->id,
+            'year' => (int) $ligne->report->year,
+            'canvas_sous_axe_id' => $ligne->canvas_sous_axe_id,
+            'axe' => $ligne->axe,
+            'axe_label' => $ligne->axe_label,
+            'sous_axe_code' => $ligne->sous_axe_code,
+            'sous_axe_label' => $ligne->sous_axe_label,
+            'designation' => $ligne->designation ?: $ligne->sous_axe_label,
+        ];
+    }
+
+    /** Réalisation de l'activité : montant réellement dépensé (libre), partenaires, dates, observations. */
     private function validateActivity(Request $request): array
     {
         $request->merge([
@@ -271,23 +332,17 @@ class ActivityController extends Controller
         ]);
 
         $validator = Validator::make($request->all(), [
-            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
-            'sous_axe_code' => ['required', 'string', 'max:20'],
             'intent' => ['nullable', 'in:draft,submit'],
-            'designation' => ['required', 'string', 'max:255'],
-            'montant' => ['nullable', 'numeric', 'min:0'],
+            'montant' => ['nullable', 'required_if:intent,submit', 'numeric', 'min:0'],
             'contribution_partenaires' => ['nullable', 'numeric', 'min:0'],
             'date_debut' => ['nullable', 'date'],
             'date_fin' => ['nullable', 'date', 'after_or_equal:date_debut'],
             'observations' => ['nullable', 'string', 'max:255'],
+        ], [
+            'montant.required_if' => 'Indiquez le montant réellement dépensé avant de transmettre l’activité à la DGF.',
         ]);
 
         $validator->after(function ($validator) use ($request) {
-            // Seules l'année en cours et les années rouvertes par l'administration sont acceptées.
-            if (filled($request->input('year')) && ! PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $request->input('year'))) {
-                $validator->errors()->add('year', PeriodeSaisie::messageFerme(PeriodeSaisie::ACTIVITES, $request->input('year')));
-            }
-
             $montant = $request->input('montant');
             $contribution = $request->input('contribution_partenaires');
 
@@ -301,28 +356,7 @@ class ActivityController extends Controller
 
         $data = $validator->validate();
 
-        $sousAxeIndex = collect(ActivityCanvasStructure::axes())
-            ->flatMap(fn ($axe) => collect($axe['sous_axes'])->map(fn ($sousAxe) => [
-                'code' => $sousAxe['code'],
-                'canvas_sous_axe_id' => $sousAxe['id'],
-                'axe' => $axe['code'],
-                'axe_label' => $axe['label'],
-                'sous_axe_label' => $sousAxe['label'],
-            ]))
-            ->keyBy('code');
-
-        $meta = $sousAxeIndex->get($data['sous_axe_code']);
-
-        abort_unless($meta, 422, 'Sous-axe invalide.');
-
         return [
-            'year' => $data['year'],
-            'canvas_sous_axe_id' => $meta['canvas_sous_axe_id'],
-            'axe' => $meta['axe'],
-            'axe_label' => $meta['axe_label'],
-            'sous_axe_code' => $data['sous_axe_code'],
-            'sous_axe_label' => $meta['sous_axe_label'],
-            'designation' => $data['designation'],
             'montant' => $data['montant'] ?? null,
             'contribution_partenaires' => $data['contribution_partenaires'] ?? null,
             'date_debut' => $data['date_debut'] ?? null,

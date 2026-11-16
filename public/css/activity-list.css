@@ -602,3 +602,32 @@
 }
 
 .al-page .al-opening { margin-bottom: 16px; font-size: 13px; }
+
+/* ==========================================================================
+   Programme réaménagé à justifier (une ligne par activité prévue)
+   ========================================================================== */
+.al-page .al-programme { margin-bottom: 20px; }
+.al-page .al-programme-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.al-page .al-programme-head h2 { margin: 0 0 2px; color: var(--text-primary); font-size: 17px; font-weight: 750; }
+.al-page .al-programme-head p { margin: 0; color: var(--text-secondary); font-size: 13.5px; }
+.al-page .al-programme-head .al-age { display: inline; margin: 0; }
+.al-page .al-progress { flex: 0 1 220px; height: 8px; overflow: hidden; border-radius: 999px; background: #e6ede8; }
+.al-page .al-progress span { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
+.al-page .al-programme .al-table th { border-top: 0; }
+.al-page .al-etat { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eef2ef; color: var(--text-secondary); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.al-page .al-etat.is-info { background: #eef5fb; color: #1f5f8b; }
+.al-page .al-etat.is-success { background: #e3f2ea; color: #0a6149; }
+.al-page .al-etat.is-danger { background: #fef3f2; color: #b42318; }
+.al-page .al-action { width: 1%; text-align: right; white-space: nowrap; }
+.al-page .al-empty-programme { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; padding: 18px 20px; background: var(--surface, #fff); border: 1px dashed var(--border); border-radius: 14px; color: var(--text-secondary); font-size: 14px; }
+.al-page .al-empty-programme .ui-icon { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--color-primary); }
+.al-page .al-empty-programme strong { display: block; margin-bottom: 2px; color: var(--text-primary); font-size: 15px; }
+.al-page .al-empty-programme p { margin: 0; line-height: 1.55; }
+.al-page .al-section-title { margin: 8px 0 12px; color: var(--text-primary); font-size: 17px; font-weight: 750; }
+@media (max-width: 760px) {
+    .al-page .al-programme .al-table tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+    .al-page .al-programme .al-activity { grid-column: 1 / -1; }
+    .al-page .al-action { grid-column: 1 / -1; width: auto; text-align: left; }
+    .al-page .al-action .btn { width: 100%; justify-content: center; }
+    .al-page .al-progress { flex-basis: 100%; }
+}

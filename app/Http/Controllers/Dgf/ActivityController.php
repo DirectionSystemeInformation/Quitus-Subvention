@@ -64,7 +64,7 @@ class ActivityController extends Controller
 
     public function show(FederationActivity $activity)
     {
-        $activity->load('user', 'documents', 'validator');
+        $activity->load('user', 'documents', 'validator', 'programmeLine.report');
 
         // File de contrôle : activités soumises avec justificatif, les plus anciennes
         // d'abord, pour enchaîner les décisions sans repasser par la liste.

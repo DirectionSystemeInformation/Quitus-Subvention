@@ -62,6 +62,12 @@ class BudgetLine extends Model
         return $this->belongsTo(Report::class);
     }
 
+    /** Justification de cette activité du programme réaménagé (activité réalisée transmise à la DGF). */
+    public function justification()
+    {
+        return $this->hasOne(FederationActivity::class, 'programme_line_id');
+    }
+
     public function activity()
     {
         return $this->belongsTo(FederationActivity::class, 'activity_id');

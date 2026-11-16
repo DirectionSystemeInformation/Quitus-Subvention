@@ -109,12 +109,14 @@
 
         <div class="ad-layout">
             <div class="ad-main">
+                @include('activities.partials.prevu-realise')
+
                 {{-- Détails ------------------------------------------------------ --}}
                 <section class="ad-card" aria-labelledby="adDetailsTitle">
                     <h2 id="adDetailsTitle" class="ad-card-title">Détails déclarés par la fédération</h2>
                     <dl class="ad-facts">
                         <div class="is-amount">
-                            <dt>Montant</dt>
+                            <dt>Montant réalisé</dt>
                             <dd>{{ $activity->montant !== null ? $fcfa($activity->montant) : 'Non renseigné' }}</dd>
                         </div>
                         <div>

@@ -58,11 +58,14 @@ class ActivityListTest extends TestCase
         return $activite;
     }
 
-    public function test_l_encart_a_faire_liste_ce_qui_attend_la_federation(): void
+    public function test_la_liste_des_justifications_reste_consultable(): void
     {
+        // Sans programme réaménagé à justifier, la page l'explique ; les justifications restent listées.
         $this->actingAs($this->federation)->get(route('activities.index'))
             ->assertOk()
-            ->assertSeeInOrder(['À faire', 'Soumise sans pièce', 'Ajouter un justificatif', 'Rejetée à corriger', 'Facture illisible', 'Brouillon en cours', 'Continuer'])
+            ->assertSee('Aucune activité à justifier pour '.now()->year)
+            ->assertSee('Vos justifications')
+            ->assertSee('Rejetée à corriger')
             ->assertSee('12–26 sept. 2026')
             ->assertSee('Versé au rapport')
             ->assertSee('75 000 FCFA');

@@ -160,3 +160,16 @@
 .creation-chip-select:focus-within { outline: 2px solid var(--brand-600); outline-offset: 2px; }
 .creation-ui .creation-opening { font-size: 14.5px; margin-bottom: 18px; }
 .creation-ui .creation-opening-motif { display: block; margin-top: 2px; font-size: 13.5px; opacity: .85; }
+/* Justification : l'activité prévue au programme réaménagé, en lecture seule. */
+.creation-ui .programme-prevu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 22px; margin: 0; }
+.creation-ui .programme-prevu > div { min-width: 0; }
+.creation-ui .programme-prevu .programme-prevu-titre { grid-column: 1 / -1; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
+.creation-ui .programme-prevu dt { margin-bottom: 3px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.creation-ui .programme-prevu dd { margin: 0; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+.creation-ui .programme-prevu-titre dd { font-size: 17px; font-weight: 700; }
+.creation-ui .programme-prevu dd.is-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+.creation-ui .programme-prevu dd.is-late { color: var(--danger-600, #b42318); font-weight: 650; }
+.creation-ui .programme-prevu dd.is-soon { color: #7a4d00; font-weight: 650; }
+.creation-ui .programme-prevu-flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.creation-ui .programme-prevu-flag { color: inherit; background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (max-width: 700px) { .creation-ui .programme-prevu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

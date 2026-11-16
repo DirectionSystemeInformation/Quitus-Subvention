@@ -1,0 +1,45 @@
+{{-- Activité du programme réaménagé justifiée : prévu, réalisé, écart et délai du quitus.
+     Utilisé sur la fiche fédération et la fiche DGF. --}}
+@php
+    $ligne = $activity->programmeLine;
+    $fcfa = fn ($montant) => number_format((float) $montant, 0, ',', ' ').' FCFA';
+@endphp
+@if ($ligne)
+    @php
+        $prevu = $ligne->montant !== null ? (float) $ligne->montant : null;
+        $realise = $activity->montant !== null ? (float) $activity->montant : null;
+        $ecart = $prevu !== null && $realise !== null ? $realise - $prevu : null;
+        $delai = $ligne->delai_justification;
+        $transmise = $activity->submitted_at;
+        $enRetard = $delai && (($transmise && $transmise->copy()->startOfDay()->gt($delai)) || (! $transmise && today()->gt($delai)));
+    @endphp
+    <section class="ad-card ad-prevu" aria-labelledby="adPrevuTitle">
+        <h2 id="adPrevuTitle" class="ad-card-title">Prévu au programme réaménagé {{ $ligne->report?->year }}</h2>
+        <dl class="ad-compare">
+            <div><dt>Montant prévu</dt><dd>{{ $prevu !== null ? $fcfa($prevu) : 'Non renseigné' }}</dd></div>
+            <div><dt>Montant réalisé</dt><dd>{{ $realise !== null ? $fcfa($realise) : 'Non renseigné' }}</dd></div>
+            <div>
+                <dt>Écart</dt>
+                <dd @class(['is-over' => $ecart > 0, 'is-under' => $ecart < 0])>
+                    @if ($ecart === null)
+                        -
+                    @elseif ($ecart == 0)
+                        Conforme au prévu
+                    @else
+                        {{ $ecart > 0 ? '+' : '−' }}{{ $fcfa(abs($ecart)) }}
+                        @if ($prevu > 0)<small>({{ $ecart > 0 ? '+' : '−' }}{{ number_format(abs($ecart) / $prevu * 100, 0, ',', ' ') }} %)</small>@endif
+                    @endif
+                </dd>
+            </div>
+            <div>
+                <dt>Délai de justification</dt>
+                <dd @class(['is-over' => $enRetard])>
+                    {{ $delai?->format('d/m/Y') ?? 'Non fixé' }}
+                    @if ($enRetard)<small>{{ $transmise ? 'transmise après le délai' : 'délai dépassé' }}</small>@elseif ($transmise && $delai)<small>transmise dans le délai</small>@endif
+                </dd>
+            </div>
+        </dl>
+    </section>
+@else
+    <p class="ad-hors-programme">Activité déclarée avant la règle « programme réaménagé » : elle n’est rattachée à aucune activité prévue.</p>
+@endif

@@ -41,51 +41,84 @@
 
 @section('content')
     <div class="al-page">
-        <x-page-heading title="Activités réalisées" description="Déclarez chaque activité réalisée avec ses pièces justificatives. Une fois validée par la DGF, elle est versée automatiquement à votre rapport d’activité.">
-            <a href="{{ route('activities.create') }}" class="btn primary"><x-ui-icon name="plus" /> Déclarer une activité</a>
-        </x-page-heading>
+        <x-page-heading title="Activités réalisées" description="Justifiez auprès de la DGF chaque activité de votre programme réaménagé, avec ses pièces. Une fois validée, elle est versée automatiquement à votre rapport d’activité." />
 
         @foreach ($ouvertures as $ouverture)
             <div class="notice notice-warning al-opening">
                 <strong>Ouverture exceptionnelle : exercice {{ $ouverture->year }}</strong>{{ $ouverture->expires_on ? ' jusqu’au '.$ouverture->expires_on->format('d/m/Y') : '' }}.
-                L’administration vous permet de déclarer et compléter des activités de cet exercice. Motif : {{ $ouverture->motif }}
+                L’administration vous permet de justifier des activités de cet exercice. Motif : {{ $ouverture->motif }}
             </div>
         @endforeach
 
-        {{-- À faire : ce qui attend la fédération, toutes années ouvertes confondues --}}
-        @if ($aTraiter->isNotEmpty())
-            <section class="al-todo" aria-labelledby="alTodoTitre">
-                <header class="al-todo-head">
-                    <h2 id="alTodoTitre">À faire <span class="al-todo-count">{{ $aTraiter->count() }}</span></h2>
-                    <p>{{ $aTraiter->count() > 1 ? 'Ces activités attendent' : 'Cette activité attend' }} une action de votre part.</p>
+        {{-- Programme réaménagé à justifier : une ligne par activité prévue (quitus délivré). --}}
+        @forelse ($programmes as $programme)
+            @php
+                $total = $programme->lignes->count();
+                $validees = $programme->nombreJustifiees();
+                $enRetard = $programme->lignes->filter(fn ($l) => \App\Support\ProgrammeAJustifier::etat($l)['retard'] && $l->justification?->status !== 'valide')->count();
+            @endphp
+            <section class="al-card al-programme" aria-labelledby="programme{{ $programme->annee }}">
+                <header class="al-programme-head">
+                    <div>
+                        <h2 id="programme{{ $programme->annee }}">Programme réaménagé {{ $programme->annee }} à justifier</h2>
+                        <p>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF @if ($enRetard)<strong class="al-age is-danger">· {{ $enRetard }} en retard</strong>@endif</p>
+                    </div>
+                    <div class="al-progress" role="img" aria-label="{{ $validees }} sur {{ $total }} activités validées"><span style="width: {{ $total ? round($validees / $total * 100) : 0 }}%"></span></div>
                 </header>
-                <ul>
-                    @foreach ($aTraiter->take(5) as $item)
-                        @php
-                            [$ton, $raison, $libelle, $url] = match (true) {
-                                $item->status === 'soumis' => ['warning', 'Soumise sans justificatif : la DGF ne peut pas l’examiner', 'Ajouter un justificatif', route('activities.show', $item).'#adPieces'],
-                                $item->status === 'rejete' => ['danger', 'Rejetée par la DGF'.($item->rejection_reason ? ' : « '.\Illuminate\Support\Str::limit($item->rejection_reason, 90).' »' : ''), 'Corriger', route('activities.edit', $item)],
-                                $item->documents_count > 0 => ['neutral', 'Brouillon prêt : il reste à le soumettre à la DGF', 'Continuer', route('activities.show', $item)],
-                                default => ['neutral', 'Brouillon : ajoutez un justificatif puis soumettez', 'Continuer', route('activities.show', $item)],
-                            };
-                        @endphp
-                        <li class="al-todo-item is-{{ $ton }}">
-                            <span class="al-todo-dot" aria-hidden="true"></span>
-                            <div class="al-todo-body">
-                                <a href="{{ route('activities.show', $item) }}" class="al-todo-name cap-first">{{ $item->designation ?: 'Activité sans intitulé' }}</a>
-                                <span>{{ $raison }} · {{ $item->year }}</span>
-                            </div>
-                            <a href="{{ $url }}" class="btn btn-sm {{ $ton === 'neutral' ? '' : 'primary' }}">{{ $libelle }} <x-ui-icon name="arrow" /></a>
-                        </li>
-                    @endforeach
-                </ul>
-                @if ($aTraiter->count() > 5)
-                    <a href="{{ $urlFiltre('a_faire') }}" class="al-more">Voir les {{ $aTraiter->count() }} activités à faire →</a>
-                @endif
+                <div class="al-table-wrap">
+                    <table class="al-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Activité prévue</th>
+                                <th scope="col" class="is-amount">Montant prévu</th>
+                                <th scope="col">Délai de justification</th>
+                                <th scope="col">État</th>
+                                <th scope="col"><span class="sr-only">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($programme->lignes as $ligne)
+                                @php
+                                    $etat = \App\Support\ProgrammeAJustifier::etat($ligne);
+                                    $j = $ligne->justification;
+                                    [$action, $url, $primaire] = match (true) {
+                                        ! $j => ['Justifier', route('activities.create', ['ligne' => $ligne->id]), true],
+                                        $j->status === 'rejete' => ['Corriger', route('activities.edit', $j), true],
+                                        $j->status === 'brouillon' => ['Continuer', route('activities.show', $j), true],
+                                        $j->status === 'soumis' && ! $j->documents_count => ['Ajouter une pièce', route('activities.show', $j).'#adPieces', true],
+                                        default => ['Consulter', route('activities.show', $j), false],
+                                    };
+                                @endphp
+                                <tr>
+                                    <td class="al-activity">
+                                        <span class="al-name cap-first">{{ $ligne->designation ?: $ligne->sous_axe_label }}</span>
+                                        <span class="al-axe"><span class="al-chip">{{ $ligne->sous_axe_code }}</span><span>{{ $ligne->sous_axe_label }}</span></span>
+                                    </td>
+                                    <td class="is-amount">{!! $ligne->montant !== null ? e($fcfa($ligne->montant)) : '<span class="al-muted">-</span>' !!}</td>
+                                    <td class="al-period">
+                                        {{ $etat['delai']?->format('d/m/Y') ?? 'Non fixé' }}
+                                        @if ($etat['retard'] && ($j?->status !== 'valide'))<span class="al-age is-danger">Délai dépassé</span>@elseif ($etat['proche'])<span class="al-age is-warning">Bientôt</span>@endif
+                                    </td>
+                                    <td><span class="al-etat is-{{ $etat['ton'] }}">{{ $etat['libelle'] }}</span></td>
+                                    <td class="al-action"><a href="{{ $url }}" class="btn btn-sm {{ $primaire ? 'primary' : '' }}">{{ $action }}</a></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </section>
-        @endif
+        @empty
+            <div class="al-empty-programme">
+                <x-ui-icon name="file" />
+                <div>
+                    <strong>Aucune activité à justifier pour {{ $anneesOuvertes->first() }}</strong>
+                    <p>Les activités à justifier sont celles de votre programme réaménagé {{ $anneesOuvertes->first() }}. Elles apparaîtront ici dès que la DSHN aura validé ce programme et délivré votre quitus.</p>
+                </div>
+            </div>
+        @endforelse
 
-        <section class="al-card" aria-label="Liste des activités">
+        <h2 class="al-section-title">Vos justifications</h2>
+        <section class="al-card" aria-label="Vos justifications">
             <div class="al-toolbar">
                 <nav class="al-tabs" aria-label="Filtrer par état">
                     @foreach ($onglets as $cle => [$libelle, $nombre])
@@ -124,9 +157,8 @@
             @if ($activities->isEmpty())
                 @if ($counts['total'] === 0 && $search === '' && ! $year)
                     <div class="al-empty">
-                        <strong>Aucune activité déclarée pour le moment</strong>
-                        <p>Déclarez vos activités au fil de l’année : chacune validée par la DGF alimente votre rapport d’activité.</p>
-                        <a href="{{ route('activities.create') }}" class="btn primary"><x-ui-icon name="plus" /> Déclarer une activité</a>
+                        <strong>Aucune justification pour le moment</strong>
+                        <p>Justifiez les activités de votre programme réaménagé ci-dessus : chacune validée par la DGF alimente votre rapport d’activité.</p>
                     </div>
                 @else
                     <div class="al-empty">
