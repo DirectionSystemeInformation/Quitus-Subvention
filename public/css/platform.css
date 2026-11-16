@@ -1193,3 +1193,58 @@ a.dash-kpi:hover { background: var(--surface-2); }
     .dash-kpi:last-child { border-bottom: 0; }
     .dash-timeline time { width: 84px; }
 }
+
+/* ==========================================================================
+   Téléphone : tableaux en cartes (une ligne = une carte, libellé au-dessus de
+   chaque valeur). La classe is-cartes et les libellés sont posés par
+   interactions.js à partir des en-têtes ; la file des rapports DSHN garde
+   son propre rendu (.platform-queue).
+   ========================================================================== */
+@media (max-width: 700px) {
+    .platform-app table.is-cartes { width: 100%; min-width: 0 !important; table-layout: auto; }
+    .platform-app table.is-cartes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .platform-app table.is-cartes :is(tbody, tfoot) { display: block; }
+    .platform-app table.is-cartes tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 14px 16px; border-top: 1px solid var(--line-soft); }
+    .platform-app table.is-cartes tbody tr:first-child { border-top: 0; }
+    .platform-app table.is-cartes :is(td, th) { display: block; min-width: 0; padding: 0 !important; border: 0 !important; background: none; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+    .platform-app table.is-cartes :is(td, th):empty { display: none; }
+    .platform-app table.is-cartes tr > :is(td, th):first-child,
+    .platform-app table.is-cartes .is-actions,
+    .platform-app table.is-cartes [colspan] { grid-column: 1 / -1; }
+    .platform-app table.is-cartes tbody tr > td:first-child { color: var(--ink); font-weight: 650; }
+    .platform-app table.is-cartes td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--ink-3); font-size: 12.5px; font-weight: 500; }
+    .platform-app table.is-cartes tbody tr > td:first-child::before { display: none; }
+    /* Colonne N° en tête de carte : discrète, préfixée « N° ». */
+    .platform-app table.is-cartes tbody tr > td.is-num:first-child { color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+    .platform-app table.is-cartes tbody tr > td.is-num:first-child::before { content: 'N° '; display: inline; margin: 0; font-size: inherit; color: inherit; }
+    .platform-app table.is-cartes .is-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .platform-app table.is-cartes .is-actions > * { flex: 1 1 auto; }
+    .platform-app table.is-cartes .is-actions :is(.btn, .security-btn) { width: 100%; justify-content: center; }
+    .platform-app table.is-cartes tfoot tr { background: var(--surface-2); }
+    .platform-app .table-responsive:has(> table.is-cartes) { overflow: visible; }
+
+    /* Boutons à long libellé : retour à la ligne plutôt que débordement. */
+    .platform-app :is(.btn, .security-btn) { max-width: 100%; white-space: normal; text-align: center; }
+
+    /* Compteurs : côte à côte et compacts au lieu d'une grande carte chacun. */
+    .platform-app .market-stats { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+    .platform-app .market-stat { padding: 12px 14px; }
+}
+
+/* Nom du compte : plus de place avant la coupure, nom complet au survol. */
+.platform-usermenu-toggle { max-width: 340px; }
+
+/* Tableau de bord fédération : graphiques sans données remplacés par une seule ligne. */
+.dash-empty-line { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 14px 18px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius-lg); color: var(--ink-3); font-size: 14px; }
+.dash-empty-line .bi { color: var(--brand-500); font-size: 18px; }
+
+/* Téléphone : compteurs du tableau de bord sur deux colonnes, plus compacts. */
+@media (max-width: 560px) {
+    .platform-app .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .platform-app .dash-kpi, .platform-app .dash-kpi:nth-child(n) { gap: 10px; padding: 14px 12px; border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+    .platform-app .dash-kpi:nth-child(2n) { border-right: 0; }
+    .platform-app .dash-kpi:nth-last-child(-n + 2):nth-child(2n + 1), .platform-app .dash-kpi:nth-last-child(-n + 2):nth-child(2n + 1) ~ .dash-kpi { border-bottom: 0; }
+    .platform-app .dash-kpi-icon { width: 34px; height: 34px; flex-shrink: 0; }
+    .platform-app .dash-kpi-text strong { font-size: 18px; }
+    .platform-app .dash-kpi-text small { font-size: 12.5px; line-height: 1.3; }
+}

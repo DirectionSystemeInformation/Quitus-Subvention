@@ -13,7 +13,7 @@
 @section('title', 'Quitus : '.$federation->federation_name)
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
 @endpush
 
 @section('content')

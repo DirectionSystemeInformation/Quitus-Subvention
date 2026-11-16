@@ -48,3 +48,16 @@ if (! function_exists('role_route')) {
         return route("{$prefix}.{$suffix}", $parameters, $absolute);
     }
 }
+
+if (! function_exists('asset_versionne')) {
+    /**
+     * URL d'un fichier de public/ suivie de sa date de modification (?v=…) : le navigateur
+     * recharge la feuille de style ou le script dès qu'il change, sans Ctrl+F5.
+     */
+    function asset_versionne(string $chemin): string
+    {
+        $fichier = public_path($chemin);
+
+        return asset($chemin).(is_file($fichier) ? '?v='.filemtime($fichier) : '');
+    }
+}

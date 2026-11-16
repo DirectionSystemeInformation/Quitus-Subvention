@@ -7,9 +7,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-style.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-login.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app-enhancements.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-login.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/app-enhancements.css') }}">
     <style>
         .portails { display: grid; gap: 1rem; margin-top: 1.5rem; }
         .portail { display: flex; gap: 1rem; align-items: flex-start; padding: 1.25rem; border: 1px solid rgba(0, 0, 0, .12);

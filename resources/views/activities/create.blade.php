@@ -1,7 +1,7 @@
 @extends('layouts.dashboard', ['active' => 'activities'])
 @section('title', $activity->exists ? "Modifier l'activité" : 'Nouvelle activité')
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
 @endpush
 @php
     $selectedSousAxe = old('sous_axe_code', $activity->sous_axe_code);

@@ -7,9 +7,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-style.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app-enhancements.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/app-enhancements.css') }}">
     <style>
         body.landing-page { display: block; font-size: 16px; background: var(--canvas); color: var(--ink); -webkit-font-smoothing: antialiased; }
         .landing-page a { text-decoration: none; }

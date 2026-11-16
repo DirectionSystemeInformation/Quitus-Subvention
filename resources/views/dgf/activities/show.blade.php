@@ -3,8 +3,8 @@
 @section('title', $activity->designation ?? 'Activité')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/activity-detail.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/activity-detail.css') }}">
 @endpush
 
 @php
@@ -220,7 +220,7 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/vendor/pdfjs/pdf.min.js') }}"></script>
-    <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
-    <script src="{{ asset('js/pdf-thumbnails.js') }}"></script>
+    <script src="{{ asset_versionne('js/vendor/pdfjs/pdf.min.js') }}"></script>
+    <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset_versionne('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
+    <script src="{{ asset_versionne('js/pdf-thumbnails.js') }}"></script>
 @endpush

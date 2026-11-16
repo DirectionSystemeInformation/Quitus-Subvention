@@ -7,12 +7,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-style.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-login.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app-enhancements.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/creation-forms.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-login.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/app-enhancements.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/creation-forms.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/auth.css') }}">
 </head>
 <body class="auth-page">
     @php
@@ -254,6 +254,6 @@
         </p>
     </div>
 
-    <script src="{{ asset('js/templatemo-crypto-script.js') }}"></script>
+    <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
 </body>
 </html>

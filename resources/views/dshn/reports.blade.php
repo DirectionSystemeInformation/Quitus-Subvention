@@ -1,6 +1,6 @@
 @extends('layouts.dashboard', ['active' => 'reports'])
 @section('title', 'Rapports & programmes')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">@endpush
 @section('content')
     <x-page-heading title="Rapports & programmes" eyebrow="Instruction des dossiers" description="Retrouvez les documents transmis, examinez leur contenu et suivez les décisions." />
     <nav class="platform-tabs" aria-label="Statut des documents">

@@ -3,7 +3,7 @@
 @section('title', 'Historique')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
     <style>
         .log-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--border, #333); }
         .log-item:last-child { border-bottom: none; }

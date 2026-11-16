@@ -1,8 +1,8 @@
 @extends('layouts.dashboard', ['active' => 'documents'])
 @section('title', $title)
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/programme-form.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/programme-form.css') }}">
 @endpush
 @section('content')
     @php
@@ -162,5 +162,5 @@
     </div>
 @endsection
 @push('scripts')
-    <script src="{{ asset('js/programme-form.js') }}"></script>
+    <script src="{{ asset_versionne('js/programme-form.js') }}"></script>
 @endpush

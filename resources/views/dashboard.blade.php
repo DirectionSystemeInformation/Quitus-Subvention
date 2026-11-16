@@ -1,8 +1,8 @@
 @extends('layouts.dashboard', ['active' => 'dashboard'])
 @section('title', 'Mon dossier')
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/federation-dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/federation-dashboard.css') }}">
 @endpush
 @section('content')
     @php
@@ -44,20 +44,28 @@
         <p class="dossier-event"><strong>Dernière mise à jour</strong> · {{ $lastEvent['date']->format('d/m/Y à H:i') }} : @if ($lastEvent['url'])<a href="{{ $lastEvent['url'] }}">{{ $lastEvent['label'] }}</a>@else{{ $lastEvent['label'] }}@endif</p>
     @endif
     @include('tableau-de-bord._kpis', ['kpis' => $tdb['kpis']])
-    <div class="dash-grid">
-        <section class="dash-card span-4" aria-labelledby="statutsTitle">
-            <div class="dash-card-header"><h2 id="statutsTitle">Mes activités {{ $rapportYear }}</h2><a href="{{ $activitiesUrl }}">Gérer</a></div>
-            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_statuts', 'type' => 'doughnut', 'd' => $tdb['statuts'], 'serie' => 'Activités', 'hauteur' => 230, 'couleurs' => ['#007a3d', '#1d5aa6', '#88968f', '#c8191c']])</div>
-        </section>
-        <section class="dash-card span-4" aria-labelledby="axesTitle">
-            <div class="dash-card-header"><h2 id="axesTitle">Montants validés par axe</h2><small>{{ $rapportYear }}</small></div>
-            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_axes', 'type' => 'bar', 'd' => $tdb['axes'], 'serie' => 'Montant validé', 'hauteur' => 230, 'monnaie' => true, 'couleurs' => ['#007a3d', '#d4a900', '#c8191c']])</div>
-        </section>
-        <section class="dash-card span-4" aria-labelledby="subventionsTitle">
-            <div class="dash-card-header"><h2 id="subventionsTitle">Subventions obtenues</h2><small>Par campagne</small></div>
-            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_subventions', 'type' => 'bar', 'd' => $tdb['subventions'], 'serie' => 'Subvention', 'hauteur' => 230, 'monnaie' => true])</div>
-        </section>
-    </div>
+    @php
+        // Seuls les graphiques qui ont des données sont affichés : en début d'exercice,
+        // une seule ligne remplace trois cartes « Pas encore de données ».
+        $graphiques = collect([
+            ['id' => 'g_statuts', 'titre' => 'Mes activités '.$rapportYear, 'lien' => $activitiesUrl, 'note' => null, 'type' => 'doughnut', 'd' => $tdb['statuts'], 'serie' => 'Activités', 'monnaie' => false, 'couleurs' => ['#007a3d', '#1d5aa6', '#88968f', '#c8191c']],
+            ['id' => 'g_axes', 'titre' => 'Montants validés par axe', 'lien' => null, 'note' => $rapportYear, 'type' => 'bar', 'd' => $tdb['axes'], 'serie' => 'Montant validé', 'monnaie' => true, 'couleurs' => ['#007a3d', '#d4a900', '#c8191c']],
+            ['id' => 'g_subventions', 'titre' => 'Subventions obtenues', 'lien' => null, 'note' => 'Par campagne', 'type' => 'bar', 'd' => $tdb['subventions'], 'serie' => 'Subvention', 'monnaie' => true, 'couleurs' => null],
+        ])->filter(fn ($g) => ! empty($g['d']['labels']) && array_sum($g['d']['valeurs']) > 0)->values();
+        $largeur = ['span-12', 'span-12', 'span-6', 'span-4'][$graphiques->count()];
+    @endphp
+    @if ($graphiques->isEmpty())
+        <p class="dash-empty-line"><i class="bi bi-bar-chart" aria-hidden="true"></i> Vos graphiques (activités, montants validés, subventions) apparaîtront dès vos premières activités validées.</p>
+    @else
+        <div class="dash-grid">
+            @foreach ($graphiques as $g)
+                <section class="dash-card {{ $largeur }}" aria-labelledby="{{ $g['id'] }}Title">
+                    <div class="dash-card-header"><h2 id="{{ $g['id'] }}Title">{{ $g['titre'] }}</h2>@if ($g['lien'])<a href="{{ $g['lien'] }}">Gérer</a>@else<small>{{ $g['note'] }}</small>@endif</div>
+                    <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => $g['id'], 'type' => $g['type'], 'd' => $g['d'], 'serie' => $g['serie'], 'hauteur' => 230, 'monnaie' => $g['monnaie'], 'couleurs' => $g['couleurs']])</div>
+                </section>
+            @endforeach
+        </div>
+    @endif
     <div class="dossier-section-heading"><h2>Les documents de mon dossier</h2><a href="{{ $documentsUrl }}">Tous mes documents</a></div>
     <div class="dossier-documents">
         @php
@@ -80,17 +88,16 @@
             </article>
         @endforeach
     </div>
+    {{-- Historique : seulement s'il y a des documents (les cartes ci-dessus montrent déjà leur état). --}}
+    @if ($reports->isNotEmpty())
     <section class="card" aria-labelledby="archiveTitle">
         <h2 class="card-title" id="archiveTitle">Historique des documents</h2>
-        @if ($reports->isEmpty())
-            <x-empty-state icon="inbox" title="Vos documents apparaîtront ici après leur premier enregistrement." />
-        @else
             <div class="table-responsive"><table class="market-table"><thead><tr><th scope="col">Document</th><th scope="col">Année</th><th scope="col">Statut</th><th scope="col">Mis à jour le</th><th scope="col">Action</th></tr></thead><tbody>
                 @foreach ($reports as $archivedReport)
                     <tr><td>{{ $archivedReport->typeLabel() }}</td><td>{{ $archivedReport->year }}</td><td><x-status-badge :status="$archivedReport->status" /></td><td>{{ $archivedReport->updated_at->format('d/m/Y') }}</td><td><a class="security-btn" href="{{ route('activity-form.show', $archivedReport) }}">Consulter</a></td></tr>
                 @endforeach
             </tbody></table></div>
-        @endif
     </section>
+    @endif
     @include('tableau-de-bord._scripts')
 @endsection

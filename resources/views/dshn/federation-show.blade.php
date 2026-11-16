@@ -3,7 +3,7 @@
 @section('title', $federation->federation_name)
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
     <style>
         .log-icon { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary, rgba(255,255,255,0.08)); }
         .log-icon svg { width: 16px; height: 16px; }

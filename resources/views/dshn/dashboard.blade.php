@@ -1,6 +1,6 @@
 @extends('layouts.dashboard', ['active' => 'dshn-dashboard'])
 @section('title', 'Tableau de bord')
-@push('styles')<link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">@endpush
 @use('App\Support\TableauDeBord')
 @section('content')
     <x-page-heading title="Tableau de bord" eyebrow="Vue d’ensemble" :description="'Bonjour '.auth()->user()->name.'. Vue nationale : toutes fédérations, tous exercices.'" />

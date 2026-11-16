@@ -64,6 +64,38 @@
     };
     window.QuitusMotion = QuitusMotion;
 
+    /* ------------------------------------------- Tableaux en cartes (mobile) */
+
+    // Sur téléphone, chaque ligne devient une carte (voir platform.css, .is-cartes) :
+    // chaque cellule reçoit le libellé de sa colonne. Les grilles de type tableur
+    // (pondération, documents en fenêtre) restent des tableaux défilants.
+    document.querySelectorAll('main table:is(.market-table, .pb-table, .quitus-table)').forEach(table => {
+        if (table.closest('.platform-queue, .js-table-modal, .modal-overlay, [data-no-cartes]')) return;
+        const ligneEntete = table.tHead?.rows[table.tHead.rows.length - 1];
+        if (!ligneEntete) return;
+        const entetes = [];
+        for (const th of ligneEntete.cells) {
+            for (let i = 0; i < (th.colSpan || 1); i++) entetes.push(th.textContent.trim().replace(/\s+/g, ' '));
+        }
+        table.classList.add('is-cartes');
+        [...table.tBodies, table.tFoot].filter(Boolean).forEach(section => {
+            for (const ligne of section.rows) {
+                let colonne = 0;
+                for (const cellule of ligne.cells) {
+                    const libelle = entetes[colonne] || '';
+                    if (cellule.tagName === 'TD' && cellule.colSpan === 1 && libelle && !cellule.hasAttribute('data-label')) {
+                        cellule.setAttribute('data-label', libelle);
+                    }
+                    if (cellule.querySelector('a.btn, a.security-btn, button, form') && !cellule.querySelector('input:not([type="hidden"]), select, textarea')) {
+                        cellule.classList.add('is-actions');
+                        cellule.removeAttribute('data-label');
+                    }
+                    colonne += cellule.colSpan || 1;
+                }
+            }
+        });
+    });
+
     /* ------------------------------------------------------- Notifications */
 
     const icones = {
@@ -243,7 +275,7 @@
                 // Le premier nœud texte porte le nombre ; un suffixe (<small>FCFA</small>) est conservé.
                 const noeud = Array.from(el.childNodes).find(n => n.nodeType === 3 && /\d/.test(n.textContent));
                 if (!noeud) return;
-                const correspondance = noeud.textContent.match(/^(\s*)([\d\s  ]+)(.*)$/s);
+                const correspondance = noeud.textContent.match(/^(\s*)(\d(?:[\d\s  ]*\d)?)(.*)$/s);
                 // Seulement un nombre, éventuellement suivi d'une unité (pas une date).
                 if (!correspondance || !/^\s*(FCFA|%|pts?|points?)?\s*$/i.test(correspondance[3])) return;
                 const cible = Number(correspondance[2].replace(/[^\d]/g, ''));

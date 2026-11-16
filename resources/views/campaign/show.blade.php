@@ -14,7 +14,7 @@
 @endphp
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
     <style>
         .repartition-bareme { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; margin-bottom: 20px; }
     </style>
@@ -415,7 +415,7 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/campaign-workspace.js') }}"></script>
+    <script src="{{ asset_versionne('js/campaign-workspace.js') }}"></script>
     <script @nonce>
         (function () {
             // Tableaux de reference consultes en modale.
