@@ -118,6 +118,11 @@ class User extends Authenticatable
         return $this->hasMany(FederationActivity::class);
     }
 
+    public function campaignAllocations()
+    {
+        return $this->hasMany(CampaignAllocation::class);
+    }
+
     // ---- Portail « Suivi des talents » ----
 
     /** Compte complémentaire du suivi des talents (DTN, médecin...) : pas d'accès à Quitus. */

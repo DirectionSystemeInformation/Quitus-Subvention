@@ -12,7 +12,7 @@
         $tdb = \App\Support\TableauDeBord::pourFederation($user, $rapportYear, $activities);
     @endphp
     <header class="page-header dossier-header">
-        <div><p class="dossier-eyebrow">{{ $user->federation_name }}</p><h1>Mon dossier : Campagne {{ $programmeYear }}</h1><p>Rapport {{ $rapportYear }} et programme {{ $programmeYear }}</p></div>
+        <div><p class="dossier-eyebrow">{{ $user->federation_name }}</p><h1>Mon dossier : Campagne {{ $programmeYear }}</h1><p>{{ $rapportRequis ? 'Rapport '.$rapportYear.' et programme '.$programmeYear : 'Programme '.$programmeYear.' (pas de rapport '.$rapportYear.' à fournir)' }}</p></div>
         <form method="GET" action="{{ route('dashboard') }}" class="dossier-year">
             <label for="dossierYear">Campagne</label>
             <select id="dossierYear" name="annee" class="form-select">
@@ -70,21 +70,27 @@
     <div class="dossier-documents">
         @php
             $documentCards = [
-                ['title' => 'Rapport d’activité '.$rapportYear, 'report' => $rapport, 'help' => 'Constitué automatiquement à partir de vos activités validées par la DGF.', 'edit' => $activitiesUrl, 'action' => 'Gérer mes activités'],
-                ['title' => 'Programme budgétisé '.$programmeYear, 'report' => $programme, 'help' => 'Les activités prévues et leur budget, à soumettre à la DSHN.', 'edit' => $programmeUrl, 'action' => $programme ? 'Reprendre le programme' : 'Préparer le programme'],
+                ['title' => 'Rapport d’activité '.$rapportYear, 'report' => $rapport, 'help' => 'Constitué automatiquement à partir de vos activités validées par la DGF.', 'edit' => $activitiesUrl, 'action' => 'Gérer mes activités',
+                    'nonRequis' => ! $rapportRequis && ! $rapport ? 'Pas de quitus '.$rapportYear.' : aucun rapport n’est demandé pour cette campagne. Il se constituera à partir des activités que vous justifierez après votre quitus.' : null],
+                ['title' => 'Programme budgétisé '.$programmeYear, 'report' => $programme, 'help' => $programmeOuvert || $programme ? 'Les activités prévues et leur budget, à soumettre à la DSHN.' : 'Les activités prévues et leur budget, à soumettre à la DSHN. La saisie du programme '.$programmeYear.' n’est pas ouverte pour le moment.', 'edit' => $programmeOuvert ? $programmeUrl : null, 'action' => $programme ? 'Reprendre le programme' : 'Préparer le programme'],
             ];
             if ($adjustmentOpen || $reamenage) $documentCards[] = ['title' => 'Programme réaménagé '.$programmeYear, 'report' => $reamenage, 'help' => 'Le programme adapté au montant retenu après l’arbitrage.', 'edit' => $reamenageUrl, 'action' => 'Préparer le programme réaménagé'];
         @endphp
         @foreach ($documentCards as $document)
             <article class="card dossier-document">
                 <h3>{{ $document['title'] }}</h3>
+                @if ($document['nonRequis'] ?? null)
+                    <x-status-badge status="manquant" label="Non requis" />
+                    <p>{{ $document['nonRequis'] }}</p>
+                @else
                 <x-status-badge :status="$document['report']?->status ?? 'manquant'" />
                 <p>{{ $document['help'] }}</p>
                 @if ($document['report']?->status === 'rejete' && $document['report']->rejection_reason)<p class="dossier-rejection"><strong>À corriger :</strong> {{ $document['report']->rejection_reason }}</p>@endif
                 <div class="btn-group">
                     @if ($document['report'])<a class="btn" href="{{ route('activity-form.show', $document['report']) }}">Consulter</a>@endif
-                    @if ($document['report']?->status !== 'valide')<a class="btn primary" href="{{ $document['edit'] }}">{{ $document['action'] }}</a>@endif
+                    @if ($document['report']?->status !== 'valide' && $document['edit'])<a class="btn primary" href="{{ $document['edit'] }}">{{ $document['action'] }}</a>@endif
                 </div>
+                @endif
             </article>
         @endforeach
     </div>

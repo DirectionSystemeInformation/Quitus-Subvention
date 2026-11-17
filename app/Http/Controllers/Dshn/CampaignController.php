@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Campaign;
 use App\Models\CampaignAllocation;
 use App\Models\User;
+use App\Support\EligibiliteCampagne;
 use App\Support\PonderationGrille;
 use App\Support\Quitus;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -58,6 +59,7 @@ class CampaignController extends Controller
 
         return view('campaign.show', [
             'campaign' => $campaign,
+            'apercu' => $campaign->etape === 3 ? EligibiliteCampagne::apercu($campaign->annee_n1) : null,
             'rubriques' => $grille->rubriques(),
             'criteres' => $grille->criteres(),
             'paliers' => $grille->paliers(),
@@ -85,13 +87,8 @@ class CampaignController extends Controller
             return back()->withErrors(['ponderation' => "Aucun critère de pondération n'est paramétré. Renseignez la grille avant de lancer la pondération."]);
         }
 
-        $rapportYear = $campaign->annee_n1 - 1;
-
-        $federations = User::where('role', 'federation')
-            ->where('status', 'active')
-            ->whereHas('reports', fn ($q) => $q->where('type', 'rapport_activite')->where('year', $rapportYear)->where('status', 'valide'))
-            ->whereHas('reports', fn ($q) => $q->where('type', 'programme_budgetise')->where('year', $campaign->annee_n1)->where('status', 'valide'))
-            ->get();
+        // Programme budgétisé validé, et rapport d'activité validé si la fédération a eu un quitus N-1.
+        $federations = EligibiliteCampagne::federationsRetenues($campaign->annee_n1);
 
         foreach ($federations as $federation) {
             CampaignAllocation::firstOrCreate([

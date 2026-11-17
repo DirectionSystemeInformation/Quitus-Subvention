@@ -1253,3 +1253,8 @@ a.dash-kpi:hover { background: var(--surface-2); }
     .platform-app .dash-kpi-text strong { font-size: 18px; }
     .platform-app .dash-kpi-text small { font-size: 12.5px; line-height: 1.3; }
 }
+
+/* Campagne, étape 3 : aperçu des fédérations retenues avant la pondération. */
+.eligibilite-apercu { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+.eligibilite-apercu li { padding: 10px 14px; border-radius: 10px; background: #f5f9f6; border: 1px solid #dfeae3; color: var(--text-primary); }
+.eligibilite-apercu li.is-attention { background: #fffbeb; border-color: #fde68a; color: #7a4d00; }

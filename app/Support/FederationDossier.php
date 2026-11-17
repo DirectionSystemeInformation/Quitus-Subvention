@@ -24,7 +24,15 @@ class FederationDossier
             ?? $campaigns->firstWhere('statut', 'en_cours');
         $requestedYear = filter_var($requestedYear, FILTER_VALIDATE_INT, ['options' => ['min_range' => 2001, 'max_range' => 2100]]);
         $programmeYear = $requestedYear ?: (int) ($defaultCampaign?->annee_n1 ?? $defaultYear);
+        // Campagne qui a déjà retenu ses fédérations sans celle-ci (nouvelle fédération, ou
+        // programme non transmis à temps) : le dossier présente directement la suivante.
+        $campagneDepassee = $campaigns->firstWhere('annee_n1', $programmeYear);
+        if (! $requestedYear && $campagneDepassee && $campagneDepassee->etape > 3 && $campagneDepassee->allocations->isEmpty()
+            && ! $reports->contains(fn ($report) => $report->type === 'programme_budgetise' && (int) $report->year === $programmeYear && $report->status !== 'brouillon')) {
+            $programmeYear++;
+        }
         $rapportYear = $programmeYear - 1;
+        $programmeOuvert = PeriodeSaisie::estOuverte($user, PeriodeSaisie::PROGRAMME_BUDGETISE, $programmeYear);
         $campaign = $campaigns->firstWhere('annee_n1', $programmeYear);
         $allocation = $campaign?->allocations->first();
         $rapport = $reports->first(fn ($report) => $report->type === 'rapport_activite' && (int) $report->year === $rapportYear);
@@ -36,12 +44,14 @@ class FederationDossier
         $programmeUrl = route('programme-budgetise.create', ['annee' => $programmeYear]);
         $reamenageUrl = route('programme-reamenage.create', ['annee' => $programmeYear]);
         $documentsUrl = route('documents.index', ['type' => 'programme_budgetise', 'annee' => $programmeYear]);
-        $bothValidated = $rapport?->status === 'valide' && $programme?->status === 'valide';
+        // Rapport N-1 exigé seulement après un quitus N-1 (voir EligibiliteCampagne).
+        $rapportRequis = EligibiliteCampagne::rapportRequis($user, $programmeYear);
+        $bothValidated = $programme?->status === 'valide' && (! $rapportRequis || $rapport?->status === 'valide');
         $adjustmentOpen = $allocation && $campaign->etape >= 11;
 
         $state = [
             'title' => 'Votre dossier est à préparer',
-            'detail' => "Déclarez vos activités de {$rapportYear} et joignez leurs justificatifs. Après validation par la DGF, elles alimentent automatiquement votre rapport d’activité.",
+            'detail' => "Justifiez auprès de la DGF les activités de votre programme réaménagé {$rapportYear}, avec leurs pièces. Une fois validées, elles alimentent automatiquement votre rapport d’activité.",
             'action' => 'Gérer mes activités', 'url' => $activitiesUrl, 'step' => 1, 'tone' => 'action',
         ];
 
@@ -94,20 +104,38 @@ class FederationDossier
                 'detail' => $rapport->rejection_reason ?: 'Consultez le motif du rejet et vérifiez vos activités. Le rapport est alimenté par les activités validées par la DGF.',
                 'action' => 'Consulter le rapport et son motif', 'url' => route('activity-form.show', $rapport), 'step' => 1, 'tone' => 'attention',
             ];
-        } elseif (! $rapport && ($activityCounts->get('rejete', 0) || $activityCounts->get('brouillon', 0))) {
+        } elseif ($rapportRequis && ! $rapport && ($activityCounts->get('rejete', 0) || $activityCounts->get('brouillon', 0))) {
             $state['title'] = $activityCounts->get('rejete', 0) ? 'Des activités sont à corriger' : 'Vos activités sont en brouillon';
             $state['detail'] = 'Complétez les activités et leurs pièces justificatives, puis soumettez-les à la DGF. Seules les activités validées alimentent le rapport.';
             $state['action'] = 'Compléter mes activités';
-        } elseif (! $rapport && ! $activityCounts->get('soumis', 0)) {
+        } elseif ($rapportRequis && ! $rapport && ! $activityCounts->get('soumis', 0)) {
             // The default action starts the report from actual activities, never an upload.
+        } elseif (! $allocation && $campaign && $campaign->etape > 3 && (! $programme || $programme->status === 'brouillon')) {
+            // La campagne a déjà retenu ses fédérations (étape 3 passée) : la fédération vise la suivante.
+            $suivante = $programmeYear + 1;
+            $ouverte = PeriodeSaisie::estOuverte($user, PeriodeSaisie::PROGRAMME_BUDGETISE, $suivante);
+            $state = [
+                'title' => "La campagne {$programmeYear} a déjà retenu ses fédérations",
+                'detail' => "Votre fédération entrera dans la campagne {$suivante} avec son programme budgétisé {$suivante}"
+                    .(EligibiliteCampagne::rapportRequis($user, $suivante) ? " et son rapport d’activité {$programmeYear}." : ', sans rapport d’activité à fournir.')
+                    .($ouverte ? '' : " Ce programme pourra être saisi à partir du 1er janvier {$programmeYear}."),
+                'action' => $ouverte ? "Préparer le programme {$suivante}" : 'Consulter mes documents',
+                'url' => $ouverte ? route('programme-budgetise.create', ['annee' => $suivante]) : $documentsUrl,
+                'step' => 2, 'tone' => $ouverte ? 'action' : 'waiting',
+            ];
         } elseif (! $programme || $programme->status === 'brouillon') {
+            // Saisie pas encore ouverte (programme N : à partir du 1er janvier N-1) ou déjà close.
+            $quandSaisir = $programmeYear > PeriodeSaisie::anneeDeDroit(PeriodeSaisie::PROGRAMME_BUDGETISE)
+                ? 'Ce programme pourra être saisi à partir du 1er janvier '.($programmeYear - 1).'.'
+                : "La saisie du programme {$programmeYear} est close : contactez l’administration pour une ouverture exceptionnelle.";
             $state = [
                 'title' => $programme ? 'Votre programme budgétisé est en brouillon' : 'Votre programme budgétisé est à préparer',
-                'detail' => 'Renseignez vos activités prévisionnelles et leurs montants en FCFA. Vous pouvez enregistrer un brouillon avant de soumettre le programme à la DSHN.',
-                'action' => $programme ? 'Reprendre mon brouillon' : 'Préparer mon programme',
-                'url' => $programmeUrl, 'step' => 2, 'tone' => 'action',
+                'detail' => ($rapportRequis ? '' : "Sans quitus {$rapportYear}, aucun rapport d’activité ne vous est demandé : votre programme budgétisé suffit pour entrer dans la campagne {$programmeYear}. ")
+                    .($programmeOuvert ? 'Renseignez vos activités prévisionnelles et leurs montants en FCFA. Vous pouvez enregistrer un brouillon avant de soumettre le programme à la DSHN.' : $quandSaisir),
+                'action' => $programmeOuvert ? ($programme ? 'Reprendre mon brouillon' : 'Préparer mon programme') : 'Consulter mes documents',
+                'url' => $programmeOuvert ? $programmeUrl : $documentsUrl, 'step' => 2, 'tone' => $programmeOuvert ? 'action' : 'waiting',
             ];
-        } elseif (! $rapport) {
+        } elseif ($rapportRequis && ! $rapport) {
             $state = [
                 'title' => 'Vos activités sont en cours de vérification par la DGF',
                 'detail' => 'Le rapport se constitue dès la validation de vos activités par la DGF. Vous pouvez consulter leur statut et leurs pièces justificatives.',
@@ -115,8 +143,10 @@ class FederationDossier
             ];
         } elseif (! $bothValidated) {
             $state = [
-                'title' => 'Vos documents sont en cours d’examen par la DSHN',
-                'detail' => 'La DSHN vérifie le rapport d’activité et le programme budgétisé avant leur intégration au circuit de répartition.',
+                'title' => $rapportRequis ? 'Vos documents sont en cours d’examen par la DSHN' : 'Votre programme est en cours d’examen par la DSHN',
+                'detail' => $rapportRequis
+                    ? 'La DSHN vérifie le rapport d’activité et le programme budgétisé avant leur intégration au circuit de répartition.'
+                    : 'La DSHN vérifie votre programme budgétisé avant son intégration au circuit de répartition.',
                 'action' => 'Consulter mes documents', 'url' => $documentsUrl, 'step' => 3, 'tone' => 'waiting',
             ];
         } elseif (! $allocation) {
@@ -143,9 +173,11 @@ class FederationDossier
             default => ['status' => 'À préparer', 'tone' => 'upcoming'],
         };
         $steps = [
-            ['label' => 'Activités et rapport', 'year' => $rapportYear] + ($rapport ? $reportStep($rapport) : [
-                'status' => $activityCounts->get('soumis', 0) ? 'Vérification DGF' : 'À préparer', 'tone' => 'upcoming',
-            ]),
+            ['label' => 'Activités et rapport', 'year' => $rapportYear] + match (true) {
+                (bool) $rapport => $reportStep($rapport),
+                ! $rapportRequis => ['status' => 'Non requis', 'tone' => 'complete'],
+                default => ['status' => $activityCounts->get('soumis', 0) ? 'Vérification DGF' : 'À préparer', 'tone' => 'upcoming'],
+            },
             ['label' => 'Programme budgétisé', 'year' => $programmeYear] + $reportStep($programme),
             ['label' => 'Instruction et arbitrage', 'year' => null,
                 'status' => $allocation ? ($adjustmentOpen || $allocation->quitus_delivered_at ? 'Arbitrage effectué' : $campaign->etapeLabel()) : ($bothValidated ? 'Participation à confirmer' : ($state['step'] === 3 ? 'Examen des documents' : 'À venir')),
@@ -182,6 +214,6 @@ class FederationDossier
         $availableYears = $campaigns->pluck('annee_n1')->merge($reports->map(fn ($report) => (int) $report->year + ($report->type === 'rapport_activite' ? 1 : 0)))
             ->push($defaultYear, $programmeYear)->unique()->sortDesc()->values();
 
-        return compact('reports', 'campaigns', 'campaign', 'allocation', 'programmeYear', 'rapportYear', 'rapport', 'programme', 'reamenage', 'activities', 'activityCounts', 'activitiesUrl', 'programmeUrl', 'reamenageUrl', 'documentsUrl', 'adjustmentOpen', 'state', 'steps', 'lastEvent', 'availableYears');
+        return compact('reports', 'campaigns', 'campaign', 'allocation', 'programmeYear', 'programmeOuvert', 'rapportYear', 'rapport', 'rapportRequis', 'programme', 'reamenage', 'activities', 'activityCounts', 'activitiesUrl', 'programmeUrl', 'reamenageUrl', 'documentsUrl', 'adjustmentOpen', 'state', 'steps', 'lastEvent', 'availableYears');
     }
 }
