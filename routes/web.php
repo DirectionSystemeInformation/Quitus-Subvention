@@ -10,6 +10,8 @@ use App\Http\Controllers\Dshn\CampaignController;
 use App\Http\Controllers\Dshn\CanevasController;
 use App\Http\Controllers\Dshn\DashboardController as DshnDashboardController;
 use App\Http\Controllers\Dshn\DelaisController;
+use App\Http\Controllers\Dshn\FicheRenseignementController as DshnFicheController;
+use App\Http\Controllers\FicheRenseignementController;
 use App\Http\Controllers\Dshn\FederationController;
 use App\Http\Controllers\Dshn\PonderationController;
 use App\Http\Controllers\Dshn\OuvertureSaisieController;
@@ -72,6 +74,10 @@ Route::middleware(['auth', 'role:federation'])->group(function () {
     // se déverse automatiquement en ligne budgétaire dans le rapport d'activité de
     // l'année concernée (voir Dgf\ActivityController::validate_()). Le rapport
     // d'activité n'est donc plus rempli manuellement (routes rapport-activite.* retirées).
+    // Fiche de renseignement : évaluation annuelle d'exécution du programme d'activités.
+    Route::get('/fiche-renseignement', [FicheRenseignementController::class, 'index'])->name('fiche.index');
+    Route::put('/fiche-renseignement/{annee}', [FicheRenseignementController::class, 'save'])->whereNumber('annee')->name('fiche.save');
+
     Route::get('/activites', [ActivityController::class, 'index'])->name('activities.index');
     Route::get('/activites/nouvelle', [ActivityController::class, 'create'])->name('activities.create');
     Route::post('/activites', [ActivityController::class, 'store'])->name('activities.store');
@@ -135,6 +141,13 @@ $backOfficeRoutes = function () {
     Route::get('/ponderation', [PonderationController::class, 'index'])->name('ponderation.index');
     Route::put('/ponderation/grille', [PonderationController::class, 'updateGrille'])->name('ponderation.grille.update');
     Route::put('/ponderation/paliers', [PonderationController::class, 'updatePaliers'])->name('ponderation.paliers.update');
+
+    // Fiches de renseignement des fédérations : vérification, modification, validation.
+    Route::get('/fiches', [DshnFicheController::class, 'index'])->name('fiches.index');
+    Route::get('/fiches/{fiche}', [DshnFicheController::class, 'show'])->name('fiches.show');
+    Route::put('/fiches/{fiche}', [DshnFicheController::class, 'update'])->name('fiches.update');
+    Route::post('/fiches/{fiche}/valider', [DshnFicheController::class, 'valider'])->name('fiches.validate');
+    Route::post('/fiches/{fiche}/corriger', [DshnFicheController::class, 'corriger'])->name('fiches.correct');
 
     // Délais et sessions : délai de dépôt des justificatifs, sessions de dépôt des programmes budgétisés.
     Route::get('/delais', [DelaisController::class, 'index'])->name('delais.index');

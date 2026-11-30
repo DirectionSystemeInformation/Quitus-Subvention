@@ -1,0 +1,65 @@
+/* Fiche de renseignement (évaluation annuelle) : fédération et DSHN. */
+
+.fiche-annee { display: flex; align-items: center; gap: 10px; }
+.fiche-annee label { color: var(--ink-3, #5a6a62); font-size: 13px; font-weight: 700; }
+.fiche-annee .form-select { min-width: 110px; }
+
+.fiche-etat { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 18px; color: var(--ink-3, #5a6a62); font-size: 14px; }
+.fiche-page .notice { margin-bottom: 18px; }
+.fiche-page .fiche-form { max-width: 1040px; }
+
+.fiche-repere { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #f1f7f3; color: var(--ink-2, #2b3d33); font-size: 13.5px; }
+
+.fiche-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.fiche-table th, .fiche-table td { padding: 8px 10px; border-bottom: 1px solid var(--line, #e3ebe6); text-align: center; vertical-align: middle; }
+.fiche-table thead th { color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #f6f9f7; }
+.fiche-table tbody th, .fiche-table tfoot th { text-align: left; color: var(--ink, #10231a); font-weight: 650; }
+.fiche-table tfoot th, .fiche-table tfoot td { border-bottom: 0; background: #f6f9f7; }
+.fiche-table tfoot th small { color: var(--ink-3, #5a6a62); font-weight: 500; }
+.fiche-table .fiche-num { width: 100%; min-width: 64px; max-width: 120px; margin: 0 auto; text-align: center; font-variant-numeric: tabular-nums; }
+.fiche-table.is-genre .fiche-num { max-width: 72px; }
+.fiche-total { color: var(--ink, #10231a); font-weight: 700; font-variant-numeric: tabular-nums; }
+.fiche-total.is-key { color: var(--brand-700, #006b35); font-size: 15px; }
+
+.fiche-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.fiche-grid.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fiche-grid .form-group { margin: 0; }
+.fiche-grid .fiche-wide { grid-column: 1 / -1; }
+.fiche-sous-titre { margin: 22px 0 10px; color: var(--ink, #10231a); font-size: 14.5px; font-weight: 750; }
+.fiche-sous-titre:first-child { margin-top: 0; }
+
+.fiche-resultats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+.fiche-resultats > div { padding: 12px 14px; border-radius: 10px; background: #f1f7f3; }
+.fiche-resultats dt { color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.fiche-resultats dd { margin: 4px 0 0; color: var(--brand-700, #006b35); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.fiche-page .form-input.is-invalid { border-color: var(--danger-600, #b42318); }
+.fiche-lecture { margin: 18px 0 0; padding: 12px 14px; border-radius: 10px; background: #f6f9f7; color: var(--ink-3, #5a6a62); font-size: 14px; }
+
+.fiche-decision { max-width: 1040px; margin-top: 22px; padding: 20px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); }
+.fiche-decision h2 { margin: 0 0 14px; font-size: 17px; }
+.fiche-decision-actions { display: grid; gap: 16px; }
+.fiche-correction .form-label { display: block; margin-bottom: 6px; }
+.fiche-correction-ligne { display: flex; gap: 10px; }
+.fiche-correction-ligne .form-input { flex: 1; }
+
+/* Liste DSHN */
+.fiches-compteurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.fiches-compteurs > div { padding: 14px 16px; border: 1px solid var(--line, #e3ebe6); border-radius: 12px; background: var(--surface, #fff); }
+.fiches-compteurs strong { display: block; color: var(--ink, #10231a); font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fiches-compteurs span { color: var(--ink-3, #5a6a62); font-size: 13px; }
+.fiches-compteurs .is-attention strong { color: #9a6412; }
+.fiches-compteurs .is-success strong { color: var(--brand-700, #006b35); }
+.fiches-compteurs .is-danger strong { color: #b42318; }
+.fiches-table tr[data-href] { cursor: pointer; }
+.fiches-table tr[data-href]:hover { background: #f5f9f6; }
+.fiches-date { display: block; margin-top: 3px; color: var(--ink-3, #5a6a62); font-size: 12px; }
+.fiches-action { width: 1%; text-align: right; white-space: nowrap; }
+.fiches-attente { color: var(--ink-3, #5a6a62); font-size: 13px; }
+
+@media (max-width: 760px) {
+    .fiche-grid, .fiche-grid.is-4, .fiche-resultats { grid-template-columns: minmax(0, 1fr); }
+    .fiches-compteurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fiche-correction-ligne { flex-direction: column; }
+}
+.fiches-table .is-amount { white-space: nowrap; }

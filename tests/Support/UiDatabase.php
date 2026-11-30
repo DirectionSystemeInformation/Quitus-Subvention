@@ -62,6 +62,7 @@ final class UiDatabase
             '2026_11_16_120000_add_first_submitted_at_to_federation_activities_table.php',
             '2026_09_30_120000_create_ouvertures_saisie_table.php',
             '2026_11_30_100000_create_delais_et_periodes.php',
+            '2026_11_30_110000_create_fiches_renseignement_table.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }

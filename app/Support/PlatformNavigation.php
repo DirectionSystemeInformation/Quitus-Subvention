@@ -28,6 +28,7 @@ final class PlatformNavigation
                 ['dashboard', 'dashboard', 'Mon dossier', 'grid'],
                 ['documents', 'documents.index', 'Rapports & programmes', 'file'],
                 ['activities', 'activities.index', 'Activités réalisées', 'check'],
+                ['fiche', 'fiche.index', 'Fiche de renseignement', 'edit'],
             ]];
         }
 
@@ -37,6 +38,7 @@ final class PlatformNavigation
                 ['dshn-dashboard', $prefix.'dashboard', 'Tableau de bord', 'grid'],
                 ['reports', $prefix.'reports.index', 'Rapports & programmes', 'file', 'reports'],
                 ['federations', $prefix.'federations.index', 'Fédérations', 'users', 'federations'],
+                ['fiches', $prefix.'fiches.index', 'Fiches de renseignement', 'edit'],
             ]];
             if ($user->isAdmin()) {
                 $groups['Traitement'][] = ['dgf-activities', 'dgf.activities.index', 'Contrôle des activités', 'check'];
