@@ -149,7 +149,47 @@ class CampaignController extends Controller
 
         ActivityLog::record('updated', "a mis à jour la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
 
-        return back()->with('status', 'Pondération enregistrée.');
+        // Après l'enregistrement, retour à la liste des fédérations à pondérer.
+        $enregistrees = $campaign->allocations()->with('federation')->whereIn('id', array_keys($data['scores']))->get();
+        $message = 'Pondération enregistrée.';
+        if ($enregistrees->count() === 1) {
+            $allocation = $enregistrees->first();
+            $renseignes = count(array_filter($allocation->criteres_scores ?? [], fn ($score) => $score !== null));
+            $message = 'Scores de '.$allocation->federation->federation_name.' enregistrés : '.$renseignes.' / '.$criteres->count()
+                .' critères, '.(0 + $allocation->score_total).' points.';
+        }
+
+        return redirect()->to(route('campagnes.show', $campaign).'#ponderation')->with('status', $message);
+    }
+
+    /** Page de pondération d'une fédération retenue (étape 4). */
+    public function ponderationFederation(Campaign $campaign, CampaignAllocation $allocation)
+    {
+        abort_unless(Auth::user()->isDshn(), 403);
+        abort_unless($campaign->etape === 4 && $allocation->campaign_id === $campaign->id, 404);
+
+        $allocation->load('federation');
+        $grille = $campaign->grille();
+
+        // Documents qui fondent la notation : rapport d'activité N-1 et programme budgétisé N.
+        $documents = $allocation->federation->reports()
+            ->where('status', '!=', 'brouillon')
+            ->where(fn ($query) => $query
+                ->where(fn ($q) => $q->where('type', 'rapport_activite')->where('year', $campaign->annee_n1 - 1))
+                ->orWhere(fn ($q) => $q->where('type', 'programme_budgetise')->where('year', $campaign->annee_n1)))
+            ->withSum('budgetLines', 'montant')
+            ->orderBy('type')
+            ->get();
+
+        return view('campaign.ponderation-federation', [
+            'campaign' => $campaign,
+            'allocation' => $allocation,
+            'rubriques' => $grille->rubriques(),
+            'criteres' => $grille->criteres(),
+            'pointsMax' => $grille->pointsMax(),
+            'paliers' => $grille->paliersDetail(),
+            'documents' => $documents,
+        ]);
     }
 
     /**

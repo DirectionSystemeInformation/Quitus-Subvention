@@ -58,14 +58,59 @@
 
     {{-- Étape 4 : Pondération --}}
     @if ($campaign->etape === 4 && $user->isDshn())
-        <div class="card" style="margin-bottom: 24px;">
+        @php
+            $nbCriteres = count($criteres);
+            $avancement = fn ($allocation) => count(array_filter($allocation->criteres_scores ?? [], fn ($score) => $score !== null && $score !== ''));
+            $completes = $campaign->allocations->filter(fn ($allocation) => $avancement($allocation) === $nbCriteres)->count();
+            $aPonderer = $campaign->allocations->sortBy(fn ($allocation) => $allocation->federation->federation_name, SORT_NATURAL | SORT_FLAG_CASE);
+        @endphp
+        <div class="card ponderation-list-card" id="ponderation" style="margin-bottom: 24px;">
             <div class="card-header">
                 <h2 class="card-title">Pondération des activités</h2>
             </div>
             @if ($campaign->allocations->isEmpty())
                 <x-empty-state icon="list" title="Aucune fédération retenue pour cette campagne." />
             @else
-                @include('campaign.partials.score-form')
+                <div class="ponderation-list-head">
+                    <p>Fédérations prêtes pour la pondération : ouvrez-en une pour la noter. <strong>{{ $completes }} sur {{ $campaign->allocations->count() }}</strong> {{ $completes > 1 ? 'sont entièrement notées' : 'est entièrement notée' }}.</p>
+                    <div class="al-progress" role="img" aria-label="{{ $completes }} sur {{ $campaign->allocations->count() }} fédérations notées"><span style="width: {{ round($completes / max(1, $campaign->allocations->count()) * 100) }}%"></span></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="market-table ponderation-list">
+                        <thead>
+                            <tr>
+                                <th scope="col">Fédération</th>
+                                <th scope="col">Avancement</th>
+                                <th scope="col" class="is-amount">Score</th>
+                                <th scope="col">Catégorie</th>
+                                <th scope="col"><span class="sr-only">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($aPonderer as $allocation)
+                                @php
+                                    $faits = $avancement($allocation);
+                                    [$etat, $ton] = match (true) {
+                                        $faits === 0 => ['À pondérer', 'status-muted'],
+                                        $faits < $nbCriteres => ['En cours', 'status-neutral'],
+                                        default => ['Notée', 'status-gain'],
+                                    };
+                                    $lien = route('campagnes.ponderation.federation', [$campaign, $allocation]);
+                                @endphp
+                                <tr data-href="{{ $lien }}">
+                                    <td>
+                                        <a href="{{ $lien }}" class="table-link">{{ $allocation->federation->federation_name }}</a>
+                                        <small class="ponderation-list-arrete">Arrêté n° {{ $allocation->federation->arrete_numero ?: 'non renseigné' }}</small>
+                                    </td>
+                                    <td><span class="status-badge {{ $ton }}">{{ $etat }}</span> <small class="ponderation-list-count">{{ $faits }} / {{ $nbCriteres }} critères</small></td>
+                                    <td class="is-amount">{{ $faits ? (0 + $allocation->score_total).' / '.(0 + $pointsMax) : '-' }}</td>
+                                    <td>{{ $faits && $allocation->score_total > 0 ? $allocation->categorie_ajustee : '-' }}</td>
+                                    <td class="ponderation-list-action"><a href="{{ $lien }}" class="btn btn-sm {{ $faits < $nbCriteres ? 'primary' : '' }}">{{ $faits === 0 ? 'Pondérer' : ($faits < $nbCriteres ? 'Reprendre' : 'Modifier') }}</a></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
                 @if ($campaign->allocations->contains(fn ($allocation) => filled($allocation->criteres_scores)))
                     <div class="btn-group" style="margin-top: 12px;">
@@ -74,7 +119,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('campagnes.ponderation.confirm', $campaign) }}" data-campaign-advance data-confirm="Confirmer les scores enregistrés et calculer les catégories ?" class="btn-group" style="margin-top: 12px;">
+                <form method="POST" action="{{ route('campagnes.ponderation.confirm', $campaign) }}" data-campaign-advance data-confirm="{{ $completes < $campaign->allocations->count() ? ($campaign->allocations->count() - $completes).' fédération(s) n’ont pas tous leurs critères renseignés : les critères vides comptent 0. ' : '' }}Confirmer les scores enregistrés et calculer les catégories ?" class="btn-group" style="margin-top: 12px;">
                     @csrf
                     <button type="submit" class="btn primary">Valider la pondération et calculer les catégories</button>
                 </form>
@@ -208,7 +253,7 @@
                         @foreach ($campaign->allocations as $allocation)
                             <tr>
                                 <td>{{ $allocation->federation->federation_name }}</td>
-                                <td>{{ $allocation->categorie_ajustee ?? '-' }}</td>
+                                <td>{{ $allocation->categorie_ajustee === 'NON_CLASSEE' ? 'Non classée' : ($allocation->categorie_ajustee ?? '-') }}</td>
                                 <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '-' }}</td>
                                 <td>
                                     <input aria-label="Montant arbitré pour {{ $allocation->federation->federation_name }} en FCFA" type="number" name="montants[{{ $allocation->id }}]" class="form-input" min="0" step="1000"
@@ -345,7 +390,7 @@
                         <tr>
                             <td>{{ $allocation->federation->federation_name }}</td>
                             <td>{{ $allocation->score_total ?? '-' }}</td>
-                            <td>{{ $allocation->categorie_ajustee ?? '-' }}</td>
+                            <td>{{ $allocation->categorie_ajustee === 'NON_CLASSEE' ? 'Non classée' : ($allocation->categorie_ajustee ?? '-') }}</td>
                             <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '-' }}</td>
@@ -424,6 +469,15 @@
 
 @push('scripts')
     <script src="{{ asset_versionne('js/campaign-workspace.js') }}"></script>
+    <script @nonce>
+        // Pondération : toute la ligne ouvre la page de la fédération ; le lien reste la cible clavier.
+        document.querySelectorAll('.ponderation-list tr[data-href]').forEach(ligne => {
+            ligne.addEventListener('click', event => {
+                if (event.target.closest('a, button') || window.getSelection().toString()) return;
+                window.location.href = ligne.dataset.href;
+            });
+        });
+    </script>
     <script @nonce>
         (function () {
             // Tableaux de reference consultes en modale.
