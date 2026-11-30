@@ -63,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('sidebarPendingFederations', User::where('role', 'federation')->where('status', 'pending')->count());
                 $view->with('sidebarSoumisReports', Report::where('status', 'soumis')->count());
             }
+            if ($user && ($user->isDgf() || $user->isAdmin())) {
+                $view->with('sidebarDgfAExaminer', \App\Models\FederationActivity::where('status', 'soumis')->has('documents')->count());
+            }
         });
     }
 }

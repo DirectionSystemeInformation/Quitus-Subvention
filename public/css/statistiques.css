@@ -1,0 +1,26 @@
+/* Statistiques (DGF, DSHN, administration) et pages DGF « Fédérations et programmes ». */
+.stats-annee { display: flex; align-items: center; gap: 10px; }
+.stats-annee label { color: var(--ink-3, #5a6a62); font-size: 13px; font-weight: 700; }
+.stats-annee .form-select { min-width: 110px; }
+
+.stats-table tbody tr[data-href] { cursor: pointer; }
+.stats-table tbody tr[data-href]:hover { background: #f5f9f6; }
+.stats-table .is-amount { white-space: nowrap; }
+.stats-sous { display: block; margin-top: 3px; color: var(--ink-3, #5a6a62); font-size: 12.5px; font-weight: 400; }
+.stats-muted { color: var(--ink-3, #5a6a62); font-size: 13px; }
+.stats-action { width: 1%; text-align: right; white-space: nowrap; }
+.stats-progression { min-width: 170px; }
+.stats-progression > span:first-child { display: block; font-size: 13px; }
+.stats-barre { display: block; height: 7px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: #e6ede8; }
+.stats-barre > span { display: block; height: 100%; border-radius: 999px; background: var(--brand-600, #007a3d); }
+.stats-note { margin: 14px 0 0; color: var(--ink-3, #5a6a62); font-size: 13.5px; }
+.stats-alerte { display: flex; align-items: center; gap: 8px; margin: -6px 0 18px; padding: 10px 14px; border-radius: 10px; background: #fffbeb; color: #7a4d00; font-size: 14px; }
+.stats-alerte .ui-icon { width: 18px; height: 18px; flex: none; }
+
+.stats-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stats-carte { padding: 18px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); }
+.stats-carte h2 { margin: 0 0 6px; color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.stats-carte p { margin: 0 0 6px; color: var(--ink-2, #2b3d33); font-size: 13.5px; line-height: 1.5; }
+.stats-carte .stats-carte-valeur { color: var(--ink, #10231a); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stats-carte .btn { margin-top: 6px; }
+@media (max-width: 900px) { .stats-cartes { grid-template-columns: minmax(0, 1fr); } }

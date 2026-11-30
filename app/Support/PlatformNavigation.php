@@ -41,9 +41,12 @@ final class PlatformNavigation
                 ['fiches', $prefix.'fiches.index', 'Fiches de renseignement', 'edit'],
             ]];
             if ($user->isAdmin()) {
-                $groups['Traitement'][] = ['dgf-activities', 'dgf.activities.index', 'Contrôle des activités', 'check'];
+                $groups['Traitement'][] = ['dgf-activities', 'dgf.activities.index', 'Contrôle des activités', 'check', 'dgf'];
             }
-            $groups['Pilotage'] = [['campagnes', 'campagnes.index', 'Campagnes de subvention', 'calendar']];
+            $groups['Pilotage'] = [
+                ['campagnes', 'campagnes.index', 'Campagnes de subvention', 'calendar'],
+                ['statistiques', $prefix.'statistiques', 'Statistiques', 'chart'],
+            ];
             $groups['Référentiels'] = [
                 ['canevas', $prefix.'canevas.index', 'Canevas des activités', 'list'],
                 ['ponderation', $prefix.'ponderation.index', 'Grille de pondération', 'scales'],
@@ -54,6 +57,7 @@ final class PlatformNavigation
                     ['users', 'admin.users.index', 'Comptes agents', 'users'],
                     ['activity-log', 'admin.activity-log.index', 'Journal des actions', 'clock'],
                     ['securite', 'admin.securite.index', 'Journal de sécurité', 'lock'],
+                    ['plateforme', 'admin.plateforme', 'Statistiques de la plateforme', 'chart'],
                 ];
             }
 
@@ -62,7 +66,9 @@ final class PlatformNavigation
 
         if ($user->isDgf()) {
             return ['Contrôle des justificatifs' => [
-                ['dgf-activities', 'dgf.activities.index', 'Activités à vérifier', 'check'],
+                ['dgf-activities', 'dgf.activities.index', 'Activités à vérifier', 'check', 'dgf'],
+                ['dgf-federations', 'dgf.federations.index', 'Fédérations et programmes', 'users'],
+                ['dgf-statistiques', 'dgf.statistiques', 'Statistiques', 'chart'],
             ]];
         }
 

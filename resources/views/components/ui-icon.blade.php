@@ -15,6 +15,7 @@
         @case('plus')<path d="M12 5v14M5 12h14"/>@break
         @case('download')<path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/>@break
         @case('eye')<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>@break
+        @case('chart')<path d="M3 3v18h18"/><path d="M7 16v-4m5 4V8m5 8v-7"/>@break
         @case('lock')<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>@break
         @case('undo')<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/>@break
         @case('logout')<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9"/>@break

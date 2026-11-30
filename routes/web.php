@@ -12,6 +12,8 @@ use App\Http\Controllers\Dshn\DashboardController as DshnDashboardController;
 use App\Http\Controllers\Dshn\DelaisController;
 use App\Http\Controllers\Dshn\FicheRenseignementController as DshnFicheController;
 use App\Http\Controllers\FicheRenseignementController;
+use App\Http\Controllers\StatistiquesController;
+use App\Http\Controllers\Dgf\FederationController as DgfFederationController;
 use App\Http\Controllers\Dshn\FederationController;
 use App\Http\Controllers\Dshn\PonderationController;
 use App\Http\Controllers\Dshn\OuvertureSaisieController;
@@ -149,6 +151,9 @@ $backOfficeRoutes = function () {
     Route::post('/fiches/{fiche}/valider', [DshnFicheController::class, 'valider'])->name('fiches.validate');
     Route::post('/fiches/{fiche}/corriger', [DshnFicheController::class, 'corriger'])->name('fiches.correct');
 
+    // Statistiques DSHN : campagne, répartition, documents, fiches de renseignement.
+    Route::get('/statistiques', [StatistiquesController::class, 'dshn'])->name('statistiques');
+
     // Délais et sessions : délai de dépôt des justificatifs, sessions de dépôt des programmes budgétisés.
     Route::get('/delais', [DelaisController::class, 'index'])->name('delais.index');
     Route::put('/delais/justification', [DelaisController::class, 'updateJustification'])->name('delais.justification.update');
@@ -169,6 +174,7 @@ Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('ad
     Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
 
     Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
+    Route::get('/statistiques-plateforme', [StatistiquesController::class, 'plateforme'])->name('plateforme');
 
     // Comptes et droits : mot de passe re-confirmé depuis moins de 15 minutes.
     Route::middleware('mot-de-passe.confirme')->group(function () {
@@ -229,6 +235,10 @@ Route::get('/campagnes/{campaign}/federations/{federation}/quitus', [CampaignCon
 // pour supervision, comme pour le reste du back-office.
 Route::middleware(['auth', 'role:dgf,admin'])->prefix('dgf')->name('dgf.')->group(function () {
     Route::get('/activites', [DgfActivityController::class, 'index'])->name('activities.index');
+    // Fédérations, programmes validés, quitus et justifications ; statistiques DGF.
+    Route::get('/federations', [DgfFederationController::class, 'index'])->name('federations.index');
+    Route::get('/federations/{federation}', [DgfFederationController::class, 'show'])->name('federations.show');
+    Route::get('/statistiques', [StatistiquesController::class, 'dgf'])->name('statistiques');
     Route::get('/activites/{activity}', [DgfActivityController::class, 'show'])->name('activities.show');
     Route::post('/activites/{activity}/valider', [DgfActivityController::class, 'validate_'])->name('activities.validate');
     Route::post('/activites/{activity}/rejeter', [DgfActivityController::class, 'reject'])->name('activities.reject');

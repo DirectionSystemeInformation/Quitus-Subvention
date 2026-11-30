@@ -407,7 +407,8 @@ class ActivityFormController extends Controller
         abort_unless(array_key_exists($report->type, self::TITLES), 404);
 
         abort_unless(
-            Auth::user()->id === $report->user_id || ($report->status !== 'brouillon' && Auth::user()->isDshn()),
+            Auth::user()->id === $report->user_id || ($report->status !== 'brouillon' && Auth::user()->isDshn())
+                || ($report->status === 'valide' && Auth::user()->isDgf()),
             403
         );
 
@@ -457,7 +458,7 @@ class ActivityFormController extends Controller
         abort_unless($report->status === 'valide', 404);
 
         abort_unless(
-            Auth::user()->id === $report->user_id || Auth::user()->isDshn(),
+            Auth::user()->id === $report->user_id || Auth::user()->isDshn() || Auth::user()->isDgf(),
             403
         );
 

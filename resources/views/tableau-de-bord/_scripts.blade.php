@@ -27,6 +27,25 @@
                     },
                 });
             };
+            // Barres groupées : séries = [{ label, valeurs, couleur }].
+            window.graphiqueMulti = (id, labels, series, monnaie) => {
+                const el = document.getElementById(id); if (!el) return;
+                new Chart(el, {
+                    type: 'bar',
+                    data: { labels, datasets: series.map((s, i) => ({ label: s.label, data: s.valeurs, backgroundColor: s.couleur || PALETTE[i], borderRadius: 6, maxBarThickness: 34 })) },
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
+                            tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ' : ' + (monnaie ? fcfa(c.parsed.y) : c.parsed.y) } },
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: { beginAtZero: true, grid: { color: '#ecf1ee' }, ticks: { precision: 0, callback: v => monnaie ? new Intl.NumberFormat('fr-FR', { notation: 'compact' }).format(v) : v } },
+                        },
+                    },
+                });
+            };
         })();
     </script>
     @stack('graphiques')

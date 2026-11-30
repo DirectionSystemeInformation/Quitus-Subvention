@@ -829,7 +829,7 @@ class CampaignController extends Controller
     public function downloadQuitus(Campaign $campaign, User $federation)
     {
         $user = Auth::user();
-        abort_unless($user->isDshn() || ($user->isFederation() && $user->id === $federation->id), 403);
+        abort_unless($user->isDshn() || $user->isDgf() || ($user->isFederation() && $user->id === $federation->id), 403);
 
         $quitus = Quitus::pour($campaign, $federation);
 
