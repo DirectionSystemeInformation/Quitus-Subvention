@@ -14,6 +14,7 @@
         .log-item:last-child { border-bottom: none; }
         .log-desc { font-size: 14px; }
         .log-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        .fed-arrete { margin: 6px 0 2px; color: var(--text-primary); font-size: 15px; }
     </style>
 @endpush
 
@@ -39,7 +40,10 @@
             {{ $federation->federation_name }}
             <x-status-badge :status="$federation->status" />
         </h1>
-        <p>Responsable : {{ $federation->name }} : {{ $federation->email }} : inscrite le {{ $federation->created_at->format('d/m/Y') }}</p>
+        <p class="fed-arrete">
+            <strong>Arrêté n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}
+        </p>
+        <p>{{ $federation->email }} · inscrite le {{ $federation->created_at->format('d/m/Y') }}</p>
         @if ($federation->status === 'rejected' && $federation->rejection_reason)
             <p style="color: var(--color-danger, #E5484D); margin-top: 8px;">Motif du rejet : {{ $federation->rejection_reason }}</p>
         @endif
@@ -69,6 +73,7 @@
             <div class="card-header">
                 <h2 class="card-title">Validation du compte</h2>
             </div>
+            <p class="strength-text">Vérifiez l’arrêté avant de valider : <strong>n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}.</p>
             <div class="btn-group">
                 <form method="POST" action="{{ role_route('federations.validate', $federation) }}">
                     @csrf
@@ -260,8 +265,12 @@
                     <input type="text" name="federation_name" class="form-input" value="{{ $federation->federation_name }}" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Responsable</label>
-                    <input type="text" name="name" class="form-input" value="{{ $federation->name }}" required>
+                    <label class="form-label" for="fedArreteNumero">N° de l’arrêté</label>
+                    <input type="text" id="fedArreteNumero" name="arrete_numero" class="form-input" value="{{ old('arrete_numero', $federation->arrete_numero) }}" maxlength="255" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fedArreteDate">Date de l’arrêté</label>
+                    <input type="date" id="fedArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date', optional($federation->arrete_date)->format('Y-m-d')) }}" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Email</label>
