@@ -16,13 +16,16 @@
 <div class="creation-ui fiche-page">
     <x-creation-heading title="Fiche de renseignement" eyebrow="Évaluation annuelle d’exécution"
         description="Bilan de l’exécution de votre programme d’activités : activités, financements, performances et gouvernance. La DSHN la vérifie et peut la compléter.">
-        <form method="GET" action="{{ route('fiche.index') }}" class="fiche-annee">
-            <label for="ficheAnnee">Année</label>
-            <select id="ficheAnnee" name="annee" class="form-select" data-envoi-auto>
-                @foreach ($annees as $choix)<option value="{{ $choix }}" @selected($choix === $annee)>{{ $choix }}</option>@endforeach
-            </select>
-            <noscript><button type="submit" class="btn">Afficher</button></noscript>
-        </form>
+        <div class="fiche-entete-actions">
+            @if ($fiche->exists)<a class="btn" href="{{ route('fiche.pdf', $annee) }}"><x-ui-icon name="download" /> PDF</a>@endif
+            <form method="GET" action="{{ route('fiche.index') }}" class="fiche-annee">
+                <label for="ficheAnnee">Année</label>
+                <select id="ficheAnnee" name="annee" class="form-select" data-envoi-auto>
+                    @foreach ($annees as $choix)<option value="{{ $choix }}" @selected($choix === $annee)>{{ $choix }}</option>@endforeach
+                </select>
+                <noscript><button type="submit" class="btn">Afficher</button></noscript>
+            </form>
+        </div>
     </x-creation-heading>
 
     <div class="fiche-etat">
@@ -39,23 +42,36 @@
         <div class="notice notice-error" role="alert"><strong>Correction demandée par la DSHN :</strong> « {{ $fiche->motif_correction }} »</div>
     @endif
 
-    <form method="POST" action="{{ route('fiche.save', $annee) }}" class="creation-main fiche-form" data-fiche novalidate>
-        @csrf
-        @method('PUT')
-        @include('fiche.partials.formulaire', ['lecture' => ! $modifiable])
+    <div class="fiche-layout">
+        <form method="POST" action="{{ route('fiche.save', $annee) }}" class="fiche-form" id="ficheForm" data-fiche novalidate
+            data-confirm="Soumettre la fiche de renseignement {{ $annee }} à la DSHN ? Vous ne pourrez plus la modifier, sauf si la DSHN demande une correction." data-confirm-label="Soumettre">
+            @csrf
+            @method('PUT')
+            @include('fiche.partials.formulaire', ['lecture' => ! $modifiable])
 
-        @if ($modifiable)
-            <div class="creation-actions">
-                <p>Enregistrez votre saisie à tout moment ; soumettez la fiche quand elle est complète.</p>
-                <div class="btn-group">
-                    <button type="submit" name="intent" value="draft" class="btn">Enregistrer le brouillon</button>
-                    <button type="submit" name="intent" value="submit" class="btn primary" data-confirm="Soumettre la fiche de renseignement {{ $annee }} à la DSHN ? Vous ne pourrez plus la modifier, sauf si la DSHN demande une correction.">Soumettre à la DSHN</button>
+            @if ($modifiable)
+                <div class="creation-actions fiche-actions-bas">
+                    <p>Enregistrez votre saisie à tout moment ; soumettez la fiche quand elle est complète.</p>
+                    <div class="btn-group">
+                        <button type="submit" name="intent" value="draft" class="btn" data-skip-confirm>Enregistrer le brouillon</button>
+                        <button type="submit" name="intent" value="submit" class="btn primary">Soumettre à la DSHN</button>
+                    </div>
                 </div>
-            </div>
-        @else
-            <p class="fiche-lecture">Fiche {{ mb_strtolower($fiche->libelleStatut()) }} : consultation seule. La DSHN peut encore la modifier.</p>
-        @endif
-    </form>
+            @else
+                <p class="fiche-lecture">{{ $fiche->phraseStatut() }} : consultation seule. La DSHN peut encore la modifier.</p>
+            @endif
+        </form>
+
+        <aside class="fiche-aside" aria-label="Synthèse de la fiche">
+            @include('fiche.partials.synthese')
+            @if ($modifiable)
+                <div class="fiche-aside-actions">
+                    <button type="submit" form="ficheForm" name="intent" value="draft" class="btn" data-skip-confirm>Enregistrer le brouillon</button>
+                    <button type="submit" form="ficheForm" name="intent" value="submit" class="btn primary">Soumettre à la DSHN</button>
+                </div>
+            @endif
+        </aside>
+    </div>
 </div>
 @endsection
 

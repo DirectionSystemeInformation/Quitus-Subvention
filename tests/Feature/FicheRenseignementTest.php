@@ -140,4 +140,48 @@ class FicheRenseignementTest extends TestCase
         // Pas de fiche pour une année future.
         $this->get(route('fiche.index', ['annee' => 2027]))->assertNotFound();
     }
+
+    public function test_le_panneau_de_synthese_et_les_aides_de_saisie(): void
+    {
+        $this->actingAs($this->federation)->get(route('fiche.index', ['annee' => 2026]))
+            ->assertOk()
+            ->assertSee('Synthèse 2026')
+            ->assertSeeInOrder(['Taux de réalisation', 'Ressources mobilisées', 'Autofinancement', 'Médailles'])
+            ->assertSeeInOrder(['href="#fiche-execution"', 'href="#fiche-financements"', 'href="#fiche-performance"', 'href="#fiche-gouvernance"', 'href="#fiche-contraintes"'], false)
+            ->assertSee('id="fiche-execution"', false)
+            ->assertSee('data-alerte="execution"', false)
+            ->assertSee('data-subvention-plateforme="24000000"', false)
+            ->assertSee('data-reprendre="financements.subvention" data-valeur="24000000"', false)
+            ->assertSee('Mettre 0 dans les cases vides de cette rubrique')
+            ->assertSee('placeholder="–"', false)
+            ->assertSee('form="ficheForm"', false)
+            ->assertDontSee(route('fiche.pdf', 2026), false);   // pas de PDF avant le premier enregistrement
+    }
+
+    public function test_le_pdf_reprend_le_modele_dshn(): void
+    {
+        $this->actingAs($this->federation)->get(route('fiche.pdf', 2026))->assertNotFound();
+        $this->put(route('fiche.save', 2026), ['intent' => 'submit', 'donnees' => $this->donnees()]);
+        $fiche = FicheRenseignement::sole();
+
+        $this->get(route('fiche.index', ['annee' => 2026]))->assertSee(route('fiche.pdf', 2026), false);
+        $this->get(route('fiche.pdf', 2026))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->actingAs($this->dshn)->get(route('dshn.fiches.pdf', $fiche))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        // Contenu du modèle : en-tête, tableaux, valeurs ; « PROVISOIRE » tant que la fiche n'est pas validée.
+        $html = view('pdf.fiche-renseignement', ['fiche' => $fiche->fresh('federation')])->render();
+        foreach (['DIRECTION DU SPORT DE HAUT NIVEAU', 'Évaluation annuelle d’exécution des programmes d’activités des fédérations', 'Année 2026',
+            '1. Exécution des programmes d’activités', '2. Financements', '3. Performance sportive', '4. Gouvernance', 'Contraintes de réalisation :',
+            '24 000 000', '34 000 000', '23,8 %', '29,4 %', 'T = 27 médailles', 'Formations / stages = 33', 'PROVISOIRE'] as $attendu) {
+            $this->assertStringContainsString($attendu, $html);
+        }
+        $fiche->update(['statut' => 'validee', 'validated_at' => now()]);
+        $this->assertStringNotContainsString('PROVISOIRE', view('pdf.fiche-renseignement', ['fiche' => $fiche->fresh('federation')])->render());
+
+        // Une autre fédération n'obtient pas ce PDF.
+        $autre = User::create(['name' => 'Fédération Burkinabè de Judo', 'federation_name' => 'Fédération Burkinabè de Judo', 'email' => 'judo@example.test',
+            'password' => 'Test-only-password', 'role' => 'federation', 'status' => 'active']);
+        $this->actingAs($autre)->get(route('fiche.pdf', 2026))->assertNotFound();
+        $this->get(route('dshn.fiches.pdf', $fiche))->assertForbidden();
+    }
 }

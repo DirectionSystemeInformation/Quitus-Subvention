@@ -32,6 +32,13 @@ class FicheRenseignementController extends Controller
         ]);
     }
 
+    public function pdf(int $annee)
+    {
+        $fiche = FicheRenseignement::where('user_id', Auth::id())->where('annee', $annee)->firstOrFail();
+
+        return FicheSaisie::pdf($fiche);
+    }
+
     public function save(Request $request, int $annee)
     {
         $federation = Auth::user();

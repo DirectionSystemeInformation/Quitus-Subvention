@@ -92,6 +92,16 @@ final class FicheSaisie
         ];
     }
 
+    /** PDF de la fiche, sur le modèle DSHN (« PROVISOIRE » tant qu'elle n'est pas validée). */
+    public static function pdf(FicheRenseignement $fiche): \Symfony\Component\HttpFoundation\Response
+    {
+        $fiche->loadMissing('federation');
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.fiche-renseignement', ['fiche' => $fiche])
+            ->setPaper('a4')
+            ->download('fiche-renseignement-'.\Illuminate\Support\Str::slug($fiche->federation->federation_name).'-'.$fiche->annee.'.pdf');
+    }
+
     /** Années proposées : les trois dernières, plus celles déjà renseignées. */
     public static function annees(?User $federation = null): array
     {

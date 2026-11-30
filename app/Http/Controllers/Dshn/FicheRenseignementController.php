@@ -50,6 +50,11 @@ class FicheRenseignementController extends Controller
         ]);
     }
 
+    public function pdf(FicheRenseignement $fiche)
+    {
+        return FicheSaisie::pdf($fiche);
+    }
+
     public function update(Request $request, FicheRenseignement $fiche)
     {
         $fiche->update(['donnees' => FicheSaisie::valider($request, false), 'updated_by' => Auth::id()]);

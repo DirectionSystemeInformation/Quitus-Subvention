@@ -1,25 +1,27 @@
 {{-- Fiche de renseignement (évaluation annuelle d'exécution), partagée par la fédération et la DSHN.
-     Variables : $fiche (FicheRenseignement), $reperes (FicheSaisie::reperes), $lecture (bool). --}}
+     Variables : $fiche (FicheRenseignement), $reperes (FicheSaisie::reperes), $lecture (bool).
+     Les zones [data-alerte] reçoivent les contrôles de cohérence calculés pendant la saisie (fiche-renseignement.js). --}}
 @use('App\Models\FicheRenseignement', 'Fiche')
 @php
     $v = fn (string $chemin) => old('donnees.'.$chemin, $fiche->valeur($chemin));
     $nom = fn (string $chemin) => 'donnees['.str_replace('.', '][', $chemin).']';
     $id = fn (string $chemin) => 'f-'.str_replace(['.', '_'], '-', $chemin);
     $fcfa = fn ($montant) => number_format((float) $montant, 0, ',', ' ').' FCFA';
-    $nombre = function (string $chemin, string $libelle, array $options = []) use ($v, $nom, $id, $lecture, $errors) {
+    $nombre = function (string $chemin, string $libelle) use ($v, $nom, $id, $lecture, $errors) {
         $erreur = $errors->first('donnees.'.$chemin);
 
         return '<input id="'.e($id($chemin)).'" type="number" min="0" step="1" inputmode="numeric" class="form-input fiche-num'.($erreur ? ' is-invalid' : '').'"'
             .' name="'.e($nom($chemin)).'" value="'.e($v($chemin)).'" data-k="'.e($chemin).'" aria-label="'.e($libelle).'"'
-            .($erreur ? ' aria-invalid="true" title="'.e($erreur).'"' : '').($lecture ? ' disabled' : '').' placeholder="0">';
+            .($erreur ? ' aria-invalid="true" title="'.e($erreur).'"' : '').($lecture ? ' disabled' : '').' placeholder="–">';
     };
     $montant = function (string $chemin, string $libelle) use ($v, $nom, $id, $lecture, $errors) {
         $erreur = $errors->first('donnees.'.$chemin);
 
         return '<div class="input-money"><input id="'.e($id($chemin)).'" type="text" inputmode="numeric" class="form-input js-money-input fiche-num'.($erreur ? ' is-invalid' : '').'"'
             .' name="'.e($nom($chemin)).'" value="'.e($v($chemin)).'" data-k="'.e($chemin).'" aria-label="'.e($libelle).'"'
-            .($lecture ? ' disabled' : '').' placeholder="0"><span class="input-money-suffix" aria-hidden="true">FCFA</span></div>';
+            .($lecture ? ' disabled' : '').' placeholder="–"><span class="input-money-suffix" aria-hidden="true">FCFA</span></div>';
     };
+    $zeros = fn (string $rubrique) => $lecture ? '' : '<button type="button" class="fiche-zeros" data-zeros="'.$rubrique.'">Mettre 0 dans les cases vides de cette rubrique</button>';
 @endphp
 
 @if ($errors->has('donnees.*'))
@@ -27,7 +29,7 @@
 @endif
 
 {{-- 01 · Exécution des programmes d'activités --}}
-<x-form-section step="01" title="Exécution des programmes d’activités" description="Nombre d’activités nationales et internationales de l’année.">
+<x-form-section id="fiche-execution" data-rubrique="execution" step="01" title="Exécution des programmes d’activités" description="Nombre d’activités nationales et internationales de l’année.">
     @if ($reperes['activites_programme'] !== null)
         <p class="fiche-repere">Sur la plateforme : <strong>{{ $reperes['activites_programme'] }}</strong> {{ $reperes['activites_programme'] > 1 ? 'activités' : 'activité' }} au programme réaménagé {{ $fiche->annee }}, dont <strong>{{ $reperes['activites_validees'] }}</strong> {{ $reperes['activites_validees'] > 1 ? 'validées' : 'validée' }} par la DGF.</p>
     @endif
@@ -50,15 +52,21 @@
             </tfoot>
         </table>
     </div>
+    <div class="fiche-alertes" data-alerte="execution" aria-live="polite"></div>
+    {!! $zeros('execution') !!}
 </x-form-section>
 
 {{-- 02 · Financements --}}
-<x-form-section step="02" title="Financements" description="Subvention de l’État et ressources mobilisées par la fédération.">
+<x-form-section id="fiche-financements" data-rubrique="financements" step="02" title="Financements" description="Subvention de l’État et ressources mobilisées par la fédération.">
     <div class="fiche-grid">
         <div class="form-group">
             <label class="form-label" for="{{ $id('financements.subvention') }}">Subvention</label>
             {!! $montant('financements.subvention', 'Subvention') !!}
-            @if ($reperes['subvention'] !== null)<p class="creation-hint">Subvention accordée sur la plateforme : {{ $fcfa($reperes['subvention']) }}.</p>@endif
+            @if ($reperes['subvention'] !== null)
+                <p class="creation-hint">Subvention accordée sur la plateforme : {{ $fcfa($reperes['subvention']) }}.
+                    @unless ($lecture)<button type="button" class="fiche-reprendre" data-reprendre="financements.subvention" data-valeur="{{ (int) $reperes['subvention'] }}">Reprendre ce montant</button>@endunless
+                </p>
+            @endif
         </div>
         <div class="form-group">
             <label class="form-label" for="{{ $id('financements.fonds_propres') }}">Fonds propres</label>
@@ -81,10 +89,12 @@
         <div><dt>Montant total</dt><dd data-somme="financements.subvention financements.fonds_propres financements.apport_partenaires" data-fcfa>{{ $fcfa($fiche->montantTotal()) }}</dd></div>
         <div><dt>Taux d’autofinancement</dt><dd data-taux="financements.fonds_propres financements.apport_partenaires / financements.subvention financements.fonds_propres financements.apport_partenaires">{{ $fiche->tauxAutofinancement() !== null ? str_replace('.', ',', $fiche->tauxAutofinancement()).' %' : '-' }}</dd></div>
     </dl>
+    <div class="fiche-alertes" data-alerte="financements" data-subvention-plateforme="{{ $reperes['subvention'] !== null ? (int) $reperes['subvention'] : '' }}" aria-live="polite"></div>
+    {!! $zeros('financements') !!}
 </x-form-section>
 
 {{-- 03 · Performance sportive --}}
-<x-form-section step="03" title="Performance sportive" description="Compétitions disputées et médailles obtenues, par niveau.">
+<x-form-section id="fiche-performance" data-rubrique="performance" step="03" title="Performance sportive" description="Compétitions disputées et médailles obtenues, par niveau.">
     <h3 class="fiche-sous-titre">Nombre de compétitions</h3>
     <div class="fiche-grid is-4">
         @foreach (Fiche::NIVEAUX as $niveau => $libelle)
@@ -148,10 +158,12 @@
             </tfoot>
         </table>
     </div>
+    <div class="fiche-alertes" data-alerte="performance" aria-live="polite"></div>
+    {!! $zeros('performance') !!}
 </x-form-section>
 
 {{-- 04 · Gouvernance --}}
-<x-form-section step="04" title="Gouvernance" description="Réunions des instances et renforcement des capacités.">
+<x-form-section id="fiche-gouvernance" data-rubrique="gouvernance" step="04" title="Gouvernance" description="Réunions des instances et renforcement des capacités.">
     <h3 class="fiche-sous-titre">Nombre d’instances tenues</h3>
     <div class="fiche-grid is-4">
         @foreach (Fiche::INSTANCES as $instance => $libelle)
@@ -174,16 +186,17 @@
             </tbody>
         </table>
     </div>
+    {!! $zeros('gouvernance') !!}
 </x-form-section>
 
 {{-- 05 · Contraintes et observations --}}
-<x-form-section step="05" title="Contraintes et observations" description="Ce qui a freiné l’exécution du programme, et vos propositions.">
+<x-form-section id="fiche-contraintes" data-rubrique="contraintes" step="05" title="Contraintes et observations" description="Ce qui a freiné l’exécution du programme, et vos propositions.">
     <div class="form-group">
         <label class="form-label" for="{{ $id('contraintes') }}">Contraintes de réalisation</label>
-        <textarea id="{{ $id('contraintes') }}" name="{{ $nom('contraintes') }}" class="form-textarea" rows="4" maxlength="3000" placeholder="Ex. insuffisance de ressources financières, retard dans la mobilisation des financements, manque d’infrastructures…" @disabled($lecture)>{{ $v('contraintes') }}</textarea>
+        <textarea id="{{ $id('contraintes') }}" name="{{ $nom('contraintes') }}" class="form-textarea" rows="4" maxlength="3000" data-t="contraintes" placeholder="Ex. insuffisance de ressources financières, retard dans la mobilisation des financements, manque d’infrastructures…" @disabled($lecture)>{{ $v('contraintes') }}</textarea>
     </div>
     <div class="form-group">
         <label class="form-label" for="{{ $id('observations') }}">Observations</label>
-        <textarea id="{{ $id('observations') }}" name="{{ $nom('observations') }}" class="form-textarea" rows="4" maxlength="3000" placeholder="Ex. propositions, points forts de l’année, besoins prioritaires…" @disabled($lecture)>{{ $v('observations') }}</textarea>
+        <textarea id="{{ $id('observations') }}" name="{{ $nom('observations') }}" class="form-textarea" rows="4" maxlength="3000" data-t="observations" placeholder="Ex. propositions, points forts de l’année, besoins prioritaires…" @disabled($lecture)>{{ $v('observations') }}</textarea>
     </div>
 </x-form-section>

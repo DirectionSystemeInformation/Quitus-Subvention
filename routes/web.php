@@ -79,6 +79,7 @@ Route::middleware(['auth', 'role:federation'])->group(function () {
     // Fiche de renseignement : évaluation annuelle d'exécution du programme d'activités.
     Route::get('/fiche-renseignement', [FicheRenseignementController::class, 'index'])->name('fiche.index');
     Route::put('/fiche-renseignement/{annee}', [FicheRenseignementController::class, 'save'])->whereNumber('annee')->name('fiche.save');
+    Route::get('/fiche-renseignement/{annee}/pdf', [FicheRenseignementController::class, 'pdf'])->whereNumber('annee')->name('fiche.pdf');
 
     Route::get('/activites', [ActivityController::class, 'index'])->name('activities.index');
     Route::get('/activites/nouvelle', [ActivityController::class, 'create'])->name('activities.create');
@@ -147,6 +148,7 @@ $backOfficeRoutes = function () {
     // Fiches de renseignement des fédérations : vérification, modification, validation.
     Route::get('/fiches', [DshnFicheController::class, 'index'])->name('fiches.index');
     Route::get('/fiches/{fiche}', [DshnFicheController::class, 'show'])->name('fiches.show');
+    Route::get('/fiches/{fiche}/pdf', [DshnFicheController::class, 'pdf'])->name('fiches.pdf');
     Route::put('/fiches/{fiche}', [DshnFicheController::class, 'update'])->name('fiches.update');
     Route::post('/fiches/{fiche}/valider', [DshnFicheController::class, 'valider'])->name('fiches.validate');
     Route::post('/fiches/{fiche}/corriger', [DshnFicheController::class, 'corriger'])->name('fiches.correct');

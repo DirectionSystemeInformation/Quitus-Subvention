@@ -160,4 +160,17 @@ class FicheRenseignement extends Model
     {
         return self::STATUTS[$this->statut] ?? $this->statut;
     }
+
+    /** « Fiche soumise à la DSHN le 27/11/2026 », « Fiche validée par la DSHN le … » (pied du PDF, consultation). */
+    public function phraseStatut(): string
+    {
+        $date = fn ($d) => $d ? ' le '.$d->format('d/m/Y') : '';
+
+        return match ($this->statut) {
+            'soumise' => 'Fiche soumise à la DSHN'.$date($this->submitted_at),
+            'validee' => 'Fiche validée par la DSHN'.$date($this->validated_at),
+            'a_corriger' => 'Fiche à corriger'.($this->submitted_at ? ' (soumise le '.$this->submitted_at->format('d/m/Y').')' : ''),
+            default => 'Fiche en brouillon',
+        };
+    }
 }

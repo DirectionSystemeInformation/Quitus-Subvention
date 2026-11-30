@@ -18,7 +18,9 @@
         <span aria-current="page">{{ $fiche->federation->federation_name }}</span>
     </nav>
     <x-creation-heading :title="$fiche->federation->federation_name" eyebrow="Fiche de renseignement {{ $fiche->annee }}"
-        description="Vérifiez la fiche transmise par la fédération. Vous pouvez corriger ou compléter un chiffre avant de la valider." />
+        description="Vérifiez la fiche transmise par la fédération. Vous pouvez corriger ou compléter un chiffre avant de la valider.">
+        <a class="btn" href="{{ role_route('fiches.pdf', $fiche) }}"><x-ui-icon name="download" /> PDF</a>
+    </x-creation-heading>
 
     <div class="fiche-etat">
         <span class="status-badge {{ $ton }}">{{ $fiche->libelleStatut() }}</span>
@@ -30,37 +32,49 @@
         <div class="notice notice-warning">Correction demandée : « {{ $fiche->motif_correction }} »</div>
     @endif
 
-    <form method="POST" action="{{ role_route('fiches.update', $fiche) }}" class="creation-main fiche-form" data-fiche novalidate>
-        @csrf
-        @method('PUT')
-        @include('fiche.partials.formulaire', ['lecture' => false])
-        <div class="creation-actions">
-            <p>Vos modifications sont enregistrées au nom de la DSHN et tracées dans le journal.</p>
-            <button type="submit" class="btn">Enregistrer les modifications</button>
-        </div>
-    </form>
+    <div class="fiche-layout">
+        <div class="fiche-colonne">
+            <form method="POST" action="{{ role_route('fiches.update', $fiche) }}" class="fiche-form" id="ficheForm" data-fiche novalidate>
+                @csrf
+                @method('PUT')
+                @include('fiche.partials.formulaire', ['lecture' => false])
+                <div class="creation-actions fiche-actions-bas">
+                    <p>Vos modifications sont enregistrées au nom de la DSHN et tracées dans le journal.</p>
+                    <button type="submit" class="btn">Enregistrer les modifications</button>
+                </div>
+            </form>
 
-    @if ($fiche->statut !== 'brouillon')
-        <section class="fiche-decision" aria-labelledby="ficheDecisionTitre">
-            <h2 id="ficheDecisionTitre">Décision</h2>
-            <div class="fiche-decision-actions">
-                @if ($fiche->statut !== 'validee')
-                    <form method="POST" action="{{ role_route('fiches.validate', $fiche) }}" data-confirm="Valider la fiche de renseignement {{ $fiche->annee }} de {{ $fiche->federation->federation_name }} ?" data-confirm-label="Valider">
-                        @csrf
-                        <button type="submit" class="btn primary"><x-ui-icon name="check" /> Valider la fiche</button>
-                    </form>
-                @endif
-                <form method="POST" action="{{ role_route('fiches.correct', $fiche) }}" class="fiche-correction">
-                    @csrf
-                    <label class="form-label" for="ficheMotif">Demander une correction à la fédération</label>
-                    <div class="fiche-correction-ligne">
-                        <input id="ficheMotif" type="text" name="motif" class="form-input" maxlength="500" placeholder="Ex. Compléter les médailles par genre" required>
-                        <button type="submit" class="btn danger">Demander la correction</button>
+            @if ($fiche->statut !== 'brouillon')
+                <section class="fiche-decision" id="fiche-decision" aria-labelledby="ficheDecisionTitre">
+                    <h2 id="ficheDecisionTitre">Décision</h2>
+                    <div class="fiche-decision-actions">
+                        @if ($fiche->statut !== 'validee')
+                            <form method="POST" action="{{ role_route('fiches.validate', $fiche) }}" data-confirm="Valider la fiche de renseignement {{ $fiche->annee }} de {{ $fiche->federation->federation_name }} ?" data-confirm-label="Valider">
+                                @csrf
+                                <button type="submit" class="btn primary"><x-ui-icon name="check" /> Valider la fiche</button>
+                            </form>
+                        @endif
+                        <form method="POST" action="{{ role_route('fiches.correct', $fiche) }}" class="fiche-correction">
+                            @csrf
+                            <label class="form-label" for="ficheMotif">Demander une correction à la fédération</label>
+                            <div class="fiche-correction-ligne">
+                                <input id="ficheMotif" type="text" name="motif" class="form-input" maxlength="500" placeholder="Ex. Compléter les médailles par genre" required>
+                                <button type="submit" class="btn danger">Demander la correction</button>
+                            </div>
+                        </form>
                     </div>
-                </form>
+                </section>
+            @endif
+        </div>
+
+        <aside class="fiche-aside" aria-label="Synthèse de la fiche">
+            @include('fiche.partials.synthese')
+            <div class="fiche-aside-actions">
+                <button type="submit" form="ficheForm" class="btn">Enregistrer les modifications</button>
+                @if ($fiche->statut !== 'brouillon')<a href="#fiche-decision" class="btn primary">Aller à la décision</a>@endif
             </div>
-        </section>
-    @endif
+        </aside>
+    </div>
 </div>
 @endsection
 
