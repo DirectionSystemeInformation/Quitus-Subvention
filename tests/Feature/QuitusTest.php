@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BudgetLine;
 use App\Models\Campaign;
 use App\Models\CampaignAllocation;
+use App\Models\Parametre;
 use App\Models\Report;
 use App\Models\User;
 use App\Support\Quitus;
@@ -13,8 +14,9 @@ use Tests\Support\UiDatabase;
 use Tests\TestCase;
 
 /**
- * Quitus sur le modèle officiel : activités du programme réaménagé validé,
- * délai de justification fixé par la DSHN à la délivrance.
+ * Quitus sur le modèle officiel : activités du programme réaménagé validé
+ * avec leur période prévue ; le délai de justification (N jours après la fin
+ * de chaque activité, réglé par la DSHN) est figé sur le quitus à sa délivrance.
  */
 class QuitusTest extends TestCase
 {
@@ -41,11 +43,11 @@ class QuitusTest extends TestCase
         CampaignAllocation::create(['campaign_id' => $this->campaign->id, 'user_id' => $this->federation->id, 'montant_final' => 140000]);
 
         $programme = Report::create(['user_id' => $this->federation->id, 'type' => 'programme_reamenage', 'year' => 2027, 'status' => 'valide']);
-        $ligne = fn (string $designation, int $montant, ?string $date) => $programme->budgetLines()->create([
+        $ligne = fn (string $designation, int $montant, ?string $debut, ?string $fin) => $programme->budgetLines()->create([
             'axe' => 'I', 'sous_axe_code' => 'I.1', 'sous_axe_label' => 'Compétitions', 'numero_ligne' => 1,
-            'designation' => $designation, 'montant' => $montant, 'date' => $date,
+            'designation' => $designation, 'montant' => $montant, 'date' => $debut, 'date_fin' => $fin,
         ]);
-        $this->lignes = [$ligne('Championnat national', 100000, '2027-03-10'), $ligne('Stage des arbitres', 40000, null)];
+        $this->lignes = [$ligne('Championnat national', 100000, '2027-03-10', '2027-03-14'), $ligne('Stage des arbitres', 40000, null, null)];
         // Emplacement vide du canevas : ignoré par le quitus.
         $programme->budgetLines()->create(['axe' => 'I', 'sous_axe_code' => 'I.1', 'sous_axe_label' => 'Compétitions', 'numero_ligne' => 2]);
     }
@@ -55,57 +57,49 @@ class QuitusTest extends TestCase
         return route('campagnes.quitus.'.$nom, [$this->campaign, $this->federation]);
     }
 
-    public function test_la_preparation_liste_les_activites_du_programme_reamenage(): void
+    public function test_la_preparation_liste_les_activites_et_le_delai_en_vigueur(): void
     {
+        Parametre::definir('delai_justification_jours', '45');
+
         $this->actingAs($this->dshn)->get($this->url('prepare'))
             ->assertOk()
             ->assertSee('Championnat national')
             ->assertSee('Stage des arbitres')
-            ->assertSee('name="delais['.$this->lignes[0]->id.']"', false)
-            ->assertSee('min="2027-03-10"', false);
+            ->assertSee('10/03/2027 – 14/03/2027')
+            ->assertSee('45 jours après la fin de l’activité', false)
+            ->assertSee('45 j après la fin')
+            ->assertDontSee('name="delais[', false);
 
         $this->actingAs($this->federation)->get($this->url('prepare'))->assertForbidden();
     }
 
-    public function test_chaque_activite_doit_avoir_un_delai_posterieur_a_sa_date(): void
+    public function test_la_delivrance_fige_le_delai_sur_le_quitus(): void
     {
-        [$championnat, $stage] = $this->lignes;
+        Parametre::definir('delai_justification_jours', '45');
 
-        $this->actingAs($this->dshn)->from($this->url('prepare'))
-            ->post($this->url('deliver'), ['delais' => [$championnat->id => '2027-03-01']])
-            ->assertSessionHasErrors(["delais.{$championnat->id}", "delais.{$stage->id}"]);
-
-        $this->assertNull(CampaignAllocation::first()->quitus_delivered_at);
-    }
-
-    public function test_la_delivrance_enregistre_les_delais_et_le_quitus(): void
-    {
-        [$championnat, $stage] = $this->lignes;
-
-        $this->actingAs($this->dshn)
-            ->post($this->url('deliver'), ['delais' => [$championnat->id => '2027-04-10', $stage->id => '2027-12-15']])
-            ->assertRedirect($this->url('prepare'));
+        $this->actingAs($this->dshn)->post($this->url('deliver'))->assertRedirect($this->url('prepare'));
 
         $allocation = CampaignAllocation::first();
         $this->assertNotNull($allocation->quitus_delivered_at);
         $this->assertSame('QUITUS-2027-'.str_pad((string) $this->federation->id, 4, '0', STR_PAD_LEFT), $allocation->quitus_reference);
-        $this->assertSame('2027-04-10', $championnat->fresh()->delai_justification->format('Y-m-d'));
+        $this->assertSame(45, $allocation->delai_justification_jours);
         $this->assertSame('termine', $this->campaign->fresh()->statut);
 
-        // Délivré : lecture seule, téléchargeable par la fédération.
-        $this->get($this->url('prepare'))->assertOk()->assertSee('10/04/2027')->assertDontSee('name="delais[', false);
+        // Le délai changé ensuite ne modifie pas le quitus délivré.
+        Parametre::definir('delai_justification_jours', '20');
+        $this->get($this->url('prepare'))->assertOk()->assertSee('Délai figé à la délivrance')->assertSee('45 jours après la fin de l’activité', false);
         $this->actingAs($this->federation)->get($this->url('download'))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
     public function test_l_apercu_produit_le_pdf_sans_rien_enregistrer(): void
     {
         $this->actingAs($this->dshn)
-            ->post($this->url('preview'), ['delais' => [$this->lignes[0]->id => '2027-04-10']])
+            ->post($this->url('preview'))
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
 
-        $this->assertNull($this->lignes[0]->fresh()->delai_justification);
         $this->assertNull(CampaignAllocation::first()->quitus_delivered_at);
+        $this->assertNull(CampaignAllocation::first()->delai_justification_jours);
     }
 
     public function test_le_montant_est_ecrit_en_lettres(): void

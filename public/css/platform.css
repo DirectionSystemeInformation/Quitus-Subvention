@@ -1297,3 +1297,18 @@ a.dash-kpi:hover { background: var(--surface-2); }
     .ponderation-layout { grid-template-columns: minmax(0, 1fr); }
     .ponderation-aside { position: static; order: -1; }
 }
+
+/* Délais et sessions (DSHN). */
+.delais-card { margin-bottom: 24px; }
+.delais-intro { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; line-height: 1.6; max-width: 820px; }
+.delais-intro strong { color: var(--text-primary); }
+.delais-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 16px; }
+.delais-form .form-group { margin: 0; }
+.delais-jours { display: flex; align-items: center; gap: 10px; }
+.delais-jours .form-input { width: 110px; }
+.delais-jours span { color: var(--text-secondary); font-size: 14px; }
+.delais-sessions { margin-bottom: 18px; }
+.delais-actions { width: 1%; white-space: nowrap; }
+.delais-actions form { display: inline; margin: 0 0 0 6px; }
+.delais-session-form { grid-template-columns: 160px 1fr 1fr; }
+@media (max-width: 760px) { .delais-session-form { grid-template-columns: minmax(0, 1fr); } }

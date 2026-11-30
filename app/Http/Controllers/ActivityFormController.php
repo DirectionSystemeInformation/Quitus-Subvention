@@ -184,11 +184,12 @@ class ActivityFormController extends Controller
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'lignes' => ['nullable', 'array'],
             'lignes.*' => ['array', 'max:100'],
-            'lignes.*.*' => ['array:designation,montant,contribution_partenaires,date,observations'],
+            'lignes.*.*' => ['array:designation,montant,contribution_partenaires,date,date_fin,observations'],
             'lignes.*.*.designation' => ['nullable', 'string', 'max:255'],
             'lignes.*.*.montant' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
             'lignes.*.*.contribution_partenaires' => ['nullable', 'string', 'max:255'],
             'lignes.*.*.date' => ['nullable', 'date_format:Y-m-d'],
+            'lignes.*.*.date_fin' => ['nullable', 'date_format:Y-m-d'],
             'lignes.*.*.observations' => ['nullable', 'string', 'max:255'],
         ], [
             'action.required' => 'Choisissez « Enregistrer le brouillon » ou « Confirmer la soumission ».',
@@ -222,7 +223,8 @@ class ActivityFormController extends Controller
             'lignes.*.*.designation' => 'La désignation de l’activité',
             'lignes.*.*.montant' => 'Le montant de l’activité',
             'lignes.*.*.contribution_partenaires' => 'La contribution des partenaires',
-            'lignes.*.*.date' => 'La date de l’activité',
+            'lignes.*.*.date' => 'Le début prévu de l’activité',
+            'lignes.*.*.date_fin' => 'La fin prévue de l’activité',
             'lignes.*.*.observations' => 'Les observations',
         ]);
         $validator->after(function ($validator) use ($request, $sousAxeIndex) {
@@ -249,6 +251,10 @@ class ActivityFormController extends Controller
                         continue;
                     }
                     $filledCount++;
+                    // Période prévue : la fin ne précède pas le début.
+                    if (strtotime((string) ($input['date'] ?? '')) && strtotime((string) ($input['date_fin'] ?? '')) && $input['date_fin'] < $input['date']) {
+                        $validator->errors()->add("lignes.$code.$index.date_fin", "Sous-axe $code, ligne $index : la fin prévue ne peut pas précéder le début.");
+                    }
                     if ($request->input('action') === 'submit') {
                         if (! filled($input['designation'] ?? null)) {
                             $validator->errors()->add("lignes.$code.$index.designation", "Sous-axe $code, ligne $index : renseignez la désignation de l’activité.");
@@ -327,6 +333,7 @@ class ActivityFormController extends Controller
                         'montant' => $input['montant'] ?? null,
                         'contribution_partenaires' => $input['contribution_partenaires'] ?? null,
                         'date' => $input['date'] ?? null,
+                        'date_fin' => $input['date_fin'] ?? null,
                         'observations' => $input['observations'] ?? null,
                     ]);
                 }

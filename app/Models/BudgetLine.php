@@ -19,6 +19,7 @@ class BudgetLine extends Model
         'montant',
         'contribution_partenaires',
         'date',
+        'date_fin',
         'delai_justification',
         'observations',
     ];
@@ -27,9 +28,25 @@ class BudgetLine extends Model
     {
         return [
             'date' => 'date',
+            'date_fin' => 'date',
             'delai_justification' => 'date',
             'montant' => 'decimal:2',
         ];
+    }
+
+    /** Période prévue : « 10/04/2027 – 12/04/2027 », une seule date, ou null. */
+    public function periode(): ?string
+    {
+        $debut = $this->date;
+        $fin = $this->date_fin;
+        if (! $debut && ! $fin) {
+            return null;
+        }
+        if (! $debut || ! $fin || $debut->isSameDay($fin)) {
+            return ($debut ?? $fin)->format('d/m/Y');
+        }
+
+        return $debut->format('d/m/Y').' – '.$fin->format('d/m/Y');
     }
 
     public function axeNumber(): ?int

@@ -8,6 +8,7 @@ use App\Models\FederationActivity;
 use App\Models\OuvertureSaisie;
 use App\Models\Report;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -15,11 +16,12 @@ use Illuminate\Support\Collection;
  * programme réaménagé validé, une fois le quitus délivré. Chacune se justifie
  * une seule fois.
  *
- * Le dépôt est ouvert dès la délivrance du quitus et jusqu'au délai fixé pour
- * l'activité sur le quitus. Passé ce délai, seule une réouverture accordée
- * par la DSHN ou l'administration (ouverture « activités » de l'année du
- * programme) permet de déposer. Une justification transmise dans le délai
- * reste corrigeable si la DGF la rejette après.
+ * Le dépôt est ouvert dès la délivrance du quitus. Les pièces d'une activité
+ * se déposent au plus tard N jours après sa fin réelle déclarée, N étant le
+ * délai fixé par la DSHN et figé sur le quitus (voir Delais). Passé ce délai,
+ * seule une réouverture accordée par la DSHN ou l'administration (ouverture
+ * « activités » de l'année du programme) permet de transmettre. Une
+ * justification transmise dans le délai reste corrigeable si la DGF la rejette après.
  */
 final class ProgrammeAJustifier
 {
@@ -119,53 +121,101 @@ final class ProgrammeAJustifier
         return $this->lignes->isNotEmpty() && $this->nombreJustifiees() === $this->lignes->count();
     }
 
-    /** Le délai fixé sur le quitus pour cette activité est-il passé ? */
-    public static function delaiDepasse(BudgetLine $ligne): bool
+    /** Délai du quitus, en jours après la fin réelle de chaque activité. */
+    public function jours(): int
     {
-        return $ligne->delai_justification !== null && today()->gt($ligne->delai_justification);
+        return Delais::joursPour($this->allocation);
     }
 
-    /** Justification transmise une première fois au plus tard le jour du délai. */
-    public static function transmiseDansLeDelai(BudgetLine $ligne, ?FederationActivity $justification): bool
+    /** Délai applicable à une ligne de programme réaménagé (celui de son quitus). */
+    public static function joursPourLigne(BudgetLine $ligne): int
     {
-        $premiere = $justification?->first_submitted_at ?? $justification?->submitted_at;
+        $report = $ligne->report;
+        $allocation = $report ? CampaignAllocation::where('user_id', $report->user_id)
+            ->whereHas('campaign', fn ($query) => $query->where('annee_n1', $report->year))
+            ->first() : null;
 
-        return $premiere !== null && ($ligne->delai_justification === null || $premiere->copy()->startOfDay()->lte($ligne->delai_justification));
+        return Delais::joursPour($allocation);
+    }
+
+    /** Date limite de dépôt : fin réelle déclarée + délai du quitus (null tant que la fin n'est pas déclarée). */
+    public function limite(?FederationActivity $justification): ?CarbonInterface
+    {
+        return Delais::limite($justification?->date_fin, $this->jours());
+    }
+
+    public function delaiDepasse(BudgetLine $ligne): bool
+    {
+        $limite = $this->limite($ligne->justification);
+
+        return $limite !== null && today()->gt($limite);
+    }
+
+    /** Première transmission au plus tard à la date limite (ou sans fin déclarée). */
+    public function transmiseDansLeDelai(BudgetLine $ligne): bool
+    {
+        $justification = $ligne->justification;
+        $premiere = $justification?->first_submitted_at ?? $justification?->submitted_at;
+        if (! $premiere) {
+            return false;
+        }
+        $limite = $this->limite($justification);
+
+        return $limite === null || $premiere->copy()->startOfDay()->lte($limite);
     }
 
     /**
-     * La fédération peut-elle déposer, compléter ou corriger la justification de cette ligne ?
-     * Oui jusqu'au délai ; après, si la première transmission était dans le délai
-     * (correction après rejet, ajout de pièces) ou si le dépôt a été rouvert.
+     * La fédération peut-elle compléter ou corriger la justification de cette ligne ?
+     * Oui tant que le délai (fin réelle + N jours) court ; après, si la première
+     * transmission était dans le délai (correction après rejet, ajout de pièces)
+     * ou si la DSHN a rouvert le dépôt.
      */
     public function depotOuvert(BudgetLine $ligne): bool
     {
-        return ! self::delaiDepasse($ligne)
-            || self::transmiseDansLeDelai($ligne, $ligne->justification)
-            || $this->reouverture !== null;
+        return $this->reouverture !== null || $this->transmiseDansLeDelai($ligne) || ! $this->delaiDepasse($ligne);
     }
 
-    /** Message affiché quand le dépôt est fermé. */
-    public static function messageFerme(BudgetLine $ligne): string
+    /** Une activité terminée le $fin peut-elle encore être transmise aujourd'hui ? */
+    public function finDansLeDelai(CarbonInterface $fin): bool
     {
-        return 'Le délai de justification de cette activité a expiré le '.$ligne->delai_justification?->format('d/m/Y')
-            .' : seule la DSHN peut rouvrir le dépôt.';
+        return $this->reouverture !== null || today()->lte(Delais::limite($fin, $this->jours()));
+    }
+
+    /** Message affiché quand le délai de dépôt est dépassé. */
+    public function messageFerme(?CarbonInterface $fin): string
+    {
+        $limite = Delais::limite($fin, $this->jours());
+
+        return 'Le délai de dépôt des justificatifs ('.Delais::libelle($this->jours()).')'
+            .($limite ? ' a expiré le '.$limite->format('d/m/Y') : ' est dépassé').' : seule la DSHN peut rouvrir le dépôt.';
+    }
+
+    /** Fin prévue au programme dépassée de plus que le délai, sans transmission : alerte, pas un blocage. */
+    public function finPrevueDepassee(BudgetLine $ligne): bool
+    {
+        if (in_array($ligne->justification?->status, ['soumis', 'valide'], true)) {
+            return false;
+        }
+        $limite = Delais::limite($ligne->date_fin ?? $ligne->date, $this->jours());
+
+        return $limite !== null && today()->gt($limite);
     }
 
     /**
      * État d'une ligne du programme pour l'affichage : code, libellé, ton, retard,
-     * délai proche, dépôt ouvert et réouverture en cours.
+     * délai proche, date limite, dépôt ouvert, réouverture et fin prévue dépassée.
      * En retard : délai dépassé sans transmission, ou première transmission après le délai.
      */
     public function etat(BudgetLine $ligne): array
     {
         $justification = $ligne->justification;
-        $delai = $ligne->delai_justification;
+        $limite = $this->limite($justification);
         $transmise = $justification?->first_submitted_at ?? $justification?->submitted_at;
 
-        $retard = $delai !== null && ($transmise ? ! self::transmiseDansLeDelai($ligne, $justification) : self::delaiDepasse($ligne));
+        $retard = $transmise ? ! $this->transmiseDansLeDelai($ligne) : $this->delaiDepasse($ligne);
         $ouvert = $this->depotOuvert($ligne);
-        $rouvert = $ouvert && self::delaiDepasse($ligne) && ! self::transmiseDansLeDelai($ligne, $justification);
+        $rouvert = $this->reouverture !== null && $this->delaiDepasse($ligne) && ! $this->transmiseDansLeDelai($ligne);
+        $finPrevueDepassee = $this->finPrevueDepassee($ligne);
 
         [$code, $libelle, $ton] = match (true) {
             $justification?->status === 'valide' => ['valide', 'Validée', 'success'],
@@ -176,9 +226,10 @@ final class ProgrammeAJustifier
             default => ['a_justifier', 'À justifier', 'neutral'],
         };
 
-        // Délai proche : 15 jours ou moins et rien encore transmis.
-        $proche = ! $retard && ! $transmise && $delai !== null && today()->diffInDays($delai, false) <= 15;
+        // Délai proche : 7 jours ou moins avant la limite, rien encore transmis.
+        $proche = ! $retard && ! $transmise && $limite !== null && today()->diffInDays($limite, false) <= 7;
+        $delai = $limite;
 
-        return compact('code', 'libelle', 'ton', 'retard', 'proche', 'delai', 'ouvert', 'rouvert');
+        return compact('code', 'libelle', 'ton', 'retard', 'proche', 'delai', 'ouvert', 'rouvert', 'finPrevueDepassee');
     }
 }

@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\FederationActivity;
 use App\Models\OuvertureSaisie;
+use App\Models\Parametre;
+use App\Models\SessionDepot;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -122,5 +124,57 @@ class PeriodeSaisieTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.ouvertures.store', $this->federation), ['type' => 'programme_budgetise', 'year' => 2027, 'motif' => 'Test'])
             ->assertSessionHasErrors('year');
         $this->assertSame(1, OuvertureSaisie::count());
+    }
+
+    public function test_une_session_de_depot_ouvre_et_ferme_le_programme_budgetise(): void
+    {
+        // Session 2027 du 15/10 au 30/11/2026 : fermée avant, ouverte pendant, close après.
+        SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2027, 'ouvre_le' => '2026-10-15', 'ferme_le' => '2026-11-30']);
+        $fermee = route('documents.index', ['type' => 'programme_budgetise', 'annee' => 2027]);
+
+        $this->actingAs($this->federation)->get(route('programme-budgetise.create', ['annee' => 2027]))->assertRedirect($fermee);
+        $this->get($fermee)->assertOk()->assertSee('La session de dépôt du programme budgétisé 2027 ouvre le 15/10/2026', false);
+
+        $this->travelTo(now()->setDate(2026, 10, 20));
+        $this->get(route('programme-budgetise.create', ['annee' => 2027]))->assertOk();
+
+        $this->travelTo(now()->setDate(2026, 12, 1));
+        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => 2027, 'form_loaded' => '1'])
+            ->assertSessionHasErrors(['year' => 'La session de dépôt du programme budgétisé 2027 close depuis le 30/11/2026. En dehors de la session, contactez l’administration pour une ouverture exceptionnelle.']);
+    }
+
+    public function test_une_session_peut_ouvrir_une_autre_annee_que_l_annee_de_droit(): void
+    {
+        SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2028, 'ouvre_le' => '2026-09-01', 'ferme_le' => '2026-10-31']);
+
+        $this->actingAs($this->federation)->get(route('programme-budgetise.create', ['annee' => 2028]))->assertOk();
+        // Sans session, 2027 suit toujours la règle par défaut.
+        $this->get(route('programme-budgetise.create', ['annee' => 2027]))->assertOk();
+    }
+
+    public function test_la_dshn_regle_les_delais_et_les_sessions(): void
+    {
+        $dshn = User::create(['name' => 'Agent DSHN', 'email' => 'dshn@example.test', 'password' => 'Test-only-password', 'role' => 'dshn', 'status' => 'active']);
+
+        $this->actingAs($dshn)->get(route('dshn.delais.index'))
+            ->assertOk()->assertSee('Délai de dépôt des pièces justificatives')->assertSee('value="30"', false)
+            ->assertSee('Aucune session fixée');
+
+        $this->put(route('dshn.delais.justification.update'), ['jours' => 45])->assertSessionHasNoErrors();
+        $this->assertSame('45', Parametre::valeur('delai_justification_jours'));
+
+        $this->post(route('dshn.delais.sessions.store'), ['annee' => 2027, 'ouvre_le' => '2026-11-30', 'ferme_le' => '2026-11-01'])
+            ->assertSessionHasErrors('ferme_le');
+        $this->post(route('dshn.delais.sessions.store'), ['annee' => 2027, 'ouvre_le' => '2026-10-01', 'ferme_le' => '2026-11-30'])->assertSessionHasNoErrors();
+        // Une seule session par année : la seconde saisie la modifie.
+        $this->post(route('dshn.delais.sessions.store'), ['annee' => 2027, 'ouvre_le' => '2026-10-01', 'ferme_le' => '2026-12-15'])->assertSessionHasNoErrors();
+        $session = SessionDepot::sole();
+        $this->assertSame('2026-12-15', $session->ferme_le->toDateString());
+        $this->get(route('dshn.delais.index'))->assertOk()->assertSeeInOrder(['Programme budgétisé 2027', '01/10/2026', '15/12/2026', 'À venir']);
+
+        $this->delete(route('dshn.delais.sessions.destroy', $session))->assertSessionHasNoErrors();
+        $this->assertSame(0, SessionDepot::count());
+
+        $this->actingAs($this->federation)->get(route('dshn.delais.index'))->assertForbidden();
     }
 }

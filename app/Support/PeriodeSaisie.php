@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\OuvertureSaisie;
+use App\Models\SessionDepot;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -11,6 +12,8 @@ use Illuminate\Support\Collection;
  *
  * Programmes budgétisé et réaménagé : de droit l'année N+1 ; toute autre année
  * n'est ouverte que par une ouverture exceptionnelle de l'administration.
+ * Programme budgétisé : si la DSHN a fixé une session de dépôt pour une année
+ * (voir Delais), c'est elle qui ouvre et ferme la saisie de cette année.
  *
  * Justification des activités : le dépôt suit le quitus (voir ProgrammeAJustifier),
  * ouvert jusqu'au délai fixé pour chaque activité. Une ouverture « activités »
@@ -47,12 +50,30 @@ final class PeriodeSaisie
             ->get();
     }
 
+    /**
+     * Ouverte sans ouverture exceptionnelle : pendant sa session de dépôt si la DSHN
+     * en a fixé une (programme budgétisé), sinon l'année de droit.
+     */
+    public static function ouverteDeDroit(string $type, int $year): bool
+    {
+        $session = $type === self::PROGRAMME_BUDGETISE ? Delais::sessionProgramme($year) : null;
+
+        return $session ? $session->estOuverte() : $year === self::anneeDeDroit($type);
+    }
+
     /** @return Collection<int, int> années ouvertes, la plus récente d'abord */
     public static function anneesOuvertes(User $federation, string $type): Collection
     {
+        $ouvertures = self::ouvertures($federation, $type)->pluck('year')->map(fn ($year) => (int) $year);
+        $sessions = $type === self::PROGRAMME_BUDGETISE
+            ? SessionDepot::where('type', $type)->whereDate('ouvre_le', '<=', today())->whereDate('ferme_le', '>=', today())->pluck('annee')
+            : collect();
+
         return collect([self::anneeDeDroit($type)])
-            ->merge(self::ouvertures($federation, $type)->pluck('year'))
+            ->merge($sessions)
             ->map(fn ($year) => (int) $year)
+            ->filter(fn (int $year) => self::ouverteDeDroit($type, $year))
+            ->merge($ouvertures)
             ->unique()
             ->sortDesc()
             ->values();
@@ -65,6 +86,12 @@ final class PeriodeSaisie
 
     public static function messageFerme(string $type, int|string $year): string
     {
+        $session = $type === self::PROGRAMME_BUDGETISE ? Delais::sessionProgramme((int) $year) : null;
+        if ($session) {
+            return 'La session de dépôt du programme budgétisé '.$year.' '.$session->etat()
+                .'. En dehors de la session, contactez l’administration pour une ouverture exceptionnelle.';
+        }
+
         return 'La saisie « '.self::LIBELLES[$type].' » '.$year.' est close : seule l’année '
             .self::anneeDeDroit($type).' est ouverte. Contactez l’administration pour une ouverture exceptionnelle.';
     }

@@ -124,16 +124,18 @@
         <div class="card-header">
             <h2 class="card-title" id="justificationTitre">Justification des activités</h2>
         </div>
-        <p class="ouv-intro">La fédération justifie auprès de la DGF chaque activité de son programme réaménagé jusqu’au <strong>délai fixé sur le quitus</strong>. Passé ce délai, le dépôt est fermé : vous pouvez le rouvrir pour un programme, de préférence avec une date limite.</p>
+        <p class="ouv-intro">La fédération justifie auprès de la DGF chaque activité de son programme réaménagé : elle déclare la fin réelle de l’activité et dispose du <strong>délai figé sur son quitus</strong> pour en transmettre les pièces. Passé ce délai, le dépôt est fermé : vous pouvez le rouvrir pour un programme, de préférence avec une date limite.</p>
 
         @forelse ($programmesQuitus as $programme)
             @php
                 $total = $programme->lignes->count();
                 $validees = $programme->nombreJustifiees();
-                // Activités dont le délai est passé sans transmission dans le délai, et pas encore transmises.
-                $horsDelai = $programme->lignes->filter(fn ($l) => \App\Support\ProgrammeAJustifier::delaiDepasse($l)
-                    && ! \App\Support\ProgrammeAJustifier::transmiseDansLeDelai($l, $l->justification)
+                // Justifications bloquées : délai (fin réelle + N jours) passé sans transmission dans le délai.
+                $horsDelai = $programme->lignes->filter(fn ($l) => $programme->delaiDepasse($l)
+                    && ! $programme->transmiseDansLeDelai($l)
                     && ! in_array($l->justification?->status, ['soumis', 'valide'], true))->count();
+                // Alerte : pas encore justifiées alors que leur fin prévue + délai est passée.
+                $finPrevueDepassee = $programme->lignes->filter(fn ($l) => ! $l->justification && $programme->finPrevueDepassee($l))->count();
                 $reouverture = $programme->reouverture;
             @endphp
             <div class="jus-programme">
@@ -141,12 +143,15 @@
                     <li>
                         <div class="ouv-body">
                             <strong>Programme réaménagé {{ $programme->annee }}</strong>
-                            <span>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF · quitus délivré le {{ $programme->allocation->quitus_delivered_at->format('d/m/Y') }}</span>
+                            <span>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF · quitus délivré le {{ $programme->allocation->quitus_delivered_at->format('d/m/Y') }} · délai : {{ \App\Support\Delais::libelle($programme->jours()) }}</span>
                             @if ($reouverture)
                                 <span>Dépôt rouvert {{ $reouverture->expires_on ? 'jusqu’au '.$reouverture->expires_on->format('d/m/Y') : 'sans date limite' }} · accordé le {{ $reouverture->created_at->format('d/m/Y') }}{{ $reouverture->grantedBy ? ' par '.$reouverture->grantedBy->name : '' }}</span>
                                 <span class="ouv-motif">Motif : {{ $reouverture->motif }}</span>
                             @elseif ($horsDelai)
                                 <span class="jus-alerte">{{ $horsDelai }} {{ $horsDelai > 1 ? 'activités n’ont pas été transmises' : 'activité n’a pas été transmise' }} avant le délai.</span>
+                            @endif
+                            @if ($finPrevueDepassee)
+                                <span>{{ $finPrevueDepassee }} {{ $finPrevueDepassee > 1 ? 'activités ne sont pas encore justifiées' : 'activité n’est pas encore justifiée' }} alors que la fin prévue au programme est dépassée.</span>
                             @endif
                         </div>
                         @if ($reouverture)

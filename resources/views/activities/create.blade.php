@@ -27,7 +27,7 @@
             @if ($etat['rouvert'])
                 <div class="notice notice-warning creation-reouverture" role="status">
                     <strong>Dépôt rouvert par la DSHN{{ $programme->reouverture->expires_on ? ' jusqu’au '.$programme->reouverture->expires_on->format('d/m/Y') : '' }}.</strong>
-                    Le délai fixé sur le quitus a expiré le {{ $ligne->delai_justification->format('d/m/Y') }} : la DGF verra que la justification a été transmise après le délai.
+                    Le délai de dépôt a expiré le {{ $etat['delai']?->format('d/m/Y') }} : la DGF verra que la justification a été transmise après le délai.
                 </div>
             @endif
 
@@ -37,11 +37,12 @@
                     <div><dt>Axe</dt><dd>{{ $axeParts['description'] ?? $axeParts['prefix'] ?? $ligne->axe }}</dd></div>
                     <div><dt>Sous-axe</dt><dd>{{ $ligne->sous_axe_code }} · {{ $ligne->sous_axe_label }}</dd></div>
                     <div><dt>Montant prévu</dt><dd class="is-amount">{{ $ligne->montant !== null ? $fcfa($ligne->montant) : 'Non renseigné' }}</dd></div>
-                    <div><dt>Date prévue</dt><dd>{{ $ligne->date?->format('d/m/Y') ?? 'Non renseignée' }}</dd></div>
+                    <div><dt>Période prévue</dt><dd>{{ $ligne->periode() ?? 'Non renseignée' }}</dd></div>
                     <div>
-                        <dt>Délai de justification</dt>
+                        <dt>Délai de dépôt des pièces</dt>
                         <dd @class(['is-late' => $etat['retard'], 'is-soon' => $etat['proche']])>
-                            {{ $ligne->delai_justification?->format('d/m/Y') ?? 'Non fixé' }}
+                            {{ \App\Support\Delais::libelle($programme->jours()) }}
+                            @if ($etat['delai'])<br>soit au plus tard le {{ $etat['delai']->format('d/m/Y') }}@endif
                             @if ($etat['retard']) <span class="programme-prevu-flag">Dépassé</span>@elseif ($etat['proche']) <span class="programme-prevu-flag">Proche</span>@endif
                         </dd>
                     </div>
@@ -60,8 +61,12 @@
                         <div class="input-money"><input id="activityContribution" type="text" inputmode="numeric" name="contribution_partenaires" class="form-input js-money-input" placeholder="0" value="{{ old('contribution_partenaires', $activity->contribution_partenaires) }}" aria-describedby="contributionHint"><span class="input-money-suffix" aria-hidden="true">FCFA</span></div>
                         <p class="creation-hint" id="contributionHint">Part incluse dans le montant dépensé, en FCFA.</p>
                     </div>
-                    <div class="form-group"><label class="form-label" for="activityStart">Date de début <span class="optional">Facultatif</span></label><input id="activityStart" type="date" name="date_debut" class="form-input" value="{{ old('date_debut', optional($activity->date_debut)->format('Y-m-d')) }}"></div>
-                    <div class="form-group"><label class="form-label" for="activityEnd">Date de fin <span class="optional">Facultatif</span></label><input id="activityEnd" type="date" name="date_fin" class="form-input" value="{{ old('date_fin', optional($activity->date_fin)->format('Y-m-d')) }}"></div>
+                    <div class="form-group"><label class="form-label" for="activityStart">Début de réalisation <span class="required-mark">*</span></label><input id="activityStart" type="date" name="date_debut" class="form-input" value="{{ old('date_debut', optional($activity->date_debut)->format('Y-m-d')) }}" @if ($ligne->date) data-prevu="{{ $ligne->date->format('Y-m-d') }}" @endif></div>
+                    <div class="form-group">
+                        <label class="form-label" for="activityEnd">Fin de réalisation <span class="required-mark">*</span></label>
+                        <input id="activityEnd" type="date" name="date_fin" class="form-input" max="{{ today()->format('Y-m-d') }}" value="{{ old('date_fin', optional($activity->date_fin)->format('Y-m-d')) }}" aria-describedby="endHint" data-jours="{{ $programme->jours() }}">
+                        <p class="creation-hint" id="endHint" data-limite-hint>Les pièces sont à déposer {{ \App\Support\Delais::libelle($programme->jours()) }}.</p>
+                    </div>
                     <div class="form-group full-width"><label class="form-label" for="observationsInput">Observations <span class="optional">Facultatif</span></label><textarea id="observationsInput" name="observations" class="form-textarea" rows="3" maxlength="255" placeholder="Un résultat marquant, un écart avec le prévu à expliquer, une difficulté rencontrée…">{{ old('observations', $activity->observations) }}</textarea></div>
                 </div>
             </x-form-section>
@@ -87,10 +92,35 @@
         </form>
         <aside class="creation-guide" aria-label="Aide à la justification">
             <h2>Justifier en 3 temps</h2>
-            <p>Chaque activité de votre programme réaménagé se justifie une seule fois, avant le délai fixé sur le quitus.</p>
+            <p>Chaque activité de votre programme réaménagé se justifie une seule fois, une fois terminée : les pièces sont à déposer {{ \App\Support\Delais::libelle($programme->jours()) }}.</p>
             <ol><li>Vérifier l’activité prévue</li><li>Décrire sa réalisation</li><li>Joindre les justificatifs</li></ol>
             <hr><p>Une fois validée par la DGF, l’activité alimente automatiquement votre rapport d’activité {{ $year }}.</p>
         </aside>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <script @nonce>
+        // Date limite de dépôt : fin de réalisation + délai du quitus, affichée pendant la saisie.
+        (function () {
+            const fin = document.getElementById('activityEnd');
+            const aide = document.querySelector('[data-limite-hint]');
+            if (!fin || !aide) return;
+            const jours = parseInt(fin.dataset.jours, 10);
+            const initial = aide.textContent;
+            const maj = () => {
+                if (!fin.value) { aide.textContent = initial; aide.classList.remove('is-late'); return; }
+                const limite = new Date(fin.value + 'T00:00:00');
+                limite.setDate(limite.getDate() + jours);
+                const aujourdHui = new Date(); aujourdHui.setHours(0, 0, 0, 0);
+                aide.textContent = 'Pièces à déposer au plus tard le ' + limite.toLocaleDateString('fr-FR')
+                    + (limite < aujourdHui ? ' : délai dépassé, seule la DSHN peut rouvrir le dépôt.' : '.');
+                aide.classList.toggle('is-late', limite < aujourdHui);
+            };
+            fin.addEventListener('input', maj);
+            fin.addEventListener('change', maj);
+            maj();
+        })();
+    </script>
+@endpush

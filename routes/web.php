@@ -9,6 +9,7 @@ use App\Http\Controllers\Dshn\ActivityLogController;
 use App\Http\Controllers\Dshn\CampaignController;
 use App\Http\Controllers\Dshn\CanevasController;
 use App\Http\Controllers\Dshn\DashboardController as DshnDashboardController;
+use App\Http\Controllers\Dshn\DelaisController;
 use App\Http\Controllers\Dshn\FederationController;
 use App\Http\Controllers\Dshn\PonderationController;
 use App\Http\Controllers\Dshn\OuvertureSaisieController;
@@ -134,6 +135,12 @@ $backOfficeRoutes = function () {
     Route::get('/ponderation', [PonderationController::class, 'index'])->name('ponderation.index');
     Route::put('/ponderation/grille', [PonderationController::class, 'updateGrille'])->name('ponderation.grille.update');
     Route::put('/ponderation/paliers', [PonderationController::class, 'updatePaliers'])->name('ponderation.paliers.update');
+
+    // Délais et sessions : délai de dépôt des justificatifs, sessions de dépôt des programmes budgétisés.
+    Route::get('/delais', [DelaisController::class, 'index'])->name('delais.index');
+    Route::put('/delais/justification', [DelaisController::class, 'updateJustification'])->name('delais.justification.update');
+    Route::post('/delais/sessions', [DelaisController::class, 'storeSession'])->name('delais.sessions.store');
+    Route::delete('/delais/sessions/{session}', [DelaisController::class, 'destroySession'])->name('delais.sessions.destroy');
 
     // Ouvertures exceptionnelles : la DSHN rouvre le dépôt des justifications après le délai
     // du quitus ; les programmes hors exercice restent réservés à l'administration (contrôleur).

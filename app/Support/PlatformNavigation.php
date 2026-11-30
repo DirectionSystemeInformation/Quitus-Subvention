@@ -45,6 +45,7 @@ final class PlatformNavigation
             $groups['Référentiels'] = [
                 ['canevas', $prefix.'canevas.index', 'Canevas des activités', 'list'],
                 ['ponderation', $prefix.'ponderation.index', 'Grille de pondération', 'scales'],
+                ['delais', $prefix.'delais.index', 'Délais et sessions', 'clock'],
             ];
             if ($user->isAdmin()) {
                 $groups['Administration'] = [

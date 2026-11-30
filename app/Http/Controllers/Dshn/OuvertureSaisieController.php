@@ -45,7 +45,7 @@ class OuvertureSaisieController extends Controller
             if (! ProgrammeAJustifier::pour($federation, (int) $data['year'])) {
                 return back()->withInput()->withErrors(['year' => 'Cette fédération n’a pas de programme réaménagé '.$data['year'].' avec quitus délivré : il n’y a rien à rouvrir.']);
             }
-        } elseif ((int) $data['year'] === PeriodeSaisie::anneeDeDroit($data['type'])) {
+        } elseif (PeriodeSaisie::ouverteDeDroit($data['type'], (int) $data['year'])) {
             return back()->withInput()->withErrors(['year' => 'L’année '.$data['year'].' est déjà ouverte de droit pour cette saisie.']);
         }
 

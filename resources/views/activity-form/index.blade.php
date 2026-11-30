@@ -108,7 +108,7 @@
                             {{ $selectedReport?->status === 'brouillon' ? 'Reprendre le brouillon' : ($selectedReport ? 'Modifier' : 'Préparer') }}
                         </a>
                     @elseif (! $saisieOuverte && (! $selectedReport || $selectedReport->status !== 'valide'))
-                        <p class="doc-closed-note">La saisie du {{ mb_strtolower($shortTitle) }} {{ $selectedYear }} est close : seule l’année {{ \App\Support\PeriodeSaisie::anneeDeDroit($type) }} est ouverte. L’administration peut rouvrir exceptionnellement cet exercice.</p>
+                        <p class="doc-closed-note">{{ \App\Support\PeriodeSaisie::messageFerme($type, $selectedYear) }}</p>
                     @endif
                     @if ($selectedReport)
                         <a href="{{ route('activity-form.show', $selectedReport) }}" class="btn">Consulter le programme</a>

@@ -208,7 +208,7 @@
 .pf-page .pf-columns,
 .pf-page .pf-line {
     display: grid;
-    grid-template-columns: 26px minmax(0, 1fr) 176px 158px 36px;
+    grid-template-columns: 26px minmax(0, 1fr) 138px 128px 128px 36px;
     column-gap: 10px;
 }
 
@@ -232,8 +232,8 @@
 
 .pf-page .pf-line {
     grid-template-areas:
-        "num des mon dat del"
-        ".   con obs obs .";
+        "num des mon dat fin del"
+        ".   con con obs obs .";
     row-gap: 6px;
     align-items: center;
     padding: 8px 0;
@@ -257,6 +257,7 @@
 .pf-page .pf-designation { grid-area: des; }
 .pf-page .pf-montant { grid-area: mon; position: relative; }
 .pf-page .pf-date { grid-area: dat; }
+.pf-page .pf-date-fin { grid-area: fin; }
 .pf-page .pf-remove { grid-area: del; }
 .pf-page .pf-contribution { grid-area: con; }
 .pf-page .pf-observations { grid-area: obs; }
@@ -683,7 +684,7 @@
         grid-template-areas:
             "des des del"
             "mon mon ."
-            "dat dat ."
+            "dat fin ."
             "con con ."
             "obs obs .";
     }

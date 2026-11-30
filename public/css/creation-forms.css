@@ -173,3 +173,4 @@
 .creation-ui .programme-prevu-flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .creation-ui .programme-prevu-flag { color: inherit; background: color-mix(in srgb, currentColor 12%, transparent); }
 @media (max-width: 700px) { .creation-ui .programme-prevu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.creation-ui .creation-hint.is-late { color: var(--danger-600, #b42318); font-weight: 650; }

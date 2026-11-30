@@ -19,6 +19,7 @@ class CampaignAllocation extends Model
         'montant_final',
         'quitus_delivered_at',
         'quitus_reference',
+        'delai_justification_jours',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class CampaignAllocation extends Model
             'montant_arbitre' => 'decimal:2',
             'montant_final' => 'decimal:2',
             'quitus_delivered_at' => 'datetime',
+            'delai_justification_jours' => 'integer',
         ];
     }
 

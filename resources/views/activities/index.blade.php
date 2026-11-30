@@ -59,14 +59,14 @@
                 <header class="al-programme-head">
                     <div>
                         <h2 id="programme{{ $programme->annee }}">Programme réaménagé {{ $programme->annee }} à justifier</h2>
-                        <p>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF @if ($enRetard)<strong class="al-age is-danger">· {{ $enRetard }} en retard</strong>@endif</p>
+                        <p>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF @if ($enRetard)<strong class="al-age is-danger">· {{ $enRetard }} en retard</strong>@endif · pièces à déposer {{ \App\Support\Delais::libelle($programme->jours()) }}</p>
                     </div>
                     <div class="al-progress" role="img" aria-label="{{ $validees }} sur {{ $total }} activités validées"><span style="width: {{ $total ? round($validees / $total * 100) : 0 }}%"></span></div>
                 </header>
                 @if ($fermees)
                     <p class="al-delai-note is-ferme">
                         <x-ui-icon name="lock" />
-                        <span><strong>{{ $fermees }} {{ $fermees > 1 ? 'activités ne peuvent plus être justifiées' : 'activité ne peut plus être justifiée' }}</strong> : le délai fixé sur le quitus est dépassé. Seule la DSHN peut rouvrir le dépôt ; contactez-la si nécessaire.</span>
+                        <span><strong>{{ $fermees }} {{ $fermees > 1 ? 'activités ne peuvent plus être justifiées' : 'activité ne peut plus être justifiée' }}</strong> : le délai de dépôt des pièces est dépassé. Seule la DSHN peut rouvrir le dépôt ; contactez-la si nécessaire.</span>
                     </p>
                 @elseif ($reouverture && $rouvertes)
                     <p class="al-delai-note is-rouvert">
@@ -80,7 +80,8 @@
                             <tr>
                                 <th scope="col">Activité prévue</th>
                                 <th scope="col" class="is-amount">Montant prévu</th>
-                                <th scope="col">Délai de justification</th>
+                                <th scope="col">Période prévue</th>
+                                <th scope="col">Dépôt des pièces</th>
                                 <th scope="col">État</th>
                                 <th scope="col"><span class="sr-only">Action</span></th>
                             </tr>
@@ -105,9 +106,10 @@
                                         <span class="al-axe"><span class="al-chip">{{ $ligne->sous_axe_code }}</span><span>{{ $ligne->sous_axe_label }}</span></span>
                                     </td>
                                     <td class="is-amount">{!! $ligne->montant !== null ? e($fcfa($ligne->montant)) : '<span class="al-muted">-</span>' !!}</td>
+                                    <td class="al-period">{{ $ligne->periode() ?? '-' }}</td>
                                     <td class="al-period">
-                                        {{ $etat['delai']?->format('d/m/Y') ?? 'Non fixé' }}
-                                        @if ($etat['rouvert'] && ! in_array($j?->status, ['soumis', 'valide'], true))<span class="al-age is-warning">Rouvert</span>@elseif ($etat['retard'] && ($j?->status !== 'valide'))<span class="al-age is-danger">Délai dépassé</span>@elseif ($etat['proche'])<span class="al-age is-warning">Bientôt</span>@endif
+                                        {{ $etat['delai'] ? 'avant le '.$etat['delai']->format('d/m/Y') : $programme->jours().' j après la fin' }}
+                                        @if ($etat['rouvert'] && ! in_array($j?->status, ['soumis', 'valide'], true))<span class="al-age is-warning">Rouvert</span>@elseif ($etat['retard'] && ($j?->status !== 'valide'))<span class="al-age is-danger">Délai dépassé</span>@elseif ($etat['proche'])<span class="al-age is-warning">Bientôt</span>@elseif ($etat['finPrevueDepassee'] && ! $j)<span class="al-age is-warning">Fin prévue dépassée</span>@endif
                                     </td>
                                     <td><span class="al-etat is-{{ $etat['ton'] }}">{{ $etat['libelle'] }}</span></td>
                                     <td class="al-action">

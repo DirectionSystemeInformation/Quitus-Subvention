@@ -7,12 +7,12 @@ use App\Models\ActivityLog;
 use App\Models\Campaign;
 use App\Models\CampaignAllocation;
 use App\Models\User;
+use App\Support\Delais;
 use App\Support\EligibiliteCampagne;
 use App\Support\PonderationGrille;
 use App\Support\Quitus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -759,9 +759,10 @@ class CampaignController extends Controller
     }
 
     /**
-     * Préparation du quitus : la DSHN fixe le délai de justification de chaque
-     * activité du programme réaménagé, vérifie l'aperçu puis délivre. Après
-     * délivrance, la page reste consultable en lecture seule.
+     * Préparation du quitus : la DSHN vérifie le programme réaménagé et l'aperçu
+     * puis délivre. Le délai de justification (N jours après la fin de chaque
+     * activité, page « Délais et sessions ») est figé sur le quitus à sa
+     * délivrance. Après délivrance, la page reste consultable en lecture seule.
      */
     public function prepareQuitus(Campaign $campaign, User $federation)
     {
@@ -771,24 +772,13 @@ class CampaignController extends Controller
         return view('campaign.quitus', ['quitus' => Quitus::pour($campaign, $federation)]);
     }
 
-    /** Aperçu du PDF avec les délais saisis, sans rien enregistrer. */
+    /** Aperçu du PDF avec le délai en vigueur, sans rien enregistrer. */
     public function previewQuitus(Request $request, Campaign $campaign, User $federation)
     {
         abort_unless(Auth::user()->isDshn(), 403);
         abort_unless($federation->role === 'federation', 404);
 
         $quitus = Quitus::pour($campaign, $federation);
-        $delais = $request->validate([
-            'delais' => ['nullable', 'array', 'max:500'],
-            'delais.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
-        ])['delais'] ?? [];
-
-        if (! $quitus->allocation->quitus_delivered_at) {
-            foreach ($quitus->lignes as $ligne) {
-                $saisie = $delais[$ligne->id] ?? null;
-                $ligne->delai_justification = is_string($saisie) && strtotime($saisie) ? Carbon::parse($saisie) : null;
-            }
-        }
 
         return Pdf::loadView('pdf.quitus', ['quitus' => $quitus, 'apercu' => true])
             ->stream("apercu-quitus-{$campaign->annee_n1}.pdf");
@@ -809,38 +799,15 @@ class CampaignController extends Controller
         }
 
         if ($quitus->lignes->isEmpty()) {
-            throw ValidationException::withMessages(['delais' => "Le programme réaménagé ne contient aucune activité : le quitus ne peut pas être délivré."]);
+            throw ValidationException::withMessages(['quitus' => "Le programme réaménagé ne contient aucune activité : le quitus ne peut pas être délivré."]);
         }
 
-        $delais = $request->validate([
-            'delais' => ['nullable', 'array', 'max:500'],
-            'delais.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
-        ])['delais'] ?? [];
-        $erreurs = [];
-
-        foreach ($quitus->lignes as $index => $ligne) {
-            $numero = $index + 1;
-            $saisie = $delais[$ligne->id] ?? null;
-
-            if (! is_string($saisie) || ! strtotime($saisie)) {
-                $erreurs["delais.{$ligne->id}"] = "Renseignez le délai de justification de l'activité n° {$numero}.";
-            } elseif ($ligne->date && Carbon::parse($saisie)->lt($ligne->date)) {
-                $erreurs["delais.{$ligne->id}"] = "Le délai de justification de l'activité n° {$numero} ne peut pas précéder sa date ({$ligne->date->format('d/m/Y')}).";
-            }
-        }
-
-        if ($erreurs) {
-            throw ValidationException::withMessages($erreurs);
-        }
-
-        DB::transaction(function () use ($quitus, $delais, $campaign, $federation) {
-            foreach ($quitus->lignes as $ligne) {
-                $ligne->update(['delai_justification' => Carbon::parse($delais[$ligne->id])]);
-            }
-
+        DB::transaction(function () use ($quitus, $campaign, $federation) {
+            // Le délai en vigueur est figé sur le quitus : le modifier ensuite ne change pas ce quitus.
             $quitus->allocation->update([
                 'quitus_delivered_at' => now(),
                 'quitus_reference' => 'QUITUS-'.$campaign->annee_n1.'-'.Str::padLeft((string) $federation->id, 4, '0'),
+                'delai_justification_jours' => Delais::justificationJours(),
             ]);
 
             if ($campaign->allocations()->whereNull('quitus_delivered_at')->doesntExist()) {

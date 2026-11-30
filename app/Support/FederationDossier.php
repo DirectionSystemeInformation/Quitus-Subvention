@@ -118,16 +118,22 @@ class FederationDossier
                 'title' => "La campagne {$programmeYear} a déjà retenu ses fédérations",
                 'detail' => "Votre fédération entrera dans la campagne {$suivante} avec son programme budgétisé {$suivante}"
                     .(EligibiliteCampagne::rapportRequis($user, $suivante) ? " et son rapport d’activité {$programmeYear}." : ', sans rapport d’activité à fournir.')
-                    .($ouverte ? '' : " Ce programme pourra être saisi à partir du 1er janvier {$programmeYear}."),
+                    .($ouverte ? '' : (($sessionSuivante = Delais::sessionProgramme($suivante))
+                        ? " La session de dépôt du programme {$suivante} ".$sessionSuivante->etat().'.'
+                        : " Ce programme pourra être saisi à partir du 1er janvier {$programmeYear}.")),
                 'action' => $ouverte ? "Préparer le programme {$suivante}" : 'Consulter mes documents',
                 'url' => $ouverte ? route('programme-budgetise.create', ['annee' => $suivante]) : $documentsUrl,
                 'step' => 2, 'tone' => $ouverte ? 'action' : 'waiting',
             ];
         } elseif (! $programme || $programme->status === 'brouillon') {
             // Saisie pas encore ouverte (programme N : à partir du 1er janvier N-1) ou déjà close.
-            $quandSaisir = $programmeYear > PeriodeSaisie::anneeDeDroit(PeriodeSaisie::PROGRAMME_BUDGETISE)
-                ? 'Ce programme pourra être saisi à partir du 1er janvier '.($programmeYear - 1).'.'
-                : "La saisie du programme {$programmeYear} est close : contactez l’administration pour une ouverture exceptionnelle.";
+            // Saisie pas encore ouverte ou close : session de dépôt fixée par la DSHN, sinon règle par défaut.
+            $session = Delais::sessionProgramme($programmeYear);
+            $quandSaisir = match (true) {
+                $session !== null => "La session de dépôt du programme {$programmeYear} ".$session->etat().'.',
+                $programmeYear > PeriodeSaisie::anneeDeDroit(PeriodeSaisie::PROGRAMME_BUDGETISE) => 'Ce programme pourra être saisi à partir du 1er janvier '.($programmeYear - 1).'.',
+                default => "La saisie du programme {$programmeYear} est close : contactez l’administration pour une ouverture exceptionnelle.",
+            };
             $state = [
                 'title' => $programme ? 'Votre programme budgétisé est en brouillon' : 'Votre programme budgétisé est à préparer',
                 'detail' => ($rapportRequis ? '' : "Sans quitus {$rapportYear}, aucun rapport d’activité ne vous est demandé : votre programme budgétisé suffit pour entrer dans la campagne {$programmeYear}. ")

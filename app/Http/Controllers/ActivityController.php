@@ -6,9 +6,11 @@ use App\Models\ActivityLog;
 use App\Models\FederationActivity;
 use App\Support\ActivityCanvasStructure;
 use App\Models\BudgetLine;
+use App\Support\Delais;
 use App\Support\PeriodeSaisie;
 use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -59,7 +61,8 @@ class ActivityController extends Controller
 
     public function create(Request $request)
     {
-        // On ne justifie qu'une activité du programme réaménagé (quitus délivré), avant son délai.
+        // On ne justifie qu'une activité du programme réaménagé (quitus délivré). Le délai
+        // court à partir de la fin réelle déclarée : il est contrôlé à la transmission.
         $trouve = ProgrammeAJustifier::trouver(Auth::user(), $request->query('ligne'));
 
         if (! $trouve) {
@@ -69,9 +72,6 @@ class ActivityController extends Controller
         [$programme, $ligne] = $trouve;
         if ($ligne->justification) {
             return redirect()->route('activities.show', $ligne->justification);
-        }
-        if (! $programme->depotOuvert($ligne)) {
-            return redirect()->route('activities.index')->withErrors(['ligne' => ProgrammeAJustifier::messageFerme($ligne)]);
         }
 
         return view('activities.create', [
@@ -95,11 +95,11 @@ class ActivityController extends Controller
             return redirect()->route('activities.show', $ligne->justification)
                 ->withErrors(['ligne' => 'Cette activité du programme est déjà justifiée.']);
         }
-        if (! $programme->depotOuvert($ligne)) {
-            return redirect()->route('activities.index')->withErrors(['ligne' => ProgrammeAJustifier::messageFerme($ligne)]);
-        }
 
         $data = $this->validateActivity($request) + $this->depuisLigne($ligne);
+        if ($refus = $this->horsDelai($request, $programme, $data['date_fin'])) {
+            return $refus;
+        }
         $data += $this->resolveStatusData($request, new FederationActivity());
 
         $activity = Auth::user()->activities()->create($data);
@@ -168,6 +168,10 @@ class ActivityController extends Controller
         $wasSubmittable = in_array($activity->status, ['brouillon', 'rejete'], true);
 
         $data = $this->validateActivity($request);
+        [$programme, $ligne] = ProgrammeAJustifier::trouver(Auth::user(), $activity->programme_line_id);
+        if (! $programme->transmiseDansLeDelai($ligne) && ($refus = $this->horsDelai($request, $programme, $data['date_fin']))) {
+            return $refus;
+        }
         $data += $this->resolveStatusData($request, $activity);
 
         $activity->update($data);
@@ -220,6 +224,18 @@ class ActivityController extends Controller
         if ($activity->montant === null) {
             return redirect()->route('activities.edit', $activity)
                 ->withErrors(['montant' => 'Indiquez le montant réellement dépensé avant de transmettre l’activité à la DGF.']);
+        }
+        if (! $activity->date_debut || ! $activity->date_fin) {
+            return redirect()->route('activities.edit', $activity)
+                ->withErrors(['date_fin' => 'Indiquez la période de réalisation (début et fin) avant de transmettre l’activité à la DGF.']);
+        }
+        if ($activity->date_fin->gt(today())) {
+            return redirect()->route('activities.edit', $activity)
+                ->withErrors(['date_fin' => 'L’activité doit être terminée pour être transmise : la date de fin ne peut pas être dans le futur.']);
+        }
+        [$programme, $ligne] = ProgrammeAJustifier::trouver(Auth::user(), $activity->programme_line_id);
+        if (! $programme->transmiseDansLeDelai($ligne) && ! $programme->finDansLeDelai($activity->date_fin)) {
+            return redirect()->route('activities.show', $activity)->withErrors(['date_fin' => $programme->messageFerme($activity->date_fin)]);
         }
 
         $activity->update(['status' => 'soumis', 'rejection_reason' => null, 'submitted_at' => now(), 'first_submitted_at' => $activity->first_submitted_at ?? now()]);
@@ -316,15 +332,31 @@ class ActivityController extends Controller
         }
 
         [$programme, $ligne] = $trouve;
+        $limite = $programme->limite($ligne->justification);
 
         return [
             'ouvert' => $programme->depotOuvert($ligne),
             'champ' => 'ligne',
-            'message' => ProgrammeAJustifier::messageFerme($ligne),
-            'titre' => 'Délai de justification dépassé',
-            'texte' => 'Le délai fixé sur le quitus pour cette activité a expiré le '.$ligne->delai_justification?->format('d/m/Y')
+            'message' => $programme->messageFerme($ligne->justification?->date_fin),
+            'titre' => 'Délai de dépôt dépassé',
+            'texte' => 'Les justificatifs de cette activité devaient être déposés '.Delais::libelle($programme->jours())
+                .($limite ? ', soit au plus tard le '.$limite->format('d/m/Y') : '')
                 .'. Seule la DSHN peut rouvrir le dépôt : contactez-la si vous devez encore transmettre cette justification.',
         ];
+    }
+
+    /** Transmission demandée pour une activité terminée hors délai (sans réouverture) : refus. */
+    private function horsDelai(Request $request, ProgrammeAJustifier $programme, mixed $dateFin)
+    {
+        if ($request->input('intent') !== 'submit' || ! $dateFin) {
+            return null;
+        }
+        $fin = Carbon::parse($dateFin);
+        if ($programme->finDansLeDelai($fin)) {
+            return null;
+        }
+
+        return back()->withInput()->withErrors(['date_fin' => $programme->messageFerme($fin)]);
     }
 
     private function depotFerme(FederationActivity $activity)
@@ -378,11 +410,14 @@ class ActivityController extends Controller
             'intent' => ['nullable', 'in:draft,submit'],
             'montant' => ['nullable', 'required_if:intent,submit', 'numeric', 'min:0'],
             'contribution_partenaires' => ['nullable', 'numeric', 'min:0'],
-            'date_debut' => ['nullable', 'date'],
-            'date_fin' => ['nullable', 'date', 'after_or_equal:date_debut'],
+            'date_debut' => ['nullable', 'required_if:intent,submit', 'date'],
+            'date_fin' => ['nullable', 'required_if:intent,submit', 'date', 'after_or_equal:date_debut'],
             'observations' => ['nullable', 'string', 'max:255'],
         ], [
             'montant.required_if' => 'Indiquez le montant réellement dépensé avant de transmettre l’activité à la DGF.',
+            'date_debut.required_if' => 'Indiquez la date de début de réalisation avant de transmettre l’activité.',
+            'date_fin.required_if' => 'Indiquez la date de fin de réalisation : le délai de dépôt des justificatifs court à partir de cette date.',
+            'date_fin.after_or_equal' => 'La date de fin ne peut pas précéder la date de début.',
         ]);
 
         $validator->after(function ($validator) use ($request) {
@@ -394,6 +429,10 @@ class ActivityController extends Controller
                     'contribution_partenaires',
                     "La contribution des partenaires ne peut pas dépasser le montant total de l'activité."
                 );
+            }
+            // On justifie une activité réalisée : sa fin est passée (ou aujourd'hui).
+            if ($request->input('intent') === 'submit' && strtotime((string) $request->input('date_fin')) && Carbon::parse($request->input('date_fin'))->gt(today())) {
+                $validator->errors()->add('date_fin', 'L’activité doit être terminée pour être transmise : la date de fin ne peut pas être dans le futur.');
             }
         });
 

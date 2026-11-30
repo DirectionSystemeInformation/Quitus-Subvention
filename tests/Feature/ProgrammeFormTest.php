@@ -111,6 +111,23 @@ class ProgrammeFormTest extends TestCase
         $this->assertSame('soumis', Report::where('type', 'programme_reamenage')->value('status'));
     }
 
+    public function test_chaque_activite_a_une_periode_prevue(): void
+    {
+        $lignes = ['I.1' => [1 => ['designation' => 'Championnat national', 'montant' => '100000', 'date' => '2027-04-10', 'date_fin' => '2027-04-12']]];
+        $this->actingAs($this->federation)->post(route('programme-budgetise.store'),
+            ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])->assertSessionHasNoErrors();
+        $ligne = Report::where('type', 'programme_budgetise')->firstOrFail()->budgetLines()->firstOrFail();
+        $this->assertSame('10/04/2027 – 12/04/2027', $ligne->periode());
+
+        $this->get(route('programme-budgetise.create', ['annee' => $this->annee]))
+            ->assertOk()->assertSee('Fin prévue')->assertSee('value="2027-04-12"', false);
+
+        // La fin ne précède pas le début.
+        $lignes['I.1'][1]['date_fin'] = '2027-04-01';
+        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])
+            ->assertSessionHasErrors('lignes.I.1.1.date_fin');
+    }
+
     public function test_le_reamenage_attend_la_subvention_arretee(): void
     {
         $this->reamenage('submit', [100000])

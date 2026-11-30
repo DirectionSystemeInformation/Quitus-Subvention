@@ -107,6 +107,7 @@ class ActivityController extends Controller
                     'montant' => $activity->montant,
                     'contribution_partenaires' => $activity->contribution_partenaires,
                     'date' => $activity->date_debut,
+                    'date_fin' => $activity->date_fin,
                     'observations' => $activity->observations,
                 ]
             );

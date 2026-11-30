@@ -9,7 +9,14 @@
         $prevu = $ligne->montant !== null ? (float) $ligne->montant : null;
         $realise = $activity->montant !== null ? (float) $activity->montant : null;
         $ecart = $prevu !== null && $realise !== null ? $realise - $prevu : null;
-        $delai = $ligne->delai_justification;
+        // Délai de dépôt : fin réelle déclarée + délai figé sur le quitus.
+        $jours = \App\Support\ProgrammeAJustifier::joursPourLigne($ligne);
+        $delai = \App\Support\Delais::limite($activity->date_fin, $jours);
+        $periodeReelle = match (true) {
+            ! $activity->date_debut && ! $activity->date_fin => null,
+            ! $activity->date_debut || ! $activity->date_fin || $activity->date_debut->isSameDay($activity->date_fin) => ($activity->date_debut ?? $activity->date_fin)->format('d/m/Y'),
+            default => $activity->date_debut->format('d/m/Y').' – '.$activity->date_fin->format('d/m/Y'),
+        };
         // Première transmission : un renvoi après correction ne compte pas comme un retard.
         $transmise = $activity->first_submitted_at ?? $activity->submitted_at;
         $enRetard = $delai && (($transmise && $transmise->copy()->startOfDay()->gt($delai)) || (! $transmise && today()->gt($delai)));
@@ -32,10 +39,12 @@
                     @endif
                 </dd>
             </div>
+            <div><dt>Période prévue</dt><dd>{{ $ligne->periode() ?? 'Non renseignée' }}</dd></div>
+            <div><dt>Période de réalisation</dt><dd>{{ $periodeReelle ?? 'Non renseignée' }}</dd></div>
             <div>
-                <dt>Délai de justification</dt>
+                <dt>Dépôt des pièces</dt>
                 <dd @class(['is-over' => $enRetard])>
-                    {{ $delai?->format('d/m/Y') ?? 'Non fixé' }}
+                    {{ $delai ? 'au plus tard le '.$delai->format('d/m/Y') : \App\Support\Delais::libelle($jours) }}
                     @if ($enRetard)<small>{{ $transmise ? 'transmise après le délai' : 'délai dépassé' }}</small>@elseif ($transmise && $delai)<small>transmise dans le délai</small>@endif
                 </dd>
             </div>

@@ -1,5 +1,5 @@
 {{-- Une activité du programme : ligne compacte sur deux rangées (désignation,
-     montant, date / contribution, observations). Libellés visibles dans
+     montant, période prévue début-fin / contribution, observations). Libellés visibles dans
      l'en-tête de colonnes du sous-axe, et restitués aux lecteurs d'écran. --}}
 @php
     $valeur = fn ($champ) => is_scalar($row[$champ] ?? '') ? ($row[$champ] ?? '') : '';
@@ -21,8 +21,12 @@
         <span class="pf-suffix" aria-hidden="true">FCFA</span>
     </div>
     <div class="pf-field pf-date">
-        <label class="sr-only" for="{{ $id('date') }}">Date prévue</label>
-        <input id="{{ $id('date') }}" type="date" class="form-input" name="{{ $nom('date') }}" data-field="date" data-error-key="{{ $cle('date') }}" value="{{ $valeur('date') }}">
+        <label class="sr-only" for="{{ $id('date') }}">Début prévu</label>
+        <input id="{{ $id('date') }}" type="date" class="form-input" name="{{ $nom('date') }}" data-field="date" data-error-key="{{ $cle('date') }}" value="{{ $valeur('date') }}" title="Début prévu">
+    </div>
+    <div class="pf-field pf-date-fin">
+        <label class="sr-only" for="{{ $id('date_fin') }}">Fin prévue</label>
+        <input id="{{ $id('date_fin') }}" type="date" class="form-input" name="{{ $nom('date_fin') }}" data-field="date_fin" data-error-key="{{ $cle('date_fin') }}" value="{{ $valeur('date_fin') }}" title="Fin prévue">
     </div>
     <button type="button" class="pf-remove" data-remove aria-label="Retirer cette activité du sous-axe {{ $code }}" title="Retirer l’activité"><x-ui-icon name="trash" /></button>
     <div class="pf-field pf-contribution">
