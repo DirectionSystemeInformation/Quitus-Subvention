@@ -19,10 +19,7 @@ class PlatformExperienceTest extends TestCase
     {
         parent::setUp();
         URL::forceRootUrl('http://localhost');
-        UiDatabase::create();
-        Schema::table('federation_activities', function (Blueprint $table) {
-            $table->timestamp('submitted_at')->nullable();
-        });
+        UiDatabase::create(); // federation_activities.submitted_at fait partie du schéma commun
         Schema::table('reports', function (Blueprint $table) {
             $table->foreignId('validated_by')->nullable();
             $table->timestamp('validated_at')->nullable();

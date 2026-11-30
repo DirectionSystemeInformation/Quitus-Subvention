@@ -137,7 +137,9 @@ class ActivityController extends Controller
             'rejection_reason' => ['required', 'string', 'max:500'],
         ]);
 
-        $activity->update(['status' => 'rejete', 'rejection_reason' => $data['rejection_reason']]);
+        // Un rejet ouvre un nouveau délai de justification pour que la fédération corrige.
+        $activity->update(['status' => 'rejete', 'rejection_reason' => $data['rejection_reason'],
+            'delai_depuis' => now(), 'rappel_j7_at' => null, 'rappel_j1_at' => null]);
 
         ActivityLog::record(
             'rejected',

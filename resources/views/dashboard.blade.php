@@ -21,6 +21,43 @@
             <button class="btn" type="submit">Afficher</button>
         </form>
     </header>
+    @php $alertesDelai = \App\Support\DelaiJustification::alertesFederation($user); @endphp
+    @if ($alertesDelai['proches']->isNotEmpty() || $alertesDelai['depasses']->isNotEmpty())
+        <section class="card rappel-delai {{ $alertesDelai['proches']->isNotEmpty() ? 'is-proche' : 'is-depasse' }}" aria-labelledby="rappelDelaiTitre">
+            <div class="rappel-delai-entete">
+                <i class="bi bi-alarm" aria-hidden="true"></i>
+                <div>
+                    <h2 id="rappelDelaiTitre">
+                        @if ($alertesDelai['proches']->isNotEmpty())
+                            Pièces justificatives à fournir : {{ $alertesDelai['proches']->count() }} activité{{ $alertesDelai['proches']->count() > 1 ? 's' : '' }} bientôt hors délai
+                        @else
+                            Délai de justification dépassé
+                        @endif
+                    </h2>
+                    <p>Vous disposez de {{ \App\Support\DelaiJustification::libelleDuree() }} après la déclaration d'une activité pour joindre ses pièces et la soumettre à la DGF.</p>
+                </div>
+            </div>
+            @if ($alertesDelai['proches']->isNotEmpty())
+                <ul class="rappel-delai-liste">
+                    @foreach ($alertesDelai['proches']->take(5) as $suivi)
+                        <li>
+                            <a href="{{ route('activities.show', $suivi['activite']) }}">{{ $suivi['activite']->designation }} <span>({{ $suivi['activite']->year }})</span></a>
+                            <x-delai-justification :activite="$suivi['activite']" :complet="true" />
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($alertesDelai['proches']->count() > 5)
+                    <p class="form-hint">Et {{ $alertesDelai['proches']->count() - 5 }} autre(s).</p>
+                @endif
+            @endif
+            @if ($alertesDelai['depasses']->isNotEmpty())
+                <p class="rappel-delai-depasse">
+                    {{ $alertesDelai['depasses']->count() }} activité{{ $alertesDelai['depasses']->count() > 1 ? 's ont' : ' a' }} dépassé le délai et ne peu{{ $alertesDelai['depasses']->count() > 1 ? 'vent' : 't' }} plus être soumise{{ $alertesDelai['depasses']->count() > 1 ? 's' : '' }}. Contactez la DSHN si une régularisation est nécessaire.
+                </p>
+            @endif
+            <a href="{{ route('activities.index', ['statut' => 'a_faire']) }}" class="btn">Voir mes activités à compléter</a>
+        </section>
+    @endif
     <section class="card dossier-next tone-{{ $state['tone'] }}" aria-labelledby="nextActionTitle">
         <div>
             <p class="dossier-eyebrow">{{ $state['tone'] === 'complete' ? 'Dossier abouti' : ($state['tone'] === 'waiting' ? 'Suivi du dossier' : 'Votre prochaine action') }}</p>

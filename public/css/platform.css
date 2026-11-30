@@ -1193,3 +1193,16 @@ a.dash-kpi:hover { background: var(--surface-2); }
     .dash-kpi:last-child { border-bottom: 0; }
     .dash-timeline time { width: 84px; }
 }
+
+/* Délai de soumission des pièces justificatives */
+.delai-pill { display: inline-flex; align-items: center; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface-2); color: var(--ink-3); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.delai-pill.is-proche { background: var(--warning-bg); border-color: var(--warning-line); color: var(--warning); }
+.delai-pill.is-depasse { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
+td > .delai-pill { display: flex; width: max-content; }
+
+/* Avis du délai de justification après la déclaration d'une activité sans pièce */
+.avis-delai .modal-box { max-width: 500px; text-align: center; }
+.avis-delai-icone { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 12px; border-radius: 50%; background: var(--warning-bg); color: var(--warning); font-size: 24px; }
+.avis-delai h3 { margin-bottom: 12px; }
+.avis-delai #avisDelaiTexte p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.55; }
+.avis-delai .modal-actions { justify-content: center; margin-top: 18px; }

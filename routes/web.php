@@ -131,6 +131,9 @@ $backOfficeRoutes = function () {
     Route::put('/canevas/sous-axes/{sousAxe}', [CanevasController::class, 'updateSousAxe'])->name('canevas.sous-axes.update');
     Route::delete('/canevas/sous-axes/{sousAxe}', [CanevasController::class, 'destroySousAxe'])->name('canevas.sous-axes.destroy');
 
+    Route::get('/parametres', [\App\Http\Controllers\Dshn\ParametreController::class, 'index'])->name('parametres.index');
+    Route::put('/parametres', [\App\Http\Controllers\Dshn\ParametreController::class, 'update'])->name('parametres.update');
+
     Route::get('/ponderation', [PonderationController::class, 'index'])->name('ponderation.index');
     Route::put('/ponderation/grille', [PonderationController::class, 'updateGrille'])->name('ponderation.grille.update');
     Route::put('/ponderation/paliers', [PonderationController::class, 'updatePaliers'])->name('ponderation.paliers.update');

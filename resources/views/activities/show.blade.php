@@ -51,6 +51,16 @@
             'texte' => 'Cette activité ne peut plus être modifiée, complétée ni soumise. Si nécessaire, l’administration peut rouvrir exceptionnellement cet exercice.'];
     }
 
+    // Délai de soumission des pièces justificatives (réglé par la DSHN).
+    if ($delai['etat'] === 'depasse') {
+        $etape = ['ton' => 'danger', 'titre' => 'Délai de justification dépassé', 'texte' => \App\Support\DelaiJustification::messageDepasse($activity)];
+    } elseif (in_array($delai['etat'], ['proche', 'en_cours'], true) && $exerciceOuvert) {
+        $etape['texte'] .= ' Pièces justificatives à fournir et activité à soumettre avant le '.$jour($delai['echeance']).' ('.($delai['jours'] === 0 ? 'dernier jour' : $delai['jours'].' jour'.($delai['jours'] > 1 ? 's' : '').' restant'.($delai['jours'] > 1 ? 's' : '')).').';
+        if ($delai['etat'] === 'proche' && in_array($etape['ton'], ['neutral', 'primary'], true)) {
+            $etape['ton'] = 'warning';
+        }
+    }
+
     // Suivi : Brouillon → Soumise → Examen DGF → Validée et versée au rapport.
     $suivi = [
         ['libelle' => 'Brouillon enregistré', 'detail' => $jour($activity->created_at), 'etat' => 'fait'],
@@ -78,7 +88,7 @@
                     <span>{{ $activity->sous_axe_label }}</span>
                 </p>
             </div>
-            <x-status-badge :status="$statut" />
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><x-status-badge :status="$statut" /><x-delai-justification :activite="$activity" :complet="true" /></div>
         </header>
 
         {{-- Prochaine étape ------------------------------------------------ --}}
@@ -251,9 +261,37 @@
             </aside>
         </div>
     </div>
+
+    @if ($avis = session('avis_delai'))
+        {{-- Activité déclarée sans pièce : la fédération prend connaissance du délai (fermeture par « OK » ou clic sur le fond). --}}
+        <div class="modal-overlay active avis-delai" id="avisDelai" role="alertdialog" aria-modal="true"
+             aria-labelledby="avisDelaiTitre" aria-describedby="avisDelaiTexte">
+            <div class="modal-box">
+                <div class="avis-delai-icone" aria-hidden="true"><i class="bi bi-alarm"></i></div>
+                <h3 id="avisDelaiTitre">Pièces justificatives à fournir</h3>
+                <div id="avisDelaiTexte">
+                    @if ($avis['soumise'] ?? false)
+                        <p>Votre activité est transmise à la DGF, mais <strong>aucune pièce justificative n'y est jointe</strong> :
+                            la DGF ne pourra pas l'examiner sans elles.</p>
+                        <p>Vous disposez de <strong>{{ $avis['duree'] }}</strong> à partir de sa déclaration pour joindre vos pièces,
+                            soit <strong>au plus tard le {{ $avis['echeance'] }}</strong>.</p>
+                    @else
+                        <p>Votre activité est enregistrée, mais <strong>aucune pièce justificative n'y est jointe</strong>.</p>
+                        <p>Vous disposez de <strong>{{ $avis['duree'] }}</strong> à partir de sa déclaration pour joindre vos pièces
+                            et la soumettre à la DGF, soit <strong>au plus tard le {{ $avis['echeance'] }}</strong>.</p>
+                    @endif
+                    <p>Passé ce délai, l'activité ne pourra plus être complétée.</p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn primary" id="avisDelaiOk">OK, j'ai compris</button>
+                </div>
+            </div>
+        </div>
+    @endif
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/avis-delai.js') }}"></script>
     <script src="{{ asset('js/vendor/pdfjs/pdf.min.js') }}"></script>
     <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
     <script src="{{ asset('js/pdf-thumbnails.js') }}"></script>

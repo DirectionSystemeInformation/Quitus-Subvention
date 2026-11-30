@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\FederationActivity;
 use App\Support\ActivityCanvasStructure;
+use App\Support\DelaiJustification;
 use App\Support\PeriodeSaisie;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -83,18 +84,30 @@ class ActivityController extends Controller
 
         $this->storeDocuments($request, $activity);
 
-        if ($activity->status === 'soumis') {
+        $soumise = $activity->status === 'soumis';
+        if ($soumise) {
             ActivityLog::record(
                 'created',
                 "a soumis l'activité « {$activity->designation} » ({$activity->year}) pour vérification",
                 $activity->id,
                 Auth::user()->federation_name
             );
-
-            return redirect()->route('activities.show', $activity)->with('status', 'Activité soumise pour vérification.');
         }
 
-        return redirect()->route('activities.show', $activity)->with('status', 'Activité enregistrée en brouillon.');
+        $redirection = redirect()->route('activities.show', $activity)
+            ->with('status', $soumise ? 'Activité soumise pour vérification.' : 'Activité enregistrée en brouillon.');
+
+        // Déclarée sans pièce justificative (en brouillon ou soumise directement) : la fédération est
+        // informée du délai dont elle dispose, dans une fenêtre affichée sur la fiche de l'activité.
+        if ($activity->documents()->doesntExist()) {
+            $redirection->with('avis_delai', [
+                'soumise' => $soumise,
+                'duree' => DelaiJustification::libelleDuree(),
+                'echeance' => DelaiJustification::echeance($activity)->format('d/m/Y'),
+            ]);
+        }
+
+        return $redirection;
     }
 
     public function show(FederationActivity $activity)
@@ -102,9 +115,11 @@ class ActivityController extends Controller
         abort_unless($activity->user_id === Auth::id(), 403);
 
         $activity->load('documents');
-        $exerciceOuvert = PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year);
+        $delai = DelaiJustification::etat($activity);
+        // Exercice clos ou délai de justification dépassé : consultation seule.
+        $exerciceOuvert = PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year) && $delai['etat'] !== 'depasse';
 
-        return view('activities.show', compact('activity', 'exerciceOuvert'));
+        return view('activities.show', compact('activity', 'exerciceOuvert', 'delai'));
     }
 
     public function edit(FederationActivity $activity)
@@ -255,6 +270,11 @@ class ActivityController extends Controller
      */
     private function exerciceClos(FederationActivity $activity)
     {
+        // Délai de justification dépassé (pièces non fournies à temps) : plus de modification, d'ajout ni de soumission.
+        if (DelaiJustification::estDepasse($activity)) {
+            return redirect()->route('activities.show', $activity)->withErrors(['pieces' => DelaiJustification::messageDepasse($activity)]);
+        }
+
         if (PeriodeSaisie::estOuverte(Auth::user(), PeriodeSaisie::ACTIVITES, $activity->year)) {
             return null;
         }

@@ -22,6 +22,9 @@ class FederationActivity extends Model
         'observations',
         'status',
         'submitted_at',
+        'delai_depuis',
+        'rappel_j7_at',
+        'rappel_j1_at',
         'rejection_reason',
         'validated_by',
         'validated_at',
@@ -36,7 +39,22 @@ class FederationActivity extends Model
             'montant' => 'decimal:2',
             'validated_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'delai_depuis' => 'datetime',
+            'rappel_j7_at' => 'datetime',
+            'rappel_j1_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Le délai de justification court à partir de la déclaration de l'activité.
+        static::creating(fn (self $activite) => $activite->delai_depuis ??= now());
+    }
+
+    /** Délai de soumission des pièces justificatives (voir App\Support\DelaiJustification). */
+    public function delaiJustification(): array
+    {
+        return \App\Support\DelaiJustification::etat($this);
     }
 
     public function axeNumber(): ?int

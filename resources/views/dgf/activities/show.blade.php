@@ -73,7 +73,7 @@
                     <span>{{ $activity->sous_axe_label }}</span>
                 </p>
             </div>
-            <x-status-badge :status="$statut" />
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><x-status-badge :status="$statut" /><x-delai-justification :activite="$activity" :complet="true" /></div>
         </header>
 
         {{-- Décision ---------------------------------------------------------- --}}

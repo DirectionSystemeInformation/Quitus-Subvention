@@ -184,7 +184,7 @@
                                             <span class="al-pieces is-missing">Aucune pièce</span>
                                         @endif
                                     </td>
-                                    <td><x-status-badge :status="$activity->status" :label="$activity->status === 'soumis' ? ($activity->documents_count ? 'À examiner' : 'Bloquée') : null" /></td>
+                                    <td><x-status-badge :status="$activity->status" :label="$activity->status === 'soumis' ? ($activity->documents_count ? 'À examiner' : 'Bloquée') : null" /><x-delai-justification :activite="$activity" /></td>
                                     <td class="al-go" aria-hidden="true"><x-ui-icon name="arrow" /></td>
                                 </tr>
                             @endforeach

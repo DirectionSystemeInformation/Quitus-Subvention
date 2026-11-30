@@ -169,7 +169,7 @@
                                             <span class="al-muted">-</span>
                                         @endif
                                     </td>
-                                    <td><x-status-badge :status="$activity->status" /></td>
+                                    <td><x-status-badge :status="$activity->status" /><x-delai-justification :activite="$activity" /></td>
                                     <td class="al-go" aria-hidden="true"><x-ui-icon name="arrow" /></td>
                                 </tr>
                             @endforeach

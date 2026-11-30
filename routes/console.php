@@ -12,3 +12,5 @@ Artisan::command('inspire', function () {
 Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [App\Models\SecurityEvent::class]])->daily();
 // Suppression des jetons de réinitialisation de mot de passe expirés.
 Illuminate\Support\Facades\Schedule::command('auth:clear-resets')->everyFifteenMinutes();
+// Rappels aux fédérations : pièces justificatives attendues (7 jours avant l'échéance, puis la veille).
+Illuminate\Support\Facades\Schedule::command('rappels:justification')->dailyAt('07:30')->withoutOverlapping();
