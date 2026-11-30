@@ -47,6 +47,9 @@ final class PlatformNavigation
                 ['campagnes', 'campagnes.index', 'Campagnes de subvention', 'calendar'],
                 ['statistiques', $prefix.'statistiques', 'Statistiques', 'chart'],
             ];
+            if (! $user->isAdmin()) {
+                $groups['Pilotage'][] = ['activity-log', 'dshn.activity-log.index', 'Journal d’activité', 'clock'];
+            }
             $groups['Référentiels'] = [
                 ['canevas', $prefix.'canevas.index', 'Canevas des activités', 'list'],
                 ['ponderation', $prefix.'ponderation.index', 'Grille de pondération', 'scales'],
@@ -55,7 +58,7 @@ final class PlatformNavigation
             if ($user->isAdmin()) {
                 $groups['Administration'] = [
                     ['users', 'admin.users.index', 'Comptes agents', 'users'],
-                    ['activity-log', 'admin.activity-log.index', 'Journal des actions', 'clock'],
+                    ['activity-log', 'admin.activity-log.index', 'Journal d’activité', 'clock'],
                     ['securite', 'admin.securite.index', 'Journal de sécurité', 'lock'],
                     ['plateforme', 'admin.plateforme', 'Statistiques de la plateforme', 'chart'],
                 ];

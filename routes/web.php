@@ -151,6 +151,10 @@ $backOfficeRoutes = function () {
     Route::post('/fiches/{fiche}/valider', [DshnFicheController::class, 'valider'])->name('fiches.validate');
     Route::post('/fiches/{fiche}/corriger', [DshnFicheController::class, 'corriger'])->name('fiches.correct');
 
+    // Journal d'activité : actions enregistrées, filtres et export CSV.
+    Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
+    Route::get('/historique/export', [ActivityLogController::class, 'export'])->name('activity-log.export');
+
     // Statistiques DSHN : campagne, répartition, documents, fiches de renseignement.
     Route::get('/statistiques', [StatistiquesController::class, 'dshn'])->name('statistiques');
 
@@ -171,7 +175,6 @@ Route::middleware(['auth', 'role:dshn'])->prefix('dshn')->name('dshn.')->group($
 Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('admin.')->group(function () use ($backOfficeRoutes) {
     $backOfficeRoutes();
 
-    Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
 
     Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
     Route::get('/statistiques-plateforme', [StatistiquesController::class, 'plateforme'])->name('plateforme');

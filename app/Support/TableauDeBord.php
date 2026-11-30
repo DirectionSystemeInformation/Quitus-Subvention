@@ -77,7 +77,7 @@ final class TableauDeBord
                 'quitus' => $c->allocations()->whereNotNull('quitus_delivered_at')->count(),
             ]),
             'journal' => ActivityLog::latest()->take(7)->get(),
-            'journalUrl' => $isAdmin ? route('admin.activity-log.index') : null,
+            'journalUrl' => role_route('activity-log.index'),
         ];
     }
 

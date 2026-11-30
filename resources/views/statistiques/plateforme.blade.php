@@ -24,7 +24,7 @@
         </section>
 
         <section class="dash-card span-7" aria-labelledby="pJournal">
-            <div class="dash-card-header"><h2 id="pJournal">Actions enregistrées par mois</h2><a href="{{ route('admin.activity-log.index') }}">Journal des actions</a></div>
+            <div class="dash-card-header"><h2 id="pJournal">Actions enregistrées par mois</h2><a href="{{ route('admin.activity-log.index') }}">Journal d’activité</a></div>
             <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_journal', 'type' => 'bar', 'd' => $stats['journal'], 'serie' => 'Actions', 'hauteur' => 250])</div>
         </section>
         <section class="dash-card span-5" aria-labelledby="pRoles">
