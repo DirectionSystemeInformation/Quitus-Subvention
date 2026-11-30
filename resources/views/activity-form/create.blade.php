@@ -63,7 +63,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route($routePrefix.'.store') }}" id="activityForm" class="pf-layout" data-unsaved="{{ $hasOldForm || $reprise ? 'true' : 'false' }}" @if ($subvention !== null) data-subvention="{{ $subvention }}" @endif>
+        <form method="POST" action="{{ route($routePrefix.'.store') }}" id="activityForm" class="pf-layout" data-unsaved="{{ $hasOldForm || $reprise ? 'true' : 'false' }}" @if ($subvention !== null) data-subvention="{{ $subvention }}" @endif @if ($estReamenage) data-reamenage="true" @endif>
             @csrf
             <input type="hidden" name="year" value="{{ $year }}">
             <input type="hidden" name="form_loaded" value="1">

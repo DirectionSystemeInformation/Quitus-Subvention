@@ -144,9 +144,7 @@ class ActivityFormController extends Controller
         $programmeBudgetise = null;
         $reprise = false;
         if ($type === 'programme_reamenage') {
-            $subvention = CampaignAllocation::where('user_id', Auth::id())
-                ->whereHas('campaign', fn ($query) => $query->where('annee_n1', $year))
-                ->value('montant_final');
+            $subvention = $this->subventionAccordee((int) $year);
 
             $programmeBudgetise = Auth::user()->reports()
                 ->where('type', 'programme_budgetise')
@@ -168,7 +166,7 @@ class ActivityFormController extends Controller
             'year' => $year,
             'existingLines' => $existingLines,
             'report' => $report,
-            'subvention' => $subvention !== null ? (float) $subvention : null,
+            'subvention' => $subvention,
             'anneesOuvertes' => PeriodeSaisie::anneesOuvertes(Auth::user(), $type),
             'ouvertures' => PeriodeSaisie::ouvertures(Auth::user(), $type),
             'programmeBudgetise' => $programmeBudgetise,
@@ -270,6 +268,29 @@ class ActivityFormController extends Controller
                 $validator->errors()->add('year', PeriodeSaisie::messageFerme($type, $request->input('year')));
             }
         });
+        // Programme réaménagé : ses prévisions restent dans la subvention accordée.
+        // Le brouillon peut dépasser (rien n'est perdu), la soumission non.
+        $validator->after(function ($validator) use ($request, $type) {
+            if ($type !== 'programme_reamenage' || $request->input('action') !== 'submit' || ! filled($request->input('year')) || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $annee = (int) $request->input('year');
+            $subvention = $this->subventionAccordee($annee);
+            if ($subvention === null) {
+                $validator->errors()->add('lignes', "La subvention accordée pour {$annee} n’est pas encore arrêtée : le programme réaménagé pourra être soumis après la validation de la répartition.");
+
+                return;
+            }
+            $total = collect($request->input('lignes') ?? [])
+                ->flatten(1)
+                ->filter(fn ($ligne) => is_array($ligne) && $this->hasContent($ligne))
+                ->sum(fn ($ligne) => (float) ($ligne['montant'] ?? 0));
+            if ($total > $subvention + 0.004) {
+                $fcfa = fn ($montant) => number_format($montant, 0, ',', ' ').' FCFA';
+                $validator->errors()->add('lignes', 'Le programme réaménagé ('.$fcfa($total).') dépasse la subvention accordée ('.$fcfa($subvention).') de '
+                    .$fcfa($total - $subvention).' : réduisez vos prévisions pour rester dans le montant attribué.');
+            }
+        });
         $data = $validator->validate();
 
         $report = DB::transaction(function () use ($data, $type, $sousAxeIndex) {
@@ -325,6 +346,16 @@ class ActivityFormController extends Controller
         }
 
         return redirect()->route('dashboard', ['annee' => $data['year']])->with('status', self::TITLES[$type].' soumis avec succès à la DSHN.');
+    }
+
+    /** Subvention finale accordée à la fédération pour l'année du programme (null tant qu'elle n'est pas arrêtée). */
+    private function subventionAccordee(int $annee): ?float
+    {
+        $montant = CampaignAllocation::where('user_id', Auth::id())
+            ->whereHas('campaign', fn ($query) => $query->where('annee_n1', $annee))
+            ->value('montant_final');
+
+        return $montant !== null ? (float) $montant : null;
     }
 
     private function hasContent(array $input): bool

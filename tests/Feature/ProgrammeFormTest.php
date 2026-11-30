@@ -80,4 +80,41 @@ class ProgrammeFormTest extends TestCase
 
         $this->assertFalse(Report::where('type', 'programme_reamenage')->exists());
     }
+
+    private function reamenage(string $action, array $montants): \Illuminate\Testing\TestResponse
+    {
+        $lignes = [];
+        foreach ($montants as $i => $montant) {
+            $lignes[$i + 1] = ['designation' => 'Activité '.($i + 1), 'montant' => (string) $montant];
+        }
+
+        return $this->actingAs($this->federation)->post(route('programme-reamenage.store'),
+            ['action' => $action, 'year' => $this->annee, 'form_loaded' => '1', 'confirm_submission' => '1', 'lignes' => ['I.1' => $lignes]]);
+    }
+
+    public function test_le_reamenage_reste_dans_la_subvention_accordee(): void
+    {
+        $campaign = Campaign::create(['annee_n1' => $this->annee, 'etape' => 11]);
+        CampaignAllocation::create(['campaign_id' => $campaign->id, 'user_id' => $this->federation->id, 'montant_final' => 750000]);
+
+        // 500 000 + 300 000 = 800 000 > 750 000 : soumission refusée.
+        $this->reamenage('submit', [500000, 300000])
+            ->assertSessionHasErrors(['lignes' => 'Le programme réaménagé (800 000 FCFA) dépasse la subvention accordée (750 000 FCFA) de 50 000 FCFA : réduisez vos prévisions pour rester dans le montant attribué.']);
+        $this->assertFalse(Report::where('type', 'programme_reamenage')->exists());
+
+        // Le brouillon peut dépasser : rien n'est perdu.
+        $this->reamenage('draft', [500000, 300000])->assertSessionHasNoErrors();
+        $this->assertSame('brouillon', Report::where('type', 'programme_reamenage')->value('status'));
+
+        // Exactement la subvention : soumis.
+        $this->reamenage('submit', [500000, 250000])->assertSessionHasNoErrors();
+        $this->assertSame('soumis', Report::where('type', 'programme_reamenage')->value('status'));
+    }
+
+    public function test_le_reamenage_attend_la_subvention_arretee(): void
+    {
+        $this->reamenage('submit', [100000])
+            ->assertSessionHasErrors(['lignes' => 'La subvention accordée pour '.$this->annee.' n’est pas encore arrêtée : le programme réaménagé pourra être soumis après la validation de la répartition.']);
+        $this->assertFalse(Report::where('type', 'programme_reamenage')->exists());
+    }
 }

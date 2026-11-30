@@ -86,7 +86,7 @@
             solde.className = 'pf-balance ' + (ecart === 0 ? 'is-exact' : ecart < 0 ? 'is-over' : 'is-left');
             solde.textContent = ecart === 0 ? 'Programme ajusté à la subvention'
                 : ecart > 0 ? 'Reste à répartir : ' + fcfa(ecart)
-                    : 'Dépassement de la subvention : ' + fcfa(-ecart);
+                    : 'Dépassement de la subvention : ' + fcfa(-ecart) + '. Réduisez vos prévisions pour pouvoir soumettre.';
         }
         return { total, count };
     }
@@ -168,13 +168,20 @@
             ? bilan.count + (bilan.count > 1 ? ' activités' : ' activité') + ' · total ' + fcfa(bilan.total)
             : 'Ajoutez au moins une activité avec sa désignation et son montant avant de soumettre.';
 
+        // Programme réaménagé : il doit rester dans la subvention accordée (contrôlé aussi par le serveur).
         const ecartTexte = document.getElementById('reviewSubvention');
-        if (subvention !== null && bilan.count) {
+        const depasse = subvention !== null && bilan.total > subvention;
+        const sansSubvention = form.dataset.reamenage === 'true' && subvention === null;
+        ecartTexte.classList.toggle('is-error', depasse || sansSubvention);
+        if (sansSubvention) {
+            ecartTexte.hidden = false;
+            ecartTexte.textContent = 'La subvention accordée n’est pas encore arrêtée : vous pourrez soumettre ce programme après la validation de la répartition.';
+        } else if (subvention !== null && bilan.count) {
             const ecart = subvention - bilan.total;
             ecartTexte.hidden = ecart === 0;
             ecartTexte.textContent = ecart > 0
                 ? 'Le programme n’utilise pas toute la subvention accordée : il reste ' + fcfa(ecart) + ' à répartir.'
-                : 'Le programme dépasse la subvention accordée de ' + fcfa(-ecart) + '.';
+                : 'Le programme dépasse la subvention accordée de ' + fcfa(-ecart) + ' : réduisez vos prévisions pour rester dans le montant attribué.';
         }
 
         const liste = document.getElementById('reviewAxes');
@@ -184,10 +191,11 @@
             li.textContent = axe.querySelector('h2').textContent + ' : ' + axe.querySelector('[data-axis-total]').textContent;
             liste.appendChild(li);
         });
-        review.querySelector('[value="submit"]').disabled = bilan.count === 0;
+        const soumettable = bilan.count > 0 && !depasse && !sansSubvention;
+        review.querySelector('[value="submit"]').disabled = !soumettable;
         review.focus();
         review.scrollIntoView({ block: 'center' });
-        return bilan.count > 0;
+        return soumettable;
     }
 
     document.getElementById('reviewProgramme').addEventListener('click', showReview);

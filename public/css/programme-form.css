@@ -473,6 +473,7 @@
 
 .pf-page .pf-balance.is-left { color: #7a4d00; }
 .pf-page .pf-balance.is-over { color: var(--color-danger); }
+.pf-page .pf-review-gap.is-error { color: var(--color-danger); font-weight: 650; }
 .pf-page .pf-balance.is-exact { color: var(--color-primary); }
 
 .pf-page .pf-aside-note {
