@@ -118,9 +118,10 @@
 
     <main>
         <section class="landing-hero" aria-labelledby="landing-title">
-            <div class="landing-hero-slide active" style="--slide-image: url('{{ asset('img/burkina-faso-foot.jpg') }}');"></div>
-            <div class="landing-hero-slide" style="--slide-image: url('{{ asset('img/hero-2.jpg') }}');"></div>
-            <div class="landing-hero-slide" style="--slide-image: url('{{ asset('img/hero-3.jpg') }}');"></div>
+            {{-- Photos de toutes les disciplines : dossier public/img/fond (voir images_de_fond()). --}}
+            @foreach (images_de_fond() as $image)
+                <div @class(['landing-hero-slide', 'active' => $loop->first]) style="--slide-image: url('{{ $image }}');"></div>
+            @endforeach
 
             <div class="landing-hero-content">
                 <div>

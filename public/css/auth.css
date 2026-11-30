@@ -5,10 +5,15 @@
 .auth-page :focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
 
 /* Volet d'identité : photo sous un voile vert, texte aligné à gauche */
-.auth-page .auth-branding { position: relative; align-items: stretch; padding: 56px clamp(32px, 5vw, 72px); background-image: linear-gradient(160deg, rgb(0 48 25 / .95) 0%, rgb(0 67 34 / .86) 55%, rgb(0 33 15 / .74) 100%), url('../img/burkina-faso-foot.jpg'); }
-.auth-page .auth-branding::before { content: ''; position: absolute; inset: 0 0 auto; height: 6px; background: var(--flag-band); }
-.auth-page .auth-branding::after { content: ''; position: absolute; right: -60px; bottom: -50px; width: 340px; height: 324px; background: var(--flag-star) center / contain no-repeat; opacity: .12; transform: rotate(-12deg); pointer-events: none; }
-.auth-page .branding-content { position: relative; z-index: 1; }
+.auth-page .auth-branding { position: relative; overflow: hidden; align-items: stretch; padding: 56px clamp(32px, 5vw, 72px); background: #00301a; }
+/* Photos de fond en fondu, sous un voile vert (dossier public/img/fond). */
+.auth-page .auth-fonds { position: absolute; inset: 0; z-index: 0; }
+.auth-page .auth-fond { position: absolute; inset: 0; background-image: linear-gradient(160deg, rgb(0 48 25 / .95) 0%, rgb(0 67 34 / .86) 55%, rgb(0 33 15 / .74) 100%), var(--fond); background-size: cover; background-position: center; opacity: 0; transition: opacity 1.6s ease-in-out; }
+.auth-page .auth-fond.is-active { opacity: 1; }
+.auth-page .auth-branding::before { content: ''; position: absolute; inset: 0 0 auto; z-index: 2; height: 6px; background: var(--flag-band); }
+.auth-page .auth-branding::after { content: ''; position: absolute; right: -60px; bottom: -50px; z-index: 1; width: 340px; height: 324px; background: var(--flag-star) center / contain no-repeat; opacity: .12; transform: rotate(-12deg); pointer-events: none; }
+.auth-page .branding-content { position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .auth-page .auth-fond { transition: none; } }
 .auth-page .branding-country { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 6px 12px 6px 8px; border: 1px solid rgb(252 209 22 / .4); border-radius: var(--radius-full); background: rgb(252 209 22 / .1); color: var(--flag-yellow); font-size: 13.5px; font-weight: 650; letter-spacing: .02em; }
 .auth-page .branding-content { max-width: 480px; margin: auto 0; text-align: left; }
 .auth-page .branding-logo, .auth-page .branding-crest { width: 60px; height: 72px; margin: 0 0 28px; padding: 6px; background: #fff; border: 0; border-radius: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / .25); object-fit: contain; }

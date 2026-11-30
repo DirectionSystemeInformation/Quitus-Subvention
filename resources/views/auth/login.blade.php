@@ -21,6 +21,12 @@
 
     <!-- Left Side - Branding -->
     <div class="auth-branding">
+        {{-- Photos de toutes les disciplines, en fondu (dossier public/img/fond). --}}
+        <div class="auth-fonds" aria-hidden="true">
+            @foreach (images_de_fond() as $image)
+                <div @class(['auth-fond', 'is-active' => $loop->first]) style="--fond: url('{{ $image }}');"></div>
+            @endforeach
+        </div>
         <div class="branding-content">
             <img src="{{ asset('img/armoiries.png') }}" alt="Armoiries du Burkina Faso" class="branding-logo branding-crest">
             <p class="branding-country"><x-flag :width="27" label="" />Burkina Faso</p>
@@ -255,5 +261,18 @@
     </div>
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
+    <script @nonce>
+        (function () {
+            const fonds = document.querySelectorAll('.auth-fond');
+            let actuel = 0;
+            if (fonds.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                setInterval(function () {
+                    fonds[actuel].classList.remove('is-active');
+                    actuel = (actuel + 1) % fonds.length;
+                    fonds[actuel].classList.add('is-active');
+                }, 6000);
+            }
+        })();
+    </script>
 </body>
 </html>
