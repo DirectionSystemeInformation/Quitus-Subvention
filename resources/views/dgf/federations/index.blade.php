@@ -20,7 +20,7 @@
             <x-empty-state icon="users" title="Aucun programme validé pour {{ $annee }}." description="Les fédérations apparaîtront ici dès la validation de leur programme par la DSHN." />
         @else
             <div class="table-responsive">
-                <table class="market-table stats-table">
+                <table class="market-table stats-table" data-pagination="5">
                     <thead>
                         <tr>
                             <th scope="col">Fédération</th>

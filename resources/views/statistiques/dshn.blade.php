@@ -48,7 +48,7 @@
                     <div class="dash-empty"><i class="bi bi-list-ol" aria-hidden="true"></i>Aucune fédération retenue pour {{ $annee }}.</div>
                 @else
                     <div class="table-responsive">
-                        <table class="market-table stats-table" data-no-cartes>
+                        <table class="market-table stats-table" data-no-cartes data-pagination="5">
                             <thead><tr><th scope="col">Fédération</th><th scope="col" class="is-amount">Score</th><th scope="col">Catégorie</th><th scope="col" class="is-amount">Subvention</th><th scope="col">Quitus</th></tr></thead>
                             <tbody>
                                 @foreach ($stats['classement'] as $a)
@@ -73,7 +73,7 @@
                     <div class="dash-empty"><i class="bi bi-clipboard-data" aria-hidden="true"></i>Aucune fiche de renseignement {{ $annee - 1 }} reçue.</div>
                 @else
                     <div class="table-responsive">
-                        <table class="market-table stats-table" data-no-cartes>
+                        <table class="market-table stats-table" data-no-cartes data-pagination="5">
                             <thead><tr><th scope="col">Fédération</th><th scope="col" class="is-amount">Réalisation</th><th scope="col" class="is-amount">Autofinanc.</th><th scope="col" class="is-amount">Médailles</th></tr></thead>
                             <tbody>
                                 @foreach ($stats['fiches'] as $f)

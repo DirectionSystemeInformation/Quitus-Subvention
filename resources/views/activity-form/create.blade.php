@@ -99,7 +99,7 @@
                                     <span class="pf-subaxis-total" data-subaxis-total></span>
                                 </div>
                                 <div class="pf-columns" aria-hidden="true">
-                                    <span>N°</span><span>Désignation</span><span>Montant</span><span>Début prévu</span><span>Fin prévue</span>
+                                    <span>N°</span><span>Désignation</span><span>Montant</span>
                                 </div>
                                 <div class="pf-lines" data-lines>
                                     @foreach ($rows as $index => $row)

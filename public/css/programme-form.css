@@ -118,7 +118,7 @@
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: 0 2px 10px #163c2b08;
-    scroll-margin-top: 20px;
+    scroll-margin-top: calc(var(--topbar-h) + 16px);
 }
 
 .pf-page .pf-axis-head {
@@ -208,7 +208,7 @@
 .pf-page .pf-columns,
 .pf-page .pf-line {
     display: grid;
-    grid-template-columns: 26px minmax(0, 1fr) 138px 128px 128px 36px;
+    grid-template-columns: 26px minmax(0, 1fr) 170px 36px;
     column-gap: 10px;
 }
 
@@ -232,8 +232,8 @@
 
 .pf-page .pf-line {
     grid-template-areas:
-        "num des mon dat fin del"
-        ".   con con obs obs .";
+        "num des mon del"
+        ".   det det .";
     row-gap: 6px;
     align-items: center;
     padding: 8px 0;
@@ -256,11 +256,15 @@
 
 .pf-page .pf-designation { grid-area: des; }
 .pf-page .pf-montant { grid-area: mon; position: relative; }
-.pf-page .pf-date { grid-area: dat; }
-.pf-page .pf-date-fin { grid-area: fin; }
+/* Seconde rangée : période prévue, contribution, observations ; passe à la ligne si besoin. */
+.pf-page .pf-details { grid-area: det; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.pf-page .pf-periode { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.pf-page .pf-periode-libelle { color: var(--text-secondary); font-size: 12.5px; font-weight: 650; }
+.pf-page .pf-date, .pf-page .pf-date-fin { width: 136px; }
+.pf-page .pf-details .pf-contribution { flex: 1 1 170px; min-width: 0; }
+.pf-page .pf-details .pf-observations { flex: 1 1 190px; min-width: 0; }
 .pf-page .pf-remove { grid-area: del; }
-.pf-page .pf-contribution { grid-area: con; }
-.pf-page .pf-observations { grid-area: obs; }
+
 
 .pf-page .pf-field {
     min-width: 0;
@@ -386,7 +390,7 @@
 
 .pf-page .pf-aside {
     position: sticky;
-    top: 20px;
+    top: calc(var(--topbar-h) + 16px);
     min-width: 0;
 }
 
@@ -564,7 +568,7 @@
     border: 1px solid var(--border);
     border-left: 4px solid var(--color-primary);
     border-radius: 12px;
-    scroll-margin-top: 20px;
+    scroll-margin-top: calc(var(--topbar-h) + 16px);
 }
 
 .pf-page .pf-review:focus {
@@ -684,9 +688,7 @@
         grid-template-areas:
             "des des del"
             "mon mon ."
-            "dat fin ."
-            "con con ."
-            "obs obs .";
+            "det det .";
     }
 
     .pf-page .pf-line-num {

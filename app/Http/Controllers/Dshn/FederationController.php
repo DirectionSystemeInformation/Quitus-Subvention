@@ -33,7 +33,7 @@ class FederationController extends Controller
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(5)->withQueryString();
 
         return view('dshn.federations', compact('federations', 'search', 'status', 'counts'));
     }

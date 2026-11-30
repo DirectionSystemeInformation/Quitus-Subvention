@@ -44,7 +44,7 @@
             </form>
 
             <div class="table-responsive">
-            <table class="market-table">
+            <table class="market-table" data-pagination="5">
                 <thead>
                     <tr>
                         <th style="width:32px;"><input type="checkbox" id="selectAllPending"></th>

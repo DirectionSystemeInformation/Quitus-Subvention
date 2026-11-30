@@ -37,7 +37,7 @@
                 <x-empty-state icon="users" title="Aucune fédération active." />
             @else
                 <div class="table-responsive">
-                    <table class="market-table fiches-table">
+                    <table class="market-table fiches-table" data-pagination="5">
                         <thead>
                             <tr>
                                 <th scope="col">Fédération</th>

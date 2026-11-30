@@ -76,7 +76,7 @@
                     <div class="al-progress" role="img" aria-label="{{ $completes }} sur {{ $campaign->allocations->count() }} fédérations notées"><span style="width: {{ round($completes / max(1, $campaign->allocations->count()) * 100) }}%"></span></div>
                 </div>
                 <div class="table-responsive">
-                    <table class="market-table ponderation-list">
+                    <table class="market-table ponderation-list" data-pagination="5">
                         <thead>
                             <tr>
                                 <th scope="col">Fédération</th>
@@ -240,7 +240,7 @@
             <form method="POST" action="{{ route('campagnes.arbitrage.update', $campaign) }}" data-campaign-edit>
                 @csrf
                 <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau de campagne : défilement horizontal">
-                <table class="market-table">
+                <table class="market-table" data-pagination="5">
                     <thead>
                         <tr>
                             <th>Fédération</th>
@@ -323,7 +323,7 @@
                 <h2 class="card-title">Programmes réaménagés et délivrance du quitus</h2>
             </div>
             <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau de campagne : défilement horizontal">
-            <table class="market-table">
+            <table class="market-table" data-pagination="5">
                 <thead>
                     <tr>
                         <th>Fédération</th>
@@ -373,7 +373,7 @@
             <x-empty-state icon="users" title="Aucune fédération retenue pour cette campagne." />
         @else
             <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau de campagne : défilement horizontal">
-            <table class="market-table">
+            <table class="market-table" data-pagination="5">
                 <thead>
                     <tr>
                         <th>Fédération</th>

@@ -67,8 +67,8 @@
 .fiche-entete-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .fiche-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 22px; align-items: start; }
 .fiche-form, .fiche-colonne { min-width: 0; }
-.fiche-page .creation-section { scroll-margin-top: 16px; }
-.fiche-aside { position: sticky; top: 16px; display: grid; gap: 14px; }
+.fiche-page .creation-section { scroll-margin-top: calc(var(--topbar-h) + 16px); }
+.fiche-aside { position: sticky; top: calc(var(--topbar-h) + 16px); display: grid; gap: 14px; }
 .fiche-synthese { padding: 18px; border: 1px solid #dfeae3; border-radius: 16px; background: #f5f9f6; }
 .fiche-aside-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .fiche-aside-label + .fiche-indicateurs { margin-bottom: 18px; }

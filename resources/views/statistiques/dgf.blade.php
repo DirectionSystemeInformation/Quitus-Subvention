@@ -56,7 +56,7 @@
                     <div class="dash-empty"><i class="bi bi-journal-text" aria-hidden="true"></i>Aucun programme réaménagé validé pour {{ $annee }}.</div>
                 @else
                     <div class="table-responsive">
-                        <table class="market-table stats-table" data-no-cartes>
+                        <table class="market-table stats-table" data-no-cartes data-pagination="5">
                             <thead><tr><th scope="col">Fédération</th><th scope="col" class="is-amount">Prévu</th><th scope="col" class="is-amount">Validé</th><th scope="col">Exécution</th></tr></thead>
                             <tbody>
                                 @foreach ($federations->sortByDesc(fn ($l) => $l['montant_prevu'] > 0 ? $l['montant_valide'] / $l['montant_prevu'] : 0) as $l)
