@@ -79,6 +79,38 @@ class RubriquesDocumentsTest extends TestCase
             ->assertRedirect(route('dshn.reports.index', ['type' => 'rapport_activite']));
     }
 
+    public function test_cote_federation_le_menu_separe_aussi_rapports_et_programmes(): void
+    {
+        $rapports = route('documents.index', ['type' => 'rapport_activite']);
+        $programmes = route('documents.index', ['type' => 'programme_budgetise']);
+
+        $this->actingAs($this->judo)->get(route('dashboard'))->assertOk()
+            ->assertDontSee('Rapports &amp; programmes', false)
+            ->assertSeeInOrder(['Rapports d’activité', 'Programmes budgétisés'])
+            ->assertSee('href="'.$rapports.'"', false)
+            ->assertSee('href="'.$programmes.'"', false);
+
+        // Rubrique des rapports : pas d'onglets vers les programmes.
+        $this->get(route('documents.index', ['type' => 'rapport_activite', 'annee' => 2026]))->assertOk()
+            ->assertSee('<title>Rapports d’activité', false)
+            ->assertSee('<a class="platform-nav-link active" href="'.$rapports.'"', false)
+            ->assertSee('constitué à partir de vos activités validées par la DGF')
+            ->assertDontSee('class="doc-tabs"', false);
+
+        // Rubrique des programmes : onglets budgétisé / réaménagé.
+        $this->get(route('documents.index', ['type' => 'programme_reamenage', 'annee' => 2027]))->assertOk()
+            ->assertSee('<title>Programmes budgétisés', false)
+            ->assertSee('<a class="platform-nav-link active" href="'.$programmes.'"', false)
+            ->assertSee('class="doc-tabs"', false)
+            ->assertSeeInOrder(['Programme budgétisé', 'Programme réaménagé'])
+            ->assertDontSee('<span class="doc-tab-title">Rapport', false);
+
+        $reamenage = Report::where('type', 'programme_reamenage')->first();
+        $this->get(route('activity-form.show', $reamenage))->assertOk()
+            ->assertSee('href="'.e(route('documents.index', ['type' => 'programme_reamenage', 'annee' => 2027])).'">← Programmes budgétisés</a>', false)
+            ->assertSee('<a class="platform-nav-link active" href="'.$programmes.'"', false);
+    }
+
     public function test_le_retour_depuis_un_document_mene_a_sa_rubrique(): void
     {
         $rapport = Report::where('type', 'rapport_activite')->where('year', 2026)->first();

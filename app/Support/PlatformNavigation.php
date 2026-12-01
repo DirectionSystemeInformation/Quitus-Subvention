@@ -20,13 +20,17 @@ final class PlatformNavigation
         };
     }
 
-    /** Each item is [active key, route name, label, icon, optional badge key]. */
+    /**
+     * Each item is [active key, route, label, icon, optional badge key] ; the route
+     * is a name, or [name, parameters].
+     */
     public static function groups(User $user): array
     {
         if ($user->isFederation()) {
             return ['Mon suivi' => [
                 ['dashboard', 'dashboard', 'Mon dossier', 'grid'],
-                ['documents', 'documents.index', 'Rapports & programmes', 'file'],
+                ['reports', ['documents.index', ['type' => 'rapport_activite']], 'Rapports d’activité', 'file'],
+                ['programmes', ['documents.index', ['type' => 'programme_budgetise']], 'Programmes budgétisés', 'clipboard'],
                 ['activities', 'activities.index', 'Activités réalisées', 'check'],
                 ['fiche', 'fiche.index', 'Fiche de renseignement', 'edit'],
             ]];

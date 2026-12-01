@@ -1,4 +1,4 @@
-@extends('layouts.dashboard', ['active' => 'documents'])
+@extends('layouts.dashboard', ['active' => 'programmes'])
 @section('title', $title)
 @push('styles')
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">

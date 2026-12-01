@@ -46,12 +46,13 @@ class PlatformExperienceTest extends TestCase
             $this->assertNotEmpty($groups);
             foreach ($groups as $items) {
                 foreach ($items as $item) {
-                    $this->assertTrue(Route::has($item[1]), $item[1]);
+                    $route = ((array) $item[1])[0];
+                    $this->assertTrue(Route::has($route), $route);
                     if ($role !== 'admin') {
-                        $this->assertFalse(str_starts_with($item[1], 'admin.'));
+                        $this->assertFalse(str_starts_with($route, 'admin.'));
                     }
                     if (! in_array($role, ['dgf', 'admin'])) {
-                        $this->assertFalse(str_starts_with($item[1], 'dgf.'));
+                        $this->assertFalse(str_starts_with($route, 'dgf.'));
                     }
                 }
             }

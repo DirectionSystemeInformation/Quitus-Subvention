@@ -1,6 +1,10 @@
-@extends('layouts.dashboard', ['active' => 'documents'])
+@php
+    $estRapport = $type === 'rapport_activite';
+    $titreRubrique = $estRapport ? 'Rapports d’activité' : 'Programmes budgétisés';
+@endphp
+@extends('layouts.dashboard', ['active' => $estRapport ? 'reports' : 'programmes'])
 
-@section('title', 'Rapport & Programme budgétisé')
+@section('title', $titreRubrique)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
@@ -10,8 +14,10 @@
     <div class="page-header">
         <div class="page-header-row">
             <div>
-                <h1>Rapport &amp; Programme budgétisé</h1>
-                <p>Retrouvez vos brouillons, vos programmes et le rapport constitué à partir de vos activités validées.</p>
+                <h1>{{ $titreRubrique }}</h1>
+                <p>{{ $estRapport
+                    ? 'Retrouvez, année par année, le rapport d’activité constitué à partir de vos activités validées par la DGF.'
+                    : 'Retrouvez vos brouillons et vos programmes d’activités budgétisés et réaménagés, année par année.' }}</p>
             </div>
             <form method="GET" action="{{ route('documents.index') }}" class="year-select-form">
                 <input type="hidden" name="type" value="{{ $type }}">
@@ -25,14 +31,16 @@
         </div>
     </div>
 
+    @unless ($estRapport)
     <div class="doc-tabs">
-        @foreach ($shortLabels as $tabType => $tabLabel)
+        @foreach (\Illuminate\Support\Arr::except($shortLabels, 'rapport_activite') as $tabType => $tabLabel)
             <a href="{{ route('documents.index', ['type' => $tabType, 'annee' => $tabYears[$tabType]]) }}" class="doc-tab {{ $type === $tabType ? 'active' : '' }}">
                 <span class="doc-tab-title">{{ $tabLabel }}</span>
                 <x-status-badge :status="$tabReports->get($tabType)->status ?? 'manquant'" />
             </a>
         @endforeach
     </div>
+    @endunless
 
     @if ($type === 'rapport_activite')
         <div class="workflow-steps">

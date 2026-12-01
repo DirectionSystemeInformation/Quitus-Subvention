@@ -13,7 +13,7 @@
             <div class="platform-nav-group">
                 <p class="platform-nav-label">{{ $groupLabel }}</p>
                 @foreach ($items as $item)
-                    <a class="platform-nav-link {{ ($active ?? '') === $item[0] ? 'active' : '' }}" href="{{ route($item[1]) }}" @if (($active ?? '') === $item[0]) aria-current="page" @endif>
+                    <a class="platform-nav-link {{ ($active ?? '') === $item[0] ? 'active' : '' }}" href="{{ route(...(array) $item[1]) }}" @if (($active ?? '') === $item[0]) aria-current="page" @endif>
                         <x-ui-icon :name="$item[3]" /><span>{{ $item[2] }}</span>
                         @if (($navigationBadges[$item[4] ?? ''] ?? 0) > 0)<span class="platform-nav-count">{{ $navigationBadges[$item[4]] }}<span class="sr-only"> en attente</span></span>@endif
                     </a>
