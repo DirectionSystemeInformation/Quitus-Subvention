@@ -352,6 +352,8 @@ class ActivityFormController extends Controller
                 ->with('status', 'Brouillon enregistré. Vous pouvez reprendre votre saisie pour l’année '.$data['year'].'.');
         }
 
+        \App\Support\Avis::documentTransmis($report['report']);
+
         return redirect()->route('dashboard', ['annee' => $data['year']])->with('status', self::TITLES[$type].' soumis avec succès à la DSHN.');
     }
 
@@ -438,6 +440,8 @@ class ActivityFormController extends Controller
             ->orderBy('year')->orderBy('type')->get();
 
         return view('activity-form.show', [
+            // Rapport d'activité : bilan prévu / réalisé face au programme réaménagé de l'année.
+            'bilan' => $report->type === 'rapport_activite' ? \App\Support\BilanPrevuRealise::pour($report->user, (int) $report->year) : null,
             'type' => $report->type,
             'title' => self::TITLES[$report->type],
             'report' => $report,

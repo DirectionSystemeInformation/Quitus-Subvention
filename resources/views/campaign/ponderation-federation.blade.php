@@ -20,6 +20,7 @@
         'dossier-fiche' => ['Fiche', $anneeRapport],
         'dossier-rapport' => ['Rapport', $anneeRapport],
         'dossier-programme' => ['Programme', $campaign->annee_n1],
+        'dossier-bilan' => ['Bilan', $anneeRapport],
     ];
 @endphp
 
@@ -97,6 +98,18 @@
                             @endif
                         </div>
                     @endforeach
+
+                    <div class="dossier-panneau" role="tabpanel" id="dossier-bilan" aria-labelledby="dossier-bilan-onglet" tabindex="0" hidden>
+                        <div class="dossier-entete"><h3>Prévu / réalisé {{ $anneeRapport }}</h3></div>
+                        @if ($bilan)
+                            @include('bilan.prevu-realise', ['bilan' => $bilan, 'compact' => true])
+                            @if ($rapport)
+                                <div class="dossier-actions"><a href="{{ route('activity-form.show', $rapport) }}#recordBilan" target="_blank" rel="noopener">Bilan détaillé</a></div>
+                            @endif
+                        @else
+                            <p class="dossier-vide">Pas de programme réaménagé {{ $anneeRapport }} avec quitus délivré : aucun bilan prévu / réalisé.</p>
+                        @endif
+                    </div>
                 </section>
             </aside>
         </div>

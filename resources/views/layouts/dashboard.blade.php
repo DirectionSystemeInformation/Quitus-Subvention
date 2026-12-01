@@ -45,6 +45,7 @@
                             <button type="submit" aria-label="Lancer la recherche"><x-ui-icon name="arrow" /></button>
                         </form>
                     @endif
+                    @include('layouts.partials.avis-cloche')
                     @include('layouts.partials.platform-usermenu', ['portail' => 'quitus'])
                 </div>
             </header>
@@ -107,6 +108,7 @@
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
     <script src="{{ asset_versionne('js/usermenu.js') }}"></script>
+    <script src="{{ asset_versionne('js/avis.js') }}"></script>
     <script src="{{ asset_versionne('js/comportements.js') }}"></script>
     @stack('scripts')
     <script src="{{ asset_versionne('js/interactions.js') }}"></script>

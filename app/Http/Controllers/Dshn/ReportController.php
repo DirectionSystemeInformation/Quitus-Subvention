@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dshn;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Report;
+use App\Support\Avis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -98,6 +99,8 @@ class ReportController extends Controller
             $report->user->federation_name
         );
 
+        Avis::documentDecide($report);
+
         return back()->with('status', $report->typeLabel().' ('.$report->year.') validé.');
     }
 
@@ -117,6 +120,8 @@ class ReportController extends Controller
             $report->id,
             $report->user->federation_name
         );
+
+        Avis::documentDecide($report);
 
         return back()->with('status', $report->typeLabel().' ('.$report->year.') rejeté.');
     }

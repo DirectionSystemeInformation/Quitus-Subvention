@@ -64,6 +64,7 @@ class FicheRenseignementController extends Controller
 
         if ($soumission) {
             ActivityLog::record('created', "a soumis sa fiche de renseignement {$annee}", $federation->id, $federation->federation_name);
+            \App\Support\Avis::ficheTransmise($fiche);
         }
 
         return redirect()->route('fiche.index', ['annee' => $annee])

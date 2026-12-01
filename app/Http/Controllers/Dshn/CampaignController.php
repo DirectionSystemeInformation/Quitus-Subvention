@@ -191,6 +191,7 @@ class CampaignController extends Controller
             'programme' => $document('programme_budgetise', $campaign->annee_n1),
             'fiche' => $fiche?->statut === 'brouillon' ? null : $fiche,
             'ficheEnCours' => $fiche?->statut === 'brouillon',
+            'bilan' => \App\Support\BilanPrevuRealise::pour($federation, $campaign->annee_n1 - 1),
         ]);
     }
 
@@ -823,6 +824,7 @@ class CampaignController extends Controller
             $federation->id,
             $federation->federation_name
         );
+        \App\Support\Avis::quitusDelivre($quitus->allocation->refresh()->setRelation('federation', $federation), (int) $campaign->annee_n1);
 
         return redirect()->route('campagnes.quitus.prepare', [$campaign, $federation])
             ->with('status', "Quitus délivré à {$federation->federation_name}. Il est téléchargeable par la DSHN et par la fédération.");

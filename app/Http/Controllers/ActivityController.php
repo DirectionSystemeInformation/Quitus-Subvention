@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Avis;
 use App\Models\ActivityLog;
 use App\Models\FederationActivity;
 use App\Support\ActivityCanvasStructure;
@@ -113,6 +114,7 @@ class ActivityController extends Controller
                 $activity->id,
                 Auth::user()->federation_name
             );
+            Avis::justificationTransmise($activity);
 
             return redirect()->route('activities.show', $activity)->with('status', 'Activité soumise pour vérification.');
         }
@@ -185,6 +187,7 @@ class ActivityController extends Controller
                 $activity->id,
                 Auth::user()->federation_name
             );
+            Avis::justificationTransmise($activity);
 
             return redirect()->route('activities.show', $activity)->with('status', 'Activité soumise pour vérification.');
         }
@@ -246,6 +249,7 @@ class ActivityController extends Controller
             $activity->id,
             Auth::user()->federation_name
         );
+        Avis::justificationTransmise($activity);
 
         return redirect()->route('activities.show', $activity)->with('status', 'Activité soumise pour vérification.');
     }

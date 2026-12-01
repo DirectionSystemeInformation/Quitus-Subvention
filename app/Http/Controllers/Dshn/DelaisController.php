@@ -65,6 +65,7 @@ class DelaisController extends Controller
         $programme = mb_strtolower(PeriodeSaisie::LIBELLES[$session->type]);
 
         ActivityLog::record('updated', "a fixé la session de dépôt du {$programme} {$session->annee} du {$session->ouvre_le->format('d/m/Y')} au {$session->ferme_le->format('d/m/Y')}", $session->id, 'Délais');
+        \App\Support\Avis::sessionFixee($session);
 
         return redirect()->to(role_route('delais.index'))
             ->with('status', "Session de dépôt du {$programme} {$session->annee} : du {$session->ouvre_le->format('d/m/Y')} au {$session->ferme_le->format('d/m/Y')}.");

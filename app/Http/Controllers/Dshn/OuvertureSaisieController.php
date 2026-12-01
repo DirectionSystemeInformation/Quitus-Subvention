@@ -49,7 +49,7 @@ class OuvertureSaisieController extends Controller
             return back()->withInput()->withErrors(['year' => 'L’année '.$data['year'].' est déjà ouverte de droit pour cette saisie.']);
         }
 
-        OuvertureSaisie::updateOrCreate(
+        $ouverture = OuvertureSaisie::updateOrCreate(
             ['user_id' => $federation->id, 'type' => $data['type'], 'year' => $data['year']],
             ['motif' => $data['motif'], 'expires_on' => $data['expires_on'] ?? null, 'granted_by' => Auth::id()]
         );
@@ -61,6 +61,7 @@ class OuvertureSaisieController extends Controller
             $federation->id,
             $federation->federation_name
         );
+        \App\Support\Avis::ouvertureAccordee($ouverture->setRelation('federation', $federation));
 
         $message = $data['type'] === PeriodeSaisie::ACTIVITES
             ? "Dépôt des justifications {$data['year']} rouvert pour {$federation->federation_name}."

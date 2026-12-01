@@ -59,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.dashboard', function ($view) {
             $user = auth()->user();
 
+            // Cloche de l'en-tête : avis non lus et derniers avis.
+            if ($user) {
+                $view->with('avisNonLus', $user->unreadNotifications()->count());
+                $view->with('avisRecents', $user->notifications()->limit(6)->get());
+            }
+
             if ($user && $user->isDshn()) {
                 $view->with('sidebarPendingFederations', User::where('role', 'federation')->where('status', 'pending')->count());
                 $soumis = Report::where('status', 'soumis')->selectRaw("type = 'rapport_activite' as rapport, COUNT(*) as total")

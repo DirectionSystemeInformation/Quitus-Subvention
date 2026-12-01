@@ -84,6 +84,10 @@ class QuitusTest extends TestCase
         $this->assertSame('QUITUS-2027-'.str_pad((string) $this->federation->id, 4, '0', STR_PAD_LEFT), $allocation->quitus_reference);
         $this->assertSame(45, $allocation->delai_justification_jours);
         $this->assertSame('termine', $this->campaign->fresh()->statut);
+        // La fédération est prévenue, avec le délai figé.
+        $avis = $this->federation->fresh()->notifications->sole()->data;
+        $this->assertSame('Quitus 2027 délivré', $avis['titre']);
+        $this->assertStringContainsString('au plus tard 45 jours après sa fin réelle', $avis['message']);
 
         // Le délai changé ensuite ne modifie pas le quitus délivré.
         Parametre::definir('delai_justification_jours', '20');

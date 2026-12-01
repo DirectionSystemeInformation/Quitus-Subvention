@@ -14,7 +14,7 @@
     <x-page-heading :title="$title.' '.$report->year" :eyebrow="'Dossier de subvention · Campagne '.$campaignYear" :description="$report->user->federation_name">
         <x-status-badge :status="$report->status" />
     </x-page-heading>
-    <nav class="record-section-nav" aria-label="Dans ce document"><a href="#recordContent">Contenu du document</a><a href="#recordRelated">Documents du dossier</a><a href="#recordDecision">{{ auth()->user()->isDshn() ? 'Décision et suivi' : 'Statut et suivi' }}</a></nav>
+    <nav class="record-section-nav" aria-label="Dans ce document"><a href="#recordContent">Contenu du document</a>@if ($bilan)<a href="#recordBilan">Prévu / réalisé</a>@endif<a href="#recordRelated">Documents du dossier</a><a href="#recordDecision">{{ auth()->user()->isDshn() ? 'Décision et suivi' : 'Statut et suivi' }}</a></nav>
     @if ($report->status === 'rejete' && $report->rejection_reason)
         <section class="record-rejection"><h2>Motif du rejet</h2><p>{{ $report->rejection_reason }}</p></section>
     @endif
@@ -42,6 +42,12 @@
                     <div class="report-totals"><div class="report-totals-row"><span>Montant total</span><strong>{{ number_format((float) $totalMontant, 0, ',', ' ') }} FCFA</strong></div><div class="report-totals-row"><span>Contribution des partenaires</span><strong>{{ number_format((float) $totalContribution, 0, ',', ' ') }} FCFA</strong></div></div>
                 @endif
             </section>
+            @if ($bilan)
+                <section class="platform-panel" id="recordBilan" style="margin-top: 24px;" aria-labelledby="recordBilanTitre">
+                    <h2 id="recordBilanTitre">Prévu / réalisé {{ $report->year }}</h2>
+                    @include('bilan.prevu-realise', ['bilan' => $bilan, 'compact' => false])
+                </section>
+            @endif
             <section class="platform-panel" id="recordRelated" style="margin-top: 24px;">
                 <h2>Les autres documents du dossier</h2>
                 @forelse ($relatedReports as $related)

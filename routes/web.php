@@ -110,6 +110,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/mon-profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/mon-profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/mon-profil/mot-de-passe', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Avis de la plateforme (cloche de l'en-tête), pour tous les rôles.
+    Route::get('/avis', [\App\Http\Controllers\AvisController::class, 'index'])->name('avis.index');
+    Route::post('/avis/tout-lire', [\App\Http\Controllers\AvisController::class, 'toutLire'])->name('avis.tout-lire');
+    Route::get('/avis/{id}', [\App\Http\Controllers\AvisController::class, 'ouvrir'])->whereUuid('id')->name('avis.ouvrir');
 });
 
 // Routes de "back-office" partagées par les rôles DSHN et Admin : mêmes contrôleurs,

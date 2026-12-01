@@ -1359,3 +1359,75 @@ a.dash-kpi:hover { background: var(--surface-2); }
 .delais-actions form { display: inline; margin: 0 0 0 6px; }
 .delais-session-form { grid-template-columns: 240px 120px 1fr 1fr; }
 @media (max-width: 760px) { .delais-session-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* Avis : cloche de l'en-tête (avis.js) et page « Avis ». */
+.platform-avis { position: relative; }
+.platform-avis-toggle { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface); color: var(--ink-2); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.platform-avis-toggle:hover, .platform-avis.is-open .platform-avis-toggle { border-color: var(--brand-200); box-shadow: var(--shadow-xs); color: var(--brand-600); }
+.platform-avis-toggle:focus-visible { outline: none; box-shadow: var(--ring); }
+.platform-avis-toggle .ui-icon { width: 20px; height: 20px; }
+.platform-avis-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid var(--surface); border-radius: var(--radius-full); background: var(--danger); color: #fff; font-size: 11px; font-weight: 750; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.platform-avis-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 1200; width: 380px; max-height: min(560px, calc(100vh - var(--topbar-h) - 24px)); overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-md); }
+.platform-avis-panel[hidden] { display: none; }
+.platform-avis-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
+.platform-avis-head strong { color: var(--ink); font-size: 14px; }
+.platform-avis-head button { padding: 0; border: 0; background: none; color: var(--brand-600); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.platform-avis-head button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.platform-avis-vide { margin: 0; padding: 18px 12px; color: var(--ink-3); font-size: 13.5px; text-align: center; }
+.platform-avis-all { display: block; margin-top: 4px; padding: 10px; border-top: 1px solid var(--line-soft); color: var(--brand-600); font-size: 13.5px; font-weight: 650; text-align: center; text-decoration: none; }
+.platform-avis-all:hover { background: var(--brand-50); border-radius: var(--radius-sm); }
+.avis-ligne { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 10px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
+.avis-ligne:hover { background: var(--brand-50); color: var(--ink); }
+.avis-ligne-icone { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-full); background: var(--info-bg); color: var(--info); }
+.avis-ligne.ton-succes .avis-ligne-icone { background: var(--success-bg); color: var(--success); }
+.avis-ligne.ton-alerte .avis-ligne-icone { background: var(--danger-bg); color: var(--danger); }
+.avis-ligne-icone .ui-icon { width: 17px; height: 17px; }
+.avis-ligne-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.avis-ligne-texte strong { color: var(--ink); font-size: 13.5px; font-weight: 650; line-height: 1.3; }
+.avis-ligne:not(.is-unread) .avis-ligne-texte strong { font-weight: 550; color: var(--ink-2); }
+.avis-ligne-texte > span { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.avis-ligne-texte small { color: var(--ink-3); font-size: 12px; }
+.avis-ligne-details { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 2px; padding-left: 10px; border-left: 2px solid var(--line); }
+.avis-ligne-details span { color: var(--ink-2); font-size: 12.5px; }
+.avis-ligne-point { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: var(--radius-full); background: var(--brand-600); }
+.avis-barre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.avis-barre .platform-tabs { margin-bottom: 0; }
+.avis-liste { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.avis-liste .avis-ligne { padding: 14px 12px; border-bottom: 1px solid var(--line-soft); border-radius: 0; }
+.avis-liste .avis-ligne:last-child { border-bottom: 0; }
+.avis-liste .avis-ligne-texte strong { font-size: 14.5px; }
+.avis-liste .avis-ligne-texte > span { font-size: 14px; }
+@media (max-width: 640px) {
+    .platform-avis-panel { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; max-height: calc(100vh - 72px); }
+}
+
+/* Bilan prévu / réalisé (page du rapport d'activité, panneau de la pondération). */
+.bilan-indicateurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
+.bilan-indicateurs div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fafcfb; }
+.bilan-indicateurs dt { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+.bilan-indicateurs dd { margin: 3px 0 0; color: var(--ink); font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bilan-indicateurs small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12px; }
+.bilan .is-over { color: var(--danger); }
+.bilan .is-under { color: var(--info); }
+.bilan-reference { margin: 10px 0 14px; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+.platform-app .bilan-table th, .platform-app .bilan-table td { padding: 11px 10px; }
+.bilan-table td:first-child { min-width: 200px; }
+.bilan-table td small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12px; }
+.bilan-table .is-amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bilan-table .status-badge { white-space: nowrap; }
+.bilan-table tfoot th, .bilan-table tfoot td { border-top: 2px solid var(--line); font-weight: 750; }
+.bilan-sous-titre { margin: 18px 0 6px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.bilan-lignes { margin: 0; padding: 0; list-style: none; }
+.bilan-lignes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.bilan-lignes small { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bilan-lignes-nom { color: var(--ink); font-weight: 550; }
+.bilan-lignes-montant { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bilan.is-compact .bilan-indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bilan.is-compact .bilan-indicateurs div { padding: 8px 10px; }
+.bilan.is-compact .bilan-indicateurs dd { font-size: 15px; }
+.bilan.is-compact .bilan-indicateurs dt { font-size: 11.5px; }
+.bilan.is-compact .bilan-reference { font-size: 11.5px; }
+.bilan.is-compact .status-badge { font-size: 11px; }
+@media (max-width: 900px) {
+    .bilan-indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

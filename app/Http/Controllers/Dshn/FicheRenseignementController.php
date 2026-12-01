@@ -70,6 +70,7 @@ class FicheRenseignementController extends Controller
 
         $fiche->update(['statut' => 'validee', 'validated_by' => Auth::id(), 'validated_at' => now(), 'motif_correction' => null]);
         ActivityLog::record('validated', "a validé la fiche de renseignement {$fiche->annee} de {$fiche->federation->federation_name}", $fiche->user_id, $fiche->federation->federation_name);
+        \App\Support\Avis::ficheDecidee($fiche);
 
         return redirect()->to(role_route('fiches.index', ['annee' => $fiche->annee]))
             ->with('status', 'Fiche de '.$fiche->federation->federation_name.' validée.');
@@ -82,6 +83,7 @@ class FicheRenseignementController extends Controller
 
         $fiche->update(['statut' => 'a_corriger', 'motif_correction' => $data['motif'], 'validated_by' => null, 'validated_at' => null]);
         ActivityLog::record('rejected', "a demandé une correction de la fiche de renseignement {$fiche->annee} de {$fiche->federation->federation_name} (motif : {$data['motif']})", $fiche->user_id, $fiche->federation->federation_name);
+        \App\Support\Avis::ficheDecidee($fiche);
 
         return redirect()->to(role_route('fiches.index', ['annee' => $fiche->annee]))
             ->with('status', 'Correction demandée à '.$fiche->federation->federation_name.'.');

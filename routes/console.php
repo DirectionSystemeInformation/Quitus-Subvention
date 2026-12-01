@@ -12,3 +12,12 @@ Artisan::command('inspire', function () {
 Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [App\Models\SecurityEvent::class]])->daily();
 // Suppression des jetons de réinitialisation de mot de passe expirés.
 Illuminate\Support\Facades\Schedule::command('auth:clear-resets')->everyFifteenMinutes();
+
+// Rappels du matin aux fédérations : délais de justification et sessions de dépôt (voir App\Support\Rappels).
+Illuminate\Support\Facades\Schedule::command('avis:rappels')->dailyAt('07:00');
+// Avis lus effacés après la durée de conservation ; traces de rappels de plus d'un an.
+Illuminate\Support\Facades\Schedule::call(function () {
+    Illuminate\Notifications\DatabaseNotification::whereNotNull('read_at')
+        ->where('read_at', '<', now()->subDays((int) config('avis.conservation_jours', 180)))->delete();
+    App\Models\RappelEnvoye::where('created_at', '<', now()->subYear())->delete();
+})->name('avis:menage')->daily();

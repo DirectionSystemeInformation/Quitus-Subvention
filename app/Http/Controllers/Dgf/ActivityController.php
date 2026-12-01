@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dgf;
 
+use App\Support\Avis;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\BudgetLine;
@@ -83,6 +84,10 @@ class ActivityController extends Controller
             return back()->withErrors(['pieces' => 'Impossible de valider : aucune pièce justificative jointe. Rejetez l\'activité pour que la fédération en ajoute une.']);
         }
 
+        // Le rapport redevient « à vérifier » : la DSHN n'est prévenue que s'il ne l'était pas déjà.
+        $rapportDejaAVerifier = Report::where('user_id', $activity->user_id)->where('type', 'rapport_activite')
+            ->where('year', $activity->year)->value('status') === 'soumis';
+
         DB::transaction(function () use ($activity) {
             $report = Report::updateOrCreate(
                 ['user_id' => $activity->user_id, 'type' => 'rapport_activite', 'year' => $activity->year],
@@ -126,6 +131,10 @@ class ActivityController extends Controller
             $activity->id,
             $activity->user->federation_name
         );
+        Avis::justificationDecidee($activity);
+        if (! $rapportDejaAVerifier) {
+            Avis::documentTransmis(Report::where('user_id', $activity->user_id)->where('type', 'rapport_activite')->where('year', $activity->year)->firstOrFail());
+        }
 
         return back()->with('status', 'Activité validée et versée au rapport d\'activité.');
     }
@@ -146,6 +155,7 @@ class ActivityController extends Controller
             $activity->id,
             $activity->user->federation_name
         );
+        Avis::justificationDecidee($activity);
 
         return back()->with('status', 'Activité rejetée.');
     }
