@@ -36,7 +36,8 @@ final class PlatformNavigation
             $prefix = $user->isAdmin() ? 'admin.' : 'dshn.';
             $groups = ['Traitement' => [
                 ['dshn-dashboard', $prefix.'dashboard', 'Tableau de bord', 'grid'],
-                ['reports', $prefix.'reports.index', 'Rapports & programmes', 'file', 'reports'],
+                ['reports', $prefix.'reports.index', 'Rapports d’activité', 'file', 'reports'],
+                ['programmes', $prefix.'programmes.index', 'Programmes budgétisés', 'clipboard', 'programmes'],
                 ['federations', $prefix.'federations.index', 'Fédérations', 'users', 'federations'],
                 ['fiches', $prefix.'fiches.index', 'Fiches de renseignement', 'edit'],
             ]];

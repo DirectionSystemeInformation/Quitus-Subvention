@@ -17,7 +17,7 @@
 
     <div class="dash-grid">
         <section class="dash-card span-7" aria-labelledby="attentionTitle">
-            <div class="dash-card-header"><h2 id="attentionTitle">À votre attention</h2><a href="{{ role_route('reports.index') }}">Tous les documents</a></div>
+            <div class="dash-card-header"><h2 id="attentionTitle">À votre attention</h2><span class="dash-card-links"><a href="{{ role_route('reports.index') }}">Rapports</a><a href="{{ role_route('programmes.index') }}">Programmes</a></span></div>
             <div class="dash-card-body">
                 @if ($actionItems->isEmpty())
                     <div class="dash-empty"><i class="bi bi-check2-all" aria-hidden="true"></i>Votre file est à jour.</div>

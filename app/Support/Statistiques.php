@@ -158,7 +158,7 @@ final class Statistiques
             'campagne' => $campagne,
             'kpis' => [
                 ['Fédérations actives', User::where('role', 'federation')->where('status', 'active')->count(), 'bi-people', 'green', role_route('federations.index', ['statut' => 'active'])],
-                ['Programmes budgétisés '.$annee, $programmes->where('status', 'valide')->count().' validés / '.$programmes->count(), 'bi-file-earmark-text', 'gold', role_route('reports.index', ['type' => 'programme_budgetise', 'annee' => $annee])],
+                ['Programmes budgétisés '.$annee, $programmes->where('status', 'valide')->count().' validés / '.$programmes->count(), 'bi-file-earmark-text', 'gold', role_route('programmes.index', ['type' => 'programme_budgetise', 'annee' => $annee])],
                 ['Fédérations retenues', $allocations->count(), 'bi-check2-square', 'blue', $campagne ? route('campagnes.show', $campagne) : null],
                 ['Subvention répartie', TableauDeBord::fcfaCourt((float) $allocations->sum($montant)), 'bi-cash-coin', 'violet', null],
                 ['Quitus délivrés', $allocations->whereNotNull('quitus_delivered_at')->count().' / '.$allocations->count(), 'bi-award', 'red', null],
@@ -210,7 +210,7 @@ final class Statistiques
                 ['Connexions (30 j)', (int) $connexions->sum(), 'bi-box-arrow-in-right', 'blue', route('admin.securite.index')],
                 ['Échecs de connexion (30 j)', SecurityEvent::whereIn('type', ['connexion_echouee', 'connexion_bloquee'])->where('created_at', '>=', $debut)->count(), 'bi-shield-exclamation', 'red', route('admin.securite.index')],
                 ['Actions (30 j)', ActivityLog::where('created_at', '>=', $debut)->count(), 'bi-activity', 'violet', route('admin.activity-log.index')],
-                ['Documents déposés', Report::where('status', '!=', 'brouillon')->count(), 'bi-file-earmark-text', 'gold', route('admin.reports.index')],
+                ['Documents déposés', Report::where('status', '!=', 'brouillon')->count(), 'bi-file-earmark-text', 'gold', null],
                 ['Justifications transmises', FederationActivity::whereNotNull('submitted_at')->count(), 'bi-paperclip', 'blue', route('dgf.activities.index')],
             ],
             'roles' => [

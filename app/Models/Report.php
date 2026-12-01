@@ -40,13 +40,14 @@ class Report extends Model
         return $this->hasMany(BudgetLine::class);
     }
 
+    public const TYPES = [
+        'rapport_activite' => "Rapport d'activité",
+        'programme_budgetise' => "Projet de programme d'activités budgétisé",
+        'programme_reamenage' => "Programme d'activités budgétisé réaménagé",
+    ];
+
     public function typeLabel(): string
     {
-        return match ($this->type) {
-            'rapport_activite' => "Rapport d'activité",
-            'programme_budgetise' => "Projet de programme d'activités budgétisé",
-            'programme_reamenage' => "Programme d'activités budgétisé réaménagé",
-            default => $this->type,
-        };
+        return self::TYPES[$this->type] ?? $this->type;
     }
 }

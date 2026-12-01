@@ -61,7 +61,10 @@ class AppServiceProvider extends ServiceProvider
 
             if ($user && $user->isDshn()) {
                 $view->with('sidebarPendingFederations', User::where('role', 'federation')->where('status', 'pending')->count());
-                $view->with('sidebarSoumisReports', Report::where('status', 'soumis')->count());
+                $soumis = Report::where('status', 'soumis')->selectRaw("type = 'rapport_activite' as rapport, COUNT(*) as total")
+                    ->groupBy('rapport')->pluck('total', 'rapport');
+                $view->with('sidebarSoumisReports', (int) $soumis->get(1, 0));
+                $view->with('sidebarSoumisProgrammes', (int) $soumis->get(0, 0));
             }
             if ($user && ($user->isDgf() || $user->isAdmin())) {
                 $view->with('sidebarDgfAExaminer', \App\Models\FederationActivity::where('status', 'soumis')->has('documents')->count());

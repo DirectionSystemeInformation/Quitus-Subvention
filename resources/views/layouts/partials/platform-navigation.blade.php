@@ -1,6 +1,6 @@
 @php
     $navigationUser = auth()->user();
-    $navigationBadges = ['reports' => $sidebarSoumisReports ?? 0, 'federations' => $sidebarPendingFederations ?? 0, 'dgf' => $sidebarDgfAExaminer ?? 0];
+    $navigationBadges = ['reports' => $sidebarSoumisReports ?? 0, 'programmes' => $sidebarSoumisProgrammes ?? 0, 'federations' => $sidebarPendingFederations ?? 0, 'dgf' => $sidebarDgfAExaminer ?? 0];
 @endphp
 <aside class="platform-sidebar" id="sidebar" aria-label="Navigation principale">
     <a class="platform-brand" href="{{ route(home_route_name($navigationUser)) }}" aria-label="Quitus : Accueil">

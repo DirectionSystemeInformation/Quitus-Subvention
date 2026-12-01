@@ -126,7 +126,8 @@ $backOfficeRoutes = function () {
     Route::put('/federations/{federation}', [FederationController::class, 'update'])->name('federations.update');
     Route::delete('/federations/{federation}', [FederationController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('federations.destroy');
 
-    Route::get('/rapports', [DshnReportController::class, 'index'])->name('reports.index');
+    Route::get('/rapports', [DshnReportController::class, 'index'])->defaults('section', 'rapports')->name('reports.index');
+    Route::get('/programmes', [DshnReportController::class, 'index'])->defaults('section', 'programmes')->name('programmes.index');
     Route::get('/rapports/{report}/telecharger', [DshnReportController::class, 'download'])->name('reports.download');
     Route::post('/rapports/{report}/valider', [DshnReportController::class, 'validate_'])->name('reports.validate');
     Route::post('/rapports/{report}/rejeter', [DshnReportController::class, 'reject'])->name('reports.reject');

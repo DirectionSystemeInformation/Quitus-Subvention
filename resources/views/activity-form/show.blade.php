@@ -1,9 +1,14 @@
-@extends('layouts.dashboard', ['active' => auth()->user()->isDshn() ? 'reports' : 'documents'])
+@extends('layouts.dashboard', ['active' => auth()->user()->isDshn() ? ($report->type === 'rapport_activite' ? 'reports' : 'programmes') : 'documents'])
 @section('title', $title)
 @push('styles')<link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">@endpush
 @section('content')
     <nav class="breadcrumb" aria-label="Fil d’Ariane">
-        <a href="{{ auth()->user()->isDshn() ? role_route('reports.index') : route('documents.index', ['type' => $type, 'annee' => $report->year]) }}">← Rapports & programmes</a>
+        @if (auth()->user()->isDshn())
+            @php $rubrique = \App\Http\Controllers\Dshn\ReportController::SECTIONS[\App\Http\Controllers\Dshn\ReportController::sectionDuType($report->type)]; @endphp
+            <a href="{{ role_route($rubrique['route']) }}">← {{ $rubrique['titre'] }}</a>
+        @else
+            <a href="{{ route('documents.index', ['type' => $type, 'annee' => $report->year]) }}">← Rapports & programmes</a>
+        @endif
         <span class="breadcrumb-separator">/</span><span>Document #{{ $report->id }}</span>
     </nav>
     <x-page-heading :title="$title.' '.$report->year" :eyebrow="'Dossier de subvention · Campagne '.$campaignYear" :description="$report->user->federation_name">

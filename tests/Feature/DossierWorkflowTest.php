@@ -128,7 +128,7 @@ class DossierWorkflowTest extends TestCase
         $this->get(route('activity-form.show', $draft))->assertForbidden();
         $this->post(route('dshn.reports.validate', $draft))->assertForbidden();
         $this->post(route('dshn.reports.reject', $draft), ['rejection_reason' => 'test'])->assertForbidden();
-        $this->get(route('dshn.reports.index'))->assertOk()->assertViewHas('reports', fn ($reports) => $reports->isEmpty());
+        $this->get(route('dshn.programmes.index'))->assertOk()->assertViewHas('reports', fn ($reports) => $reports->isEmpty());
         $this->get(route('dshn.search.index', ['q' => 'programme']))->assertOk()->assertViewHas('reports', fn ($reports) => $reports->isEmpty());
         $this->assertSame('brouillon', $draft->fresh()->status);
     }

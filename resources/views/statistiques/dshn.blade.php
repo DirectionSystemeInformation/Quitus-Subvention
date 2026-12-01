@@ -37,7 +37,7 @@
             <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_evolution', 'type' => 'bar', 'd' => $stats['evolution'], 'serie' => 'Subvention répartie', 'monnaie' => true, 'hauteur' => 250])</div>
         </section>
         <section class="dash-card span-5" aria-labelledby="sProgrammes">
-            <div class="dash-card-header"><h2 id="sProgrammes">Programmes budgétisés {{ $annee }}</h2><a href="{{ role_route('reports.index', ['type' => 'programme_budgetise', 'annee' => $annee, 'statut' => 'tous']) }}">Voir</a></div>
+            <div class="dash-card-header"><h2 id="sProgrammes">Programmes budgétisés {{ $annee }}</h2><a href="{{ role_route('programmes.index', ['type' => 'programme_budgetise', 'annee' => $annee, 'statut' => 'tous']) }}">Voir</a></div>
             <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_programmes', 'type' => 'doughnut', 'd' => $stats['programmes'], 'serie' => 'Programmes', 'hauteur' => 250, 'couleurs' => ['#007a3d', '#d4a900', '#c8191c']])</div>
         </section>
 
