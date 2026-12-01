@@ -8,8 +8,19 @@
 
 @php
     $federation = $allocation->federation;
-    $fcfa = fn ($montant) => number_format((float) $montant, 0, ',', ' ').' FCFA';
     $renseignes = count(array_filter($allocation->criteres_scores ?? [], fn ($score) => $score !== null && $score !== ''));
+    $anneeRapport = $campaign->annee_n1 - 1;
+    $ficheBadge = $fiche ? match ($fiche->statut) {
+        'soumise' => ['À vérifier', 'status-neutral'],
+        'validee' => ['Validée', 'status-gain'],
+        'a_corriger' => ['À corriger', 'status-loss'],
+        default => [$fiche->libelleStatut(), 'status-muted'],
+    } : null;
+    $onglets = [
+        'dossier-fiche' => ['Fiche', $anneeRapport],
+        'dossier-rapport' => ['Rapport', $anneeRapport],
+        'dossier-programme' => ['Programme', $campaign->annee_n1],
+    ];
 @endphp
 
 @section('content')
@@ -20,35 +31,73 @@
             <span aria-current="page">{{ $federation->federation_name }}</span>
         </nav>
         <x-page-heading :title="$federation->federation_name" eyebrow="Pondération · campagne {{ $campaign->annee_n1 }}"
-            description="Notez chaque critère sur son barème. Le total et la catégorie se mettent à jour pendant la saisie ; l’enregistrement vous ramène à la liste des fédérations." />
+            description="Notez chaque critère sur son barème en vous appuyant sur le dossier de la fédération, consultable à droite. Le total et la catégorie se mettent à jour pendant la saisie ; l’enregistrement vous ramène à la liste des fédérations." />
 
         <div class="ponderation-layout">
             <div class="ponderation-main">
                 @include('campaign.partials.score-form')
             </div>
 
-            <aside class="ponderation-aside" aria-label="Synthèse de la notation">
+            <aside class="ponderation-aside" aria-label="Score et dossier de la fédération">
                 <div class="ponderation-score-card">
-                    <p class="ponderation-aside-label">Score</p>
-                    <p class="ponderation-score"><strong data-total-live>{{ 0 + ($allocation->score_total ?? 0) }}</strong> <span>/ {{ 0 + $pointsMax }} points</span></p>
-                    <p class="ponderation-aside-label">Catégorie prévisionnelle</p>
-                    <p class="ponderation-categorie" data-categorie-live data-paliers='@json($paliers)'>{{ $allocation->categorie_ajustee && $allocation->score_total > 0 ? $allocation->categorie_ajustee : 'Non classée' }}</p>
+                    <div>
+                        <p class="ponderation-aside-label">Score</p>
+                        <p class="ponderation-score"><strong data-total-live>{{ 0 + ($allocation->score_total ?? 0) }}</strong> <span>/ {{ 0 + $pointsMax }}</span></p>
+                    </div>
+                    <div>
+                        <p class="ponderation-aside-label">Catégorie prévisionnelle</p>
+                        <p class="ponderation-categorie" data-categorie-live data-paliers='@json($paliers)'>{{ $allocation->categorie_ajustee && $allocation->score_total > 0 ? $allocation->categorie_ajustee : 'Non classée' }}</p>
+                    </div>
                     <p @class(['ponderation-progress', 'is-complete' => $renseignes === count($criteres)]) data-filled-live>{{ $renseignes }} / {{ count($criteres) }} critères renseignés</p>
+                    <p class="ponderation-arrete">Arrêté n° {{ $federation->arrete_numero ?: 'non renseigné' }}{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}</p>
                 </div>
 
-                <div class="ponderation-docs">
-                    <p class="ponderation-aside-label">Fédération</p>
-                    <p class="ponderation-arrete">Arrêté n° {{ $federation->arrete_numero ?: 'non renseigné' }}{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}</p>
-                    <p class="ponderation-aside-label">Documents de référence</p>
-                    @forelse ($documents as $document)
-                        <a href="{{ route('activity-form.show', $document) }}" class="ponderation-doc" target="_blank" rel="noopener">
-                            <x-ui-icon name="file" />
-                            <span><strong>{{ $document->typeLabel() }} {{ $document->year }}</strong><small>{{ $document->budget_lines_sum_montant !== null ? $fcfa($document->budget_lines_sum_montant) : '' }}</small></span>
-                        </a>
-                    @empty
-                        <p class="ponderation-none">Aucun document transmis : fédération entrée sans rapport d’activité (pas de quitus {{ $campaign->annee_n1 - 1 }}).</p>
-                    @endforelse
-                </div>
+                <section class="ponderation-dossier" aria-labelledby="dossier-titre" data-dossier>
+                    <h2 id="dossier-titre" class="ponderation-aside-label">Dossier de la fédération</h2>
+                    <div class="dossier-onglets" role="tablist" aria-label="Pièces du dossier">
+                        @foreach ($onglets as $id => [$libelle, $annee])
+                            <button type="button" class="dossier-onglet" role="tab" id="{{ $id }}-onglet" aria-controls="{{ $id }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" @if (! $loop->first) tabindex="-1" @endif>{{ $libelle }} <span>{{ $annee }}</span></button>
+                        @endforeach
+                    </div>
+
+                    <div class="dossier-panneau" role="tabpanel" id="dossier-fiche" aria-labelledby="dossier-fiche-onglet" tabindex="0">
+                        <div class="dossier-entete">
+                            <h3>Fiche de renseignement {{ $anneeRapport }}</h3>
+                            @if ($fiche)<span class="status-badge {{ $ficheBadge[1] }}">{{ $ficheBadge[0] }}</span>@endif
+                        </div>
+                        @if ($fiche)
+                            <p class="dossier-meta">{{ $fiche->phraseStatut() }}</p>
+                            @include('fiche.partials.resume', ['fiche' => $fiche])
+                            <div class="dossier-actions">
+                                <a href="{{ role_route('fiches.show', $fiche) }}" target="_blank" rel="noopener">Ouvrir la fiche</a>
+                                <a href="{{ role_route('fiches.pdf', $fiche) }}" target="_blank" rel="noopener">PDF</a>
+                            </div>
+                        @elseif ($ficheEnCours)
+                            <p class="dossier-vide">La fédération a commencé sa fiche {{ $anneeRapport }} mais ne l’a pas encore transmise à la DSHN.</p>
+                        @else
+                            <p class="dossier-vide">Aucune fiche de renseignement {{ $anneeRapport }} n’a été transmise par la fédération.</p>
+                        @endif
+                    </div>
+
+                    @foreach (['dossier-rapport' => [$rapport, $anneeRapport], 'dossier-programme' => [$programme, $campaign->annee_n1]] as $id => [$document, $annee])
+                        <div class="dossier-panneau" role="tabpanel" id="{{ $id }}" aria-labelledby="{{ $id }}-onglet" tabindex="0" hidden>
+                            <div class="dossier-entete">
+                                <h3>{{ $id === 'dossier-rapport' ? 'Rapport d’activité' : 'Programme d’activités budgétisé' }} {{ $annee }}</h3>
+                                @if ($document)<x-status-badge :status="$document->status" />@endif
+                            </div>
+                            @if ($document)
+                                @include('campaign.partials.dossier-lignes', ['document' => $document])
+                                <div class="dossier-actions">
+                                    <a href="{{ route('activity-form.show', $document) }}" target="_blank" rel="noopener">Ouvrir le document</a>
+                                </div>
+                            @elseif ($id === 'dossier-rapport')
+                                <p class="dossier-vide">Aucun rapport d’activité {{ $annee }} transmis : fédération entrée sans quitus {{ $annee }}.</p>
+                            @else
+                                <p class="dossier-vide">Aucun programme budgétisé {{ $annee }} transmis.</p>
+                            @endif
+                        </div>
+                    @endforeach
+                </section>
             </aside>
         </div>
     </div>
@@ -56,4 +105,5 @@
 
 @push('scripts')
     <script src="{{ asset_versionne('js/campaign-workspace.js') }}"></script>
+    <script src="{{ asset_versionne('js/ponderation-dossier.js') }}"></script>
 @endpush

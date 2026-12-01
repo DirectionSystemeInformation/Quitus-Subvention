@@ -1270,31 +1270,62 @@ a.dash-kpi:hover { background: var(--surface-2); }
 .ponderation-list-count { display: inline; margin-left: 6px; }
 .ponderation-list-action { width: 1%; text-align: right; white-space: nowrap; }
 
-.ponderation-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+.ponderation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 42%); gap: 20px; align-items: start; }
 .ponderation-page .score-federation-page { border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #fff); }
 .ponderation-page .score-rubrics { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .ponderation-page .campaign-save-bar { gap: 10px; }
 .ponderation-page .campaign-save-bar p { margin-right: auto; }
-.ponderation-aside { position: sticky; top: calc(var(--topbar-h) + 16px); display: grid; gap: 14px; }
-.ponderation-score-card, .ponderation-docs { padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #fff); }
-.ponderation-score-card { background: #f5f9f6; border-color: #dfeae3; }
-.ponderation-aside-label { margin: 0 0 4px; color: var(--text-secondary); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.ponderation-aside-label:not(:first-child) { margin-top: 14px; }
-.ponderation-score { margin: 0; color: var(--text-secondary); font-size: 14px; }
-.ponderation-score strong { color: var(--color-primary); font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.ponderation-categorie { margin: 0; color: var(--text-primary); font-size: 22px; font-weight: 800; }
-.ponderation-progress { margin: 12px 0 0; color: var(--text-secondary); font-size: 13px; }
+/* Panneau fixe : score en haut, dossier de la fédération dessous (défilement interne). */
+.ponderation-aside { position: sticky; top: calc(var(--topbar-h) + 16px); display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - var(--topbar-h) - 128px); }
+.ponderation-score-card { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 24px; align-items: end; padding: 14px 18px; border: 1px solid #dfeae3; border-radius: 14px; background: #f5f9f6; }
+.ponderation-score-card .ponderation-progress, .ponderation-score-card .ponderation-arrete { grid-column: 1 / -1; }
+.ponderation-aside-label { margin: 0 0 2px; color: var(--text-secondary); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ponderation-score { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.2; }
+.ponderation-score strong { color: var(--color-primary); font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ponderation-categorie { margin: 0 0 3px; color: var(--text-primary); font-size: 19px; font-weight: 800; line-height: 1.25; }
+.ponderation-progress { margin: 8px 0 0; color: var(--text-secondary); font-size: 13px; }
 .ponderation-progress.is-complete { color: var(--color-primary); font-weight: 650; }
-.ponderation-arrete { margin: 0; color: var(--text-primary); font-size: 14px; }
-.ponderation-doc { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary); text-decoration: none; }
-.ponderation-doc:hover { border-color: var(--color-primary); background: #f5f9f6; }
-.ponderation-doc .ui-icon { flex: none; width: 18px; height: 18px; color: var(--color-primary); }
-.ponderation-doc strong { display: block; font-size: 13.5px; }
-.ponderation-doc small { color: var(--text-secondary); font-size: 12.5px; }
-.ponderation-none { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.ponderation-arrete { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.ponderation-dossier { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-top: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #fff); }
+.ponderation-dossier > .ponderation-aside-label { padding: 0 18px; }
+.dossier-onglets { flex: none; display: flex; gap: 2px; padding: 4px 10px 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.dossier-onglet { flex: none; margin-bottom: -1px; padding: 9px 10px; white-space: nowrap; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-secondary); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.dossier-onglet span { font-weight: 500; }
+.dossier-onglet:hover { color: var(--text-primary); }
+.dossier-onglet[aria-selected="true"] { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+.dossier-onglet:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: 6px; }
+.dossier-panneau { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 18px; }
+.dossier-panneau[hidden] { display: none; }
+.dossier-panneau:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.dossier-entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dossier-entete h3 { margin: 0; color: var(--text-primary); font-size: 15px; font-weight: 750; }
+.dossier-meta { margin: 4px 0 0; color: var(--text-secondary); font-size: 12.5px; }
+.dossier-resume h4 { margin: 16px 0 6px; color: var(--text-primary); font-size: 12.5px; font-weight: 700; }
+.dossier-indicateurs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.dossier-indicateurs div { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fafcfb; }
+.dossier-indicateurs dt { color: var(--text-secondary); font-size: 11.5px; }
+.dossier-indicateurs dd { margin: 2px 0 0; color: var(--text-primary); font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.dossier-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.dossier-table th, .dossier-table td { padding: 5px 6px; border-bottom: 1px solid #edf1ee; text-align: right; }
+.dossier-table thead th { color: var(--text-secondary); font-size: 11.5px; font-weight: 650; }
+.dossier-table thead th:first-child, .dossier-table th[scope="row"] { padding-left: 0; text-align: left; font-weight: 550; }
+.dossier-ligne { margin: 0 0 4px; color: var(--text-primary); font-size: 12.5px; line-height: 1.55; }
+.dossier-texte { margin: 0; padding: 8px 10px; border: 1px solid #edf1ee; border-radius: 8px; background: #fafcfb; color: var(--text-primary); font-size: 12.5px; line-height: 1.55; white-space: pre-line; }
+.dossier-resume h4.dossier-axe { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.dossier-axe span:last-child { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.dossier-lignes { margin: 0; padding: 0; list-style: none; }
+.dossier-lignes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid #edf1ee; color: var(--text-primary); font-size: 12.5px; line-height: 1.45; }
+.dossier-lignes small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 11.5px; }
+.dossier-lignes-montant { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dossier-code { margin-right: 4px; color: var(--text-secondary); font-weight: 650; }
+.dossier-vide { margin: 10px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.dossier-actions { display: flex; gap: 16px; margin-top: 14px; font-size: 13px; font-weight: 650; }
+.dossier-actions a { color: var(--color-primary); }
 @media (max-width: 980px) {
     .ponderation-layout { grid-template-columns: minmax(0, 1fr); }
-    .ponderation-aside { position: static; order: -1; }
+    .ponderation-aside { position: static; order: -1; max-height: none; }
+    .dossier-panneau { max-height: 55vh; }
+    .dossier-onglet { padding: 9px 8px; font-size: 13px; }
 }
 
 /* Pagination des tableaux (pagination-tableaux.js). */

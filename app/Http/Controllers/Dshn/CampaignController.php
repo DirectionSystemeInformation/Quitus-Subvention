@@ -171,15 +171,14 @@ class CampaignController extends Controller
         $allocation->load('federation');
         $grille = $campaign->grille();
 
-        // Documents qui fondent la notation : rapport d'activité N-1 et programme budgétisé N.
-        $documents = $allocation->federation->reports()
-            ->where('status', '!=', 'brouillon')
-            ->where(fn ($query) => $query
-                ->where(fn ($q) => $q->where('type', 'rapport_activite')->where('year', $campaign->annee_n1 - 1))
-                ->orWhere(fn ($q) => $q->where('type', 'programme_budgetise')->where('year', $campaign->annee_n1)))
-            ->withSum('budgetLines', 'montant')
-            ->orderBy('type')
-            ->get();
+        // Dossier qui fonde la notation, consultable à côté des critères : fiche de
+        // renseignement N-1, rapport d'activité N-1 et programme budgétisé N.
+        $federation = $allocation->federation;
+        $document = fn (string $type, int $annee) => $federation->reports()
+            ->where('type', $type)->where('year', $annee)->where('status', '!=', 'brouillon')
+            ->with(['budgetLines' => fn ($q) => $q->where(fn ($l) => $l->whereNotNull('designation')->orWhere('montant', '>', 0))->orderBy('axe')->orderBy('sous_axe_code')->orderBy('numero_ligne')])
+            ->first();
+        $fiche = \App\Models\FicheRenseignement::where('user_id', $federation->id)->where('annee', $campaign->annee_n1 - 1)->first();
 
         return view('campaign.ponderation-federation', [
             'campaign' => $campaign,
@@ -188,7 +187,10 @@ class CampaignController extends Controller
             'criteres' => $grille->criteres(),
             'pointsMax' => $grille->pointsMax(),
             'paliers' => $grille->paliersDetail(),
-            'documents' => $documents,
+            'rapport' => $document('rapport_activite', $campaign->annee_n1 - 1),
+            'programme' => $document('programme_budgetise', $campaign->annee_n1),
+            'fiche' => $fiche?->statut === 'brouillon' ? null : $fiche,
+            'ficheEnCours' => $fiche?->statut === 'brouillon',
         ]);
     }
 
