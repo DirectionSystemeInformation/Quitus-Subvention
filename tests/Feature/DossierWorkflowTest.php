@@ -40,6 +40,8 @@ class DossierWorkflowTest extends TestCase
             }
         });
         $this->federation = $this->user('federation');
+        // Le programme budgétisé ne se saisit que pendant une session de dépôt ouverte.
+        \App\Models\SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2027, 'ouvre_le' => '2026-09-01', 'ferme_le' => '2026-12-31']);
         $axe = CanvasAxe::create(['code' => 'I', 'label' => 'Activités sportives', 'sort_order' => 1]);
         CanvasSousAxe::create(['canvas_axe_id' => $axe->id, 'code' => 'I.1', 'label' => 'Compétitions', 'lignes_count' => 1, 'sort_order' => 1]);
     }
@@ -126,7 +128,7 @@ class DossierWorkflowTest extends TestCase
         $this->get(route('activity-form.show', $draft))->assertForbidden();
         $this->post(route('dshn.reports.validate', $draft))->assertForbidden();
         $this->post(route('dshn.reports.reject', $draft), ['rejection_reason' => 'test'])->assertForbidden();
-        $this->get(route('dshn.reports.index'))->assertOk()->assertViewHas('reports', fn ($reports) => $reports->isEmpty());
+        $this->get(route('dshn.programmes.index'))->assertOk()->assertViewHas('reports', fn ($reports) => $reports->isEmpty());
         $this->get(route('dshn.search.index', ['q' => 'programme']))->assertOk()->assertViewHas('reports', fn ($reports) => $reports->isEmpty());
         $this->assertSame('brouillon', $draft->fresh()->status);
     }
@@ -140,7 +142,7 @@ class DossierWorkflowTest extends TestCase
         $this->assertSame('valide', $report->fresh()->status);
     }
 
-    public function test_quitus_download_is_available_only_to_owner_or_dshn_after_delivery(): void
+    public function test_quitus_download_is_available_only_to_owner_dshn_or_dgf_after_delivery(): void
     {
         $campaign = Campaign::create(['annee_n1' => 2027]);
         $allocation = CampaignAllocation::create(['campaign_id' => $campaign->id, 'user_id' => $this->federation->id]);
@@ -149,11 +151,13 @@ class DossierWorkflowTest extends TestCase
         $this->actingAs($this->federation)->get($url)->assertNotFound();
         $allocation->update(['quitus_delivered_at' => now(), 'quitus_reference' => 'TEST-2027']);
         $this->actingAs($this->user('federation'))->get($url)->assertForbidden();
-        $this->actingAs($this->user('dgf'))->get($url)->assertForbidden();
-        Pdf::shouldReceive('loadView')->twice()->andReturnSelf();
-        Pdf::shouldReceive('download')->twice()->andReturn(response('test-pdf', 200, ['Content-Type' => 'application/pdf']));
+        $this->actingAs($this->user('dg'))->get($url)->assertForbidden();
+        Pdf::shouldReceive('loadView')->times(3)->andReturnSelf();
+        Pdf::shouldReceive('download')->times(3)->andReturn(response('test-pdf', 200, ['Content-Type' => 'application/pdf']));
         $this->actingAs($this->federation)->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->actingAs($this->user('dshn'))->get($url)->assertOk();
+        // La DGF voit le quitus délivré (remarque 8).
+        $this->actingAs($this->user('dgf'))->get($url)->assertOk();
         $this->actingAs($this->federation)->post(route('campagnes.quitus.deliver', [$campaign, $this->federation]))->assertForbidden();
     }
 

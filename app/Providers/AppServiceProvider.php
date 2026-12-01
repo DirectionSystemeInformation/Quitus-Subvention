@@ -59,9 +59,21 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.dashboard', function ($view) {
             $user = auth()->user();
 
+            // Cloche de l'en-tête : avis non lus et derniers avis.
+            if ($user) {
+                $view->with('avisNonLus', $user->unreadNotifications()->count());
+                $view->with('avisRecents', $user->notifications()->limit(6)->get());
+            }
+
             if ($user && $user->isDshn()) {
                 $view->with('sidebarPendingFederations', User::where('role', 'federation')->where('status', 'pending')->count());
-                $view->with('sidebarSoumisReports', Report::where('status', 'soumis')->count());
+                $soumis = Report::where('status', 'soumis')->selectRaw("type = 'rapport_activite' as rapport, COUNT(*) as total")
+                    ->groupBy('rapport')->pluck('total', 'rapport');
+                $view->with('sidebarSoumisReports', (int) $soumis->get(1, 0));
+                $view->with('sidebarSoumisProgrammes', (int) $soumis->get(0, 0));
+            }
+            if ($user && ($user->isDgf() || $user->isAdmin())) {
+                $view->with('sidebarDgfAExaminer', \App\Models\FederationActivity::where('status', 'soumis')->has('documents')->count());
             }
         });
     }

@@ -32,6 +32,9 @@ class ProgrammeFormTest extends TestCase
         UiDatabase::create();
 
         $this->federation = User::create(['name' => 'Président', 'email' => 'fede@example.test', 'password' => 'Test-only-password', 'role' => 'federation', 'status' => 'active', 'federation_name' => 'Fédération de test']);
+        // Le programme budgétisé ne se saisit que pendant une session de dépôt ouverte.
+        \App\Models\SessionDepot::create(['type' => 'programme_budgetise', 'annee' => $this->annee, 'ouvre_le' => today()->subDay(), 'ferme_le' => today()->addMonth()]);
+        \App\Models\SessionDepot::create(['type' => 'programme_reamenage', 'annee' => $this->annee, 'ouvre_le' => today()->subDay(), 'ferme_le' => today()->addMonth()]);
         $axe = CanvasAxe::create(['code' => 'I', 'label' => 'Politique Nationale des Sports AXE-1 : Masse', 'sort_order' => 1]);
         CanvasSousAxe::create(['canvas_axe_id' => $axe->id, 'code' => 'I.1', 'label' => 'Compétitions', 'lignes_count' => 1, 'sort_order' => 1]);
     }
@@ -78,6 +81,60 @@ class ProgrammeFormTest extends TestCase
             ->assertSee('value="900000"', false)
             ->assertSee('data-unsaved="true"', false);
 
+        $this->assertFalse(Report::where('type', 'programme_reamenage')->exists());
+    }
+
+    private function reamenage(string $action, array $montants): \Illuminate\Testing\TestResponse
+    {
+        $lignes = [];
+        foreach ($montants as $i => $montant) {
+            $lignes[$i + 1] = ['designation' => 'Activité '.($i + 1), 'montant' => (string) $montant];
+        }
+
+        return $this->actingAs($this->federation)->post(route('programme-reamenage.store'),
+            ['action' => $action, 'year' => $this->annee, 'form_loaded' => '1', 'confirm_submission' => '1', 'lignes' => ['I.1' => $lignes]]);
+    }
+
+    public function test_le_reamenage_reste_dans_la_subvention_accordee(): void
+    {
+        $campaign = Campaign::create(['annee_n1' => $this->annee, 'etape' => 11]);
+        CampaignAllocation::create(['campaign_id' => $campaign->id, 'user_id' => $this->federation->id, 'montant_final' => 750000]);
+
+        // 500 000 + 300 000 = 800 000 > 750 000 : soumission refusée.
+        $this->reamenage('submit', [500000, 300000])
+            ->assertSessionHasErrors(['lignes' => 'Le programme réaménagé (800 000 FCFA) dépasse la subvention accordée (750 000 FCFA) de 50 000 FCFA : réduisez vos prévisions pour rester dans le montant attribué.']);
+        $this->assertFalse(Report::where('type', 'programme_reamenage')->exists());
+
+        // Le brouillon peut dépasser : rien n'est perdu.
+        $this->reamenage('draft', [500000, 300000])->assertSessionHasNoErrors();
+        $this->assertSame('brouillon', Report::where('type', 'programme_reamenage')->value('status'));
+
+        // Exactement la subvention : soumis.
+        $this->reamenage('submit', [500000, 250000])->assertSessionHasNoErrors();
+        $this->assertSame('soumis', Report::where('type', 'programme_reamenage')->value('status'));
+    }
+
+    public function test_chaque_activite_a_une_periode_prevue(): void
+    {
+        $lignes = ['I.1' => [1 => ['designation' => 'Championnat national', 'montant' => '100000', 'date' => '2027-04-10', 'date_fin' => '2027-04-12']]];
+        $this->actingAs($this->federation)->post(route('programme-budgetise.store'),
+            ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])->assertSessionHasNoErrors();
+        $ligne = Report::where('type', 'programme_budgetise')->firstOrFail()->budgetLines()->firstOrFail();
+        $this->assertSame('10/04/2027 – 12/04/2027', $ligne->periode());
+
+        $this->get(route('programme-budgetise.create', ['annee' => $this->annee]))
+            ->assertOk()->assertSee('Fin prévue')->assertSee('value="2027-04-12"', false);
+
+        // La fin ne précède pas le début.
+        $lignes['I.1'][1]['date_fin'] = '2027-04-01';
+        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])
+            ->assertSessionHasErrors('lignes.I.1.1.date_fin');
+    }
+
+    public function test_le_reamenage_attend_la_subvention_arretee(): void
+    {
+        $this->reamenage('submit', [100000])
+            ->assertSessionHasErrors(['lignes' => 'La subvention accordée pour '.$this->annee.' n’est pas encore arrêtée : le programme réaménagé pourra être soumis après la validation de la répartition.']);
         $this->assertFalse(Report::where('type', 'programme_reamenage')->exists());
     }
 }

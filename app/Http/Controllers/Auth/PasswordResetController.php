@@ -70,7 +70,8 @@ class PasswordResetController extends Controller
                     'updated',
                     "{$user->name} a réinitialisé son mot de passe via le lien de récupération",
                     $user->id,
-                    $user->federation_name ?? $user->name
+                    $user->federation_name ?? $user->name,
+                    sujet: $user
                 );
             }
         );

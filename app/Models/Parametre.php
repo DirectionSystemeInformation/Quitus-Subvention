@@ -3,34 +3,27 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
-use Throwable;
 
-/**
- * Réglages de la plateforme modifiables par la DSHN (clé / valeur), mis en cache.
- */
+/** Réglage de la plateforme (clé / valeur), modifiable par la DSHN. */
 class Parametre extends Model
 {
     protected $table = 'parametres';
 
+    protected $primaryKey = 'cle';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
     protected $fillable = ['cle', 'valeur'];
 
-    private const CACHE = 'parametres';
-
-    public static function valeur(string $cle, mixed $defaut = null): mixed
+    public static function valeur(string $cle, ?string $defaut = null): ?string
     {
-        try {
-            $tous = Cache::rememberForever(self::CACHE, fn () => static::pluck('valeur', 'cle')->all());
-        } catch (Throwable) {
-            return $defaut; // base pas encore migrée : valeur par défaut
-        }
-
-        return $tous[$cle] ?? $defaut;
+        return static::query()->whereKey($cle)->value('valeur') ?? $defaut;
     }
 
-    public static function definir(string $cle, mixed $valeur): void
+    public static function definir(string $cle, ?string $valeur): void
     {
-        static::updateOrCreate(['cle' => $cle], ['valeur' => (string) $valeur]);
-        Cache::forget(self::CACHE);
+        static::query()->updateOrCreate(['cle' => $cle], ['valeur' => $valeur]);
     }
 }

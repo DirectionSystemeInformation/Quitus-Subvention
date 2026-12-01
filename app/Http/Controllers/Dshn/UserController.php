@@ -54,7 +54,8 @@ class UserController extends Controller
             'created',
             "a créé le compte {$user->name} (".self::ROLE_LABELS[$data['role']].')',
             $user->id,
-            $user->name
+            $user->name,
+            sujet: $user
         );
 
         return back()->with('status', 'Compte créé.');
@@ -89,6 +90,7 @@ class UserController extends Controller
             $user->password = Hash::make($data['password']);
         }
 
+        $modifications = ActivityLog::modifications($user, ['name' => 'Nom', 'email' => 'E-mail', 'role' => 'Rôle', 'password' => 'Mot de passe']);
         $user->save();
 
         if (in_array('rôle', $changes, true) || in_array('mot de passe', $changes, true)) {
@@ -104,7 +106,9 @@ class UserController extends Controller
                 'updated',
                 "a modifié le compte {$user->name} (" . implode(', ', $changes) . ')',
                 $user->id,
-                $user->name
+                $user->name,
+                sujet: $user,
+                details: ['modifications' => $modifications]
             );
         }
 
@@ -124,7 +128,7 @@ class UserController extends Controller
         \App\Support\JournalSecurite::enregistrer('compte_supprime', 'critique', "Compte supprimé : {$user->email} ({$user->role})", Auth::user(), ['compte_id' => $id]);
         $user->delete();
 
-        ActivityLog::record('deleted', "a supprimé le compte {$name}", $id, $name);
+        ActivityLog::record('deleted', "a supprimé le compte {$name}", $id, $name, sujet: $user);
 
         return back()->with('status', 'Compte supprimé.');
     }

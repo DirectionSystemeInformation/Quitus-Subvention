@@ -1,15 +1,20 @@
-@extends('layouts.dashboard', ['active' => auth()->user()->isDshn() ? 'reports' : 'documents'])
+@extends('layouts.dashboard', ['active' => $report->type === 'rapport_activite' ? 'reports' : 'programmes'])
 @section('title', $title)
-@push('styles')<link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">@endpush
 @section('content')
     <nav class="breadcrumb" aria-label="Fil d’Ariane">
-        <a href="{{ auth()->user()->isDshn() ? role_route('reports.index') : route('documents.index', ['type' => $type, 'annee' => $report->year]) }}">← Rapports & programmes</a>
+        @php $rubrique = \App\Http\Controllers\Dshn\ReportController::SECTIONS[\App\Http\Controllers\Dshn\ReportController::sectionDuType($report->type)]; @endphp
+        @if (auth()->user()->isDgf())
+            <a href="{{ route('dgf.federations.show', $report->user_id) }}">← {{ $report->user->federation_name }}</a>
+        @else
+            <a href="{{ auth()->user()->isDshn() ? role_route($rubrique['route']) : route('documents.index', ['type' => $type, 'annee' => $report->year]) }}">← {{ $rubrique['titre'] }}</a>
+        @endif
         <span class="breadcrumb-separator">/</span><span>Document #{{ $report->id }}</span>
     </nav>
     <x-page-heading :title="$title.' '.$report->year" :eyebrow="'Dossier de subvention · Campagne '.$campaignYear" :description="$report->user->federation_name">
         <x-status-badge :status="$report->status" />
     </x-page-heading>
-    <nav class="record-section-nav" aria-label="Dans ce document"><a href="#recordContent">Contenu du document</a><a href="#recordRelated">Documents du dossier</a><a href="#recordDecision">{{ auth()->user()->isDshn() ? 'Décision et suivi' : 'Statut et suivi' }}</a></nav>
+    <nav class="record-section-nav" aria-label="Dans ce document"><a href="#recordContent">Contenu du document</a>@if ($bilan)<a href="#recordBilan">Prévu / réalisé</a>@endif<a href="#recordRelated">Documents du dossier</a><a href="#recordDecision">{{ auth()->user()->isDshn() ? 'Décision et suivi' : 'Statut et suivi' }}</a></nav>
     @if ($report->status === 'rejete' && $report->rejection_reason)
         <section class="record-rejection"><h2>Motif du rejet</h2><p>{{ $report->rejection_reason }}</p></section>
     @endif
@@ -26,9 +31,9 @@
                             <h2 class="axe-heading">Axe {{ $axeGroup['number'] ?? $axeGroup['axe'] }}@if ($axeGroup['label_parts']['description']) : {{ $axeGroup['label_parts']['description'] }}@endif</h2>
                             @foreach ($axeGroup['sous_axes'] as $sousAxe)
                                 <h3 class="sousaxe-heading">{{ $sousAxe['sous_axe_code'] }} : {{ $sousAxe['sous_axe_label'] }}</h3>
-                                <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau : défilement horizontal disponible"><table class="pb-table"><thead><tr><th scope="col">Activité</th><th scope="col">Montant (FCFA)</th><th scope="col">Partenaires (FCFA)</th><th scope="col">Date</th><th scope="col">Observations</th></tr></thead><tbody>
+                                <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau : défilement horizontal disponible"><table class="pb-table"><thead><tr><th scope="col">Activité</th><th scope="col">Montant (FCFA)</th><th scope="col">Partenaires (FCFA)</th><th scope="col">Période</th><th scope="col">Observations</th></tr></thead><tbody>
                                     @foreach ($sousAxe['lines'] as $line)
-                                        <tr><td>{{ $line->designation ?: 'Non renseignée' }}</td><td>{{ $line->montant !== null ? number_format((float) $line->montant, 0, ',', ' ') : '-' }}</td><td>{{ is_numeric($line->contribution_partenaires) ? number_format((float) $line->contribution_partenaires, 0, ',', ' ') : ($line->contribution_partenaires ?: '-') }}</td><td>{{ optional($line->date)->format('d/m/Y') ?? '-' }}</td><td>{{ $line->observations ?: '-' }}</td></tr>
+                                        <tr><td>{{ $line->designation ?: 'Non renseignée' }}</td><td>{{ $line->montant !== null ? number_format((float) $line->montant, 0, ',', ' ') : '-' }}</td><td>{{ is_numeric($line->contribution_partenaires) ? number_format((float) $line->contribution_partenaires, 0, ',', ' ') : ($line->contribution_partenaires ?: '-') }}</td><td>{{ $line->periode() ?? '-' }}</td><td>{{ $line->observations ?: '-' }}</td></tr>
                                     @endforeach
                                 </tbody></table></div>
                             @endforeach
@@ -37,6 +42,12 @@
                     <div class="report-totals"><div class="report-totals-row"><span>Montant total</span><strong>{{ number_format((float) $totalMontant, 0, ',', ' ') }} FCFA</strong></div><div class="report-totals-row"><span>Contribution des partenaires</span><strong>{{ number_format((float) $totalContribution, 0, ',', ' ') }} FCFA</strong></div></div>
                 @endif
             </section>
+            @if ($bilan)
+                <section class="platform-panel" id="recordBilan" style="margin-top: 24px;" aria-labelledby="recordBilanTitre">
+                    <h2 id="recordBilanTitre">Prévu / réalisé {{ $report->year }}</h2>
+                    @include('bilan.prevu-realise', ['bilan' => $bilan, 'compact' => false])
+                </section>
+            @endif
             <section class="platform-panel" id="recordRelated" style="margin-top: 24px;">
                 <h2>Les autres documents du dossier</h2>
                 @forelse ($relatedReports as $related)
@@ -67,6 +78,7 @@
                 @if (auth()->user()->isDshn() && $report->file_path)<a class="btn" href="{{ role_route('reports.download', $report) }}">Pièce originale jointe</a>@endif
             </section>
             <x-record-history :record="$report" />
+            <x-historique-dossier :sujet="$report" />
         </aside>
     </div>
 @endsection

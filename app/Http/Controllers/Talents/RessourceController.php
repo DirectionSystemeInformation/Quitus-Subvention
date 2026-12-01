@@ -94,7 +94,7 @@ abstract class RessourceController extends Controller implements HasMiddleware
 
         return view('suivi.ressources.index', [
             'c' => $this->config(),
-            'objets' => $query->paginate(20)->withQueryString(),
+            'objets' => $query->paginate(10)->withQueryString(),
             'colonnes' => $this->colonnes(),
             'filtres' => $this->filtres(),
             'federations' => $this->lieAuTalent && $request->user()->aAccesNational() ? Federation::orderBy('sigle')->get() : collect(),

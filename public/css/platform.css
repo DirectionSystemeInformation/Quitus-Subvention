@@ -22,7 +22,7 @@
 
 /* Barre latérale : vert profond, filet tricolore, repère or sur l'entrée active */
 .platform-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow-y: auto; z-index: 1000; padding: 0 14px 16px; color: #e4efe9; background: linear-gradient(180deg, var(--brand-800) 0%, var(--brand-900) 60%, var(--brand-950) 100%); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }
-.platform-sidebar::before { content: ''; display: block; height: 6px; margin: 0 -14px; flex-shrink: 0; background: var(--flag-band); }
+.platform-sidebar::before { content: ''; display: block; height: 6px; margin: 0 -14px; flex-shrink: 0; background: var(--flag-ribbon); }
 /* Étoile du drapeau en filigrane, en bas de la barre latérale */
 .platform-sidebar::after { content: ''; position: absolute; right: -70px; bottom: -40px; width: 260px; height: 250px; background: var(--flag-star) center / contain no-repeat; opacity: .05; transform: rotate(-12deg); pointer-events: none; }
 .platform-sidebar > * { position: relative; z-index: 1; }
@@ -227,7 +227,7 @@
 .action-card-link .ui-icon { width: 15px; height: 15px; transition: transform .15s; }
 .platform-action-card:hover .action-card-link .ui-icon { transform: translateX(3px); }
 .platform-feature { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 20px; padding: 26px 30px 26px 36px; border-radius: var(--radius-lg); background: linear-gradient(120deg, var(--brand-900), var(--brand-700) 70%, var(--brand-600)); color: #fff; box-shadow: var(--shadow-sm); }
-.platform-feature::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--flag-band); }
+.platform-feature::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--flag-ribbon-vertical); }
 .platform-feature::after { content: ''; position: absolute; right: 40px; top: 50%; width: 170px; height: 162px; background: var(--flag-star) center / contain no-repeat; opacity: .14; transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
 .platform-feature > * { position: relative; z-index: 1; }
 .platform-feature .platform-eyebrow { color: var(--gold-500); margin-bottom: 6px; }
@@ -1087,7 +1087,7 @@
 .doc-closed-note { flex-basis: 100%; margin: 0; padding: 10px 14px; background: #fff7e8; border: 1px solid #f1dcad; border-radius: 10px; color: #7a4d00; font-size: 13px; line-height: 1.55; }
 
 /* Fiche fédération (administration) : ouvertures exceptionnelles de saisie. */
-.ouv-card { margin-bottom: 24px; scroll-margin-top: 20px; }
+.ouv-card { margin-bottom: 24px; }
 .ouv-intro { margin: 0 0 14px; color: var(--text-secondary); font-size: 13px; line-height: 1.6; }
 .ouv-intro strong { color: var(--text-primary); }
 .ouv-empty { margin: 0 0 16px; padding: 12px 14px; border: 1px dashed #d6e2da; border-radius: 10px; color: var(--text-secondary); font-size: 13px; }
@@ -1106,6 +1106,11 @@
 .ouv-form .form-group { margin: 0; }
 .ouv-form .ouv-motif-field { grid-column: 1 / -1; }
 .ouv-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+/* Justification des activités : un bloc par programme réaménagé. */
+.jus-programme + .jus-programme { margin-top: 14px; }
+.jus-programme .ouv-list { margin-bottom: 10px; }
+.jus-programme .ouv-body .jus-alerte { color: #912018; font-weight: 600; }
+.ouv-form.is-court { grid-template-columns: minmax(0, 1fr) 190px; }
 @media (max-width: 760px) {
     .ouv-form { grid-template-columns: minmax(0, 1fr); }
     .ouv-list li { flex-wrap: wrap; }
@@ -1146,6 +1151,7 @@ a.dash-kpi:hover { background: var(--surface-2); }
 .dash-card-header a { font-size: 13.5px; font-weight: 600; color: var(--brand-600); text-decoration: none; white-space: nowrap; }
 .dash-card-header a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dash-card-header small { font-size: 12.5px; color: var(--ink-3); }
+.dash-card-links { display: flex; gap: 14px; }
 .dash-card-body { flex: 1; padding: 18px 20px; }
 .dash-chart { position: relative; width: 100%; }
 .dash-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 160px; color: var(--ink-3); font-size: 14px; text-align: center; }
@@ -1194,15 +1200,270 @@ a.dash-kpi:hover { background: var(--surface-2); }
     .dash-timeline time { width: 84px; }
 }
 
-/* Délai de soumission des pièces justificatives */
-.delai-pill { display: inline-flex; align-items: center; margin-top: 4px; padding: 2px 9px; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface-2); color: var(--ink-3); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.delai-pill.is-proche { background: var(--warning-bg); border-color: var(--warning-line); color: var(--warning); }
-.delai-pill.is-depasse { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
-td > .delai-pill { display: flex; width: max-content; }
+/* ==========================================================================
+   Téléphone : tableaux en cartes (une ligne = une carte, libellé au-dessus de
+   chaque valeur). La classe is-cartes et les libellés sont posés par
+   interactions.js à partir des en-têtes ; la file des rapports DSHN garde
+   son propre rendu (.platform-queue).
+   ========================================================================== */
+@media (max-width: 700px) {
+    .platform-app table.is-cartes { width: 100%; min-width: 0 !important; table-layout: auto; }
+    .platform-app table.is-cartes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .platform-app table.is-cartes :is(tbody, tfoot) { display: block; }
+    .platform-app table.is-cartes tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 14px 16px; border-top: 1px solid var(--line-soft); }
+    .platform-app table.is-cartes tbody tr:first-child { border-top: 0; }
+    .platform-app table.is-cartes :is(td, th) { display: block; min-width: 0; padding: 0 !important; border: 0 !important; background: none; text-align: left !important; white-space: normal !important; overflow-wrap: anywhere; }
+    .platform-app table.is-cartes :is(td, th):empty { display: none; }
+    .platform-app table.is-cartes tr > :is(td, th):first-child,
+    .platform-app table.is-cartes .is-actions,
+    .platform-app table.is-cartes [colspan] { grid-column: 1 / -1; }
+    .platform-app table.is-cartes tbody tr > td:first-child { color: var(--ink); font-weight: 650; }
+    .platform-app table.is-cartes td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--ink-3); font-size: 12.5px; font-weight: 500; }
+    .platform-app table.is-cartes tbody tr > td:first-child::before { display: none; }
+    /* Colonne N° en tête de carte : discrète, préfixée « N° ». */
+    .platform-app table.is-cartes tbody tr > td.is-num:first-child { color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+    .platform-app table.is-cartes tbody tr > td.is-num:first-child::before { content: 'N° '; display: inline; margin: 0; font-size: inherit; color: inherit; }
+    .platform-app table.is-cartes .is-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .platform-app table.is-cartes .is-actions > * { flex: 1 1 auto; }
+    .platform-app table.is-cartes .is-actions :is(.btn, .security-btn) { width: 100%; justify-content: center; }
+    .platform-app table.is-cartes tfoot tr { background: var(--surface-2); }
+    .platform-app .table-responsive:has(> table.is-cartes) { overflow: visible; }
 
-/* Avis du délai de justification après la déclaration d'une activité sans pièce */
-.avis-delai .modal-box { max-width: 500px; text-align: center; }
-.avis-delai-icone { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 12px; border-radius: 50%; background: var(--warning-bg); color: var(--warning); font-size: 24px; }
-.avis-delai h3 { margin-bottom: 12px; }
-.avis-delai #avisDelaiTexte p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.55; }
-.avis-delai .modal-actions { justify-content: center; margin-top: 18px; }
+    /* Boutons à long libellé : retour à la ligne plutôt que débordement. */
+    .platform-app :is(.btn, .security-btn) { max-width: 100%; white-space: normal; text-align: center; }
+
+    /* Compteurs : côte à côte et compacts au lieu d'une grande carte chacun. */
+    .platform-app .market-stats { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; }
+    .platform-app .market-stat { padding: 12px 14px; }
+}
+
+/* Nom du compte : plus de place avant la coupure, nom complet au survol. */
+.platform-usermenu-toggle { max-width: 340px; }
+
+/* Tableau de bord fédération : graphiques sans données remplacés par une seule ligne. */
+.dash-empty-line { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 14px 18px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius-lg); color: var(--ink-3); font-size: 14px; }
+.dash-empty-line .bi { color: var(--brand-500); font-size: 18px; }
+
+/* Téléphone : compteurs du tableau de bord sur deux colonnes, plus compacts. */
+@media (max-width: 560px) {
+    .platform-app .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .platform-app .dash-kpi, .platform-app .dash-kpi:nth-child(n) { gap: 10px; padding: 14px 12px; border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+    .platform-app .dash-kpi:nth-child(2n) { border-right: 0; }
+    .platform-app .dash-kpi:nth-last-child(-n + 2):nth-child(2n + 1), .platform-app .dash-kpi:nth-last-child(-n + 2):nth-child(2n + 1) ~ .dash-kpi { border-bottom: 0; }
+    .platform-app .dash-kpi-icon { width: 34px; height: 34px; flex-shrink: 0; }
+    .platform-app .dash-kpi-text strong { font-size: 18px; }
+    .platform-app .dash-kpi-text small { font-size: 12.5px; line-height: 1.3; }
+}
+
+/* Campagne, étape 3 : aperçu des fédérations retenues avant la pondération. */
+.eligibilite-apercu { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+.eligibilite-apercu li { padding: 10px 14px; border-radius: 10px; background: #f5f9f6; border: 1px solid #dfeae3; color: var(--text-primary); }
+.eligibilite-apercu li.is-attention { background: #fffbeb; border-color: #fde68a; color: #7a4d00; }
+
+/* Pondération (étape 4) : liste des fédérations retenues, puis une page par fédération. */
+.ponderation-list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 14px; }
+.ponderation-list-head p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+.ponderation-list-head .al-progress { flex: 0 1 220px; height: 8px; overflow: hidden; border-radius: 999px; background: #e6ede8; }
+.ponderation-list-head .al-progress span { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
+.ponderation-list tbody tr[data-href] { cursor: pointer; }
+.ponderation-list tbody tr[data-href]:hover { background: #f5f9f6; }
+.ponderation-list-arrete, .ponderation-list-count { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 12.5px; }
+.ponderation-list-count { display: inline; margin-left: 6px; }
+.ponderation-list-action { width: 1%; text-align: right; white-space: nowrap; }
+
+.ponderation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 42%); gap: 20px; align-items: start; }
+.ponderation-page .score-federation-page { border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #fff); }
+.ponderation-page .score-rubrics { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.ponderation-page .campaign-save-bar { gap: 10px; }
+.ponderation-page .campaign-save-bar p { margin-right: auto; }
+/* Panneau fixe : score en haut, dossier de la fédération dessous (défilement interne). */
+.ponderation-aside { position: sticky; top: calc(var(--topbar-h) + 16px); display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - var(--topbar-h) - 128px); }
+.ponderation-score-card { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 24px; align-items: end; padding: 14px 18px; border: 1px solid #dfeae3; border-radius: 14px; background: #f5f9f6; }
+.ponderation-score-card .ponderation-progress, .ponderation-score-card .ponderation-arrete { grid-column: 1 / -1; }
+.ponderation-aside-label { margin: 0 0 2px; color: var(--text-secondary); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ponderation-score { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.2; }
+.ponderation-score strong { color: var(--color-primary); font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ponderation-categorie { margin: 0 0 3px; color: var(--text-primary); font-size: 19px; font-weight: 800; line-height: 1.25; }
+.ponderation-progress { margin: 8px 0 0; color: var(--text-secondary); font-size: 13px; }
+.ponderation-progress.is-complete { color: var(--color-primary); font-weight: 650; }
+.ponderation-arrete { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.ponderation-dossier { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-top: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface, #fff); }
+.ponderation-dossier > .ponderation-aside-label { padding: 0 18px; }
+.dossier-onglets { flex: none; display: flex; gap: 2px; padding: 4px 10px 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
+.dossier-onglet { flex: none; margin-bottom: -1px; padding: 9px 10px; white-space: nowrap; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-secondary); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.dossier-onglet span { font-weight: 500; }
+.dossier-onglet:hover { color: var(--text-primary); }
+.dossier-onglet[aria-selected="true"] { border-bottom-color: var(--color-primary); color: var(--color-primary); }
+.dossier-onglet:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: 6px; }
+.dossier-panneau { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 18px; }
+.dossier-panneau[hidden] { display: none; }
+.dossier-panneau:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.dossier-entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dossier-entete h3 { margin: 0; color: var(--text-primary); font-size: 15px; font-weight: 750; }
+.dossier-meta { margin: 4px 0 0; color: var(--text-secondary); font-size: 12.5px; }
+.dossier-resume h4 { margin: 16px 0 6px; color: var(--text-primary); font-size: 12.5px; font-weight: 700; }
+.dossier-indicateurs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.dossier-indicateurs div { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fafcfb; }
+.dossier-indicateurs dt { color: var(--text-secondary); font-size: 11.5px; }
+.dossier-indicateurs dd { margin: 2px 0 0; color: var(--text-primary); font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.dossier-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.dossier-table th, .dossier-table td { padding: 5px 6px; border-bottom: 1px solid #edf1ee; text-align: right; }
+.dossier-table thead th { color: var(--text-secondary); font-size: 11.5px; font-weight: 650; }
+.dossier-table thead th:first-child, .dossier-table th[scope="row"] { padding-left: 0; text-align: left; font-weight: 550; }
+.dossier-ligne { margin: 0 0 4px; color: var(--text-primary); font-size: 12.5px; line-height: 1.55; }
+.dossier-texte { margin: 0; padding: 8px 10px; border: 1px solid #edf1ee; border-radius: 8px; background: #fafcfb; color: var(--text-primary); font-size: 12.5px; line-height: 1.55; white-space: pre-line; }
+.dossier-resume h4.dossier-axe { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.dossier-axe span:last-child { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.dossier-lignes { margin: 0; padding: 0; list-style: none; }
+.dossier-lignes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid #edf1ee; color: var(--text-primary); font-size: 12.5px; line-height: 1.45; }
+.dossier-lignes small { grid-column: 1 / -1; color: var(--text-secondary); font-size: 11.5px; }
+.dossier-lignes-montant { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dossier-code { margin-right: 4px; color: var(--text-secondary); font-weight: 650; }
+.dossier-vide { margin: 10px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.dossier-actions { display: flex; gap: 16px; margin-top: 14px; font-size: 13px; font-weight: 650; }
+.dossier-actions a { color: var(--color-primary); }
+@media (max-width: 980px) {
+    .ponderation-layout { grid-template-columns: minmax(0, 1fr); }
+    .ponderation-aside { position: static; order: -1; max-height: none; }
+    .dossier-panneau { max-height: 55vh; }
+    .dossier-onglet { padding: 9px 8px; font-size: 13px; }
+}
+
+/* Pagination des tableaux (pagination-tableaux.js). */
+.is-page-cachee { display: none !important; }
+.tableau-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.tableau-pagination-resume { margin: 0; color: var(--text-secondary, #5a6a62); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tableau-pagination-pages { display: flex; align-items: center; gap: 4px; }
+.tableau-pagination-bouton { min-width: 34px; height: 34px; padding: 0 10px; border: 1px solid var(--line, #e3ebe6); border-radius: 9px; background: var(--surface, #fff); color: var(--ink, #10231a); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.tableau-pagination-bouton:hover:not(:disabled) { border-color: var(--brand-600, #007a3d); color: var(--brand-700, #006b35); }
+.tableau-pagination-bouton.is-active { border-color: var(--brand-600, #007a3d); background: var(--brand-600, #007a3d); color: #fff; }
+.tableau-pagination-bouton:disabled { opacity: .4; cursor: default; }
+.tableau-pagination-ellipse { padding: 0 4px; color: var(--text-secondary, #5a6a62); }
+
+/* Rappel de session de dépôt (campagne, étape 11). */
+.session-rappel { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fffbeb; color: #7a4d00; font-size: 14px; }
+.session-rappel.is-ouverte { background: #f1f7f3; color: var(--brand-700, #006b35); }
+.session-rappel a { margin-left: 6px; font-weight: 700; }
+
+/* Délais et sessions (DSHN). */
+.delais-card { margin-bottom: 24px; }
+.delais-intro { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; line-height: 1.6; max-width: 820px; }
+.delais-intro strong { color: var(--text-primary); }
+.delais-form { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 16px; }
+.delais-form .form-group { margin: 0; }
+.delais-jours { display: flex; align-items: center; gap: 10px; }
+.delais-jours .form-input { width: 110px; }
+.delais-jours span { color: var(--text-secondary); font-size: 14px; }
+.delais-sessions { margin-bottom: 18px; }
+.delais-actions { width: 1%; white-space: nowrap; }
+.delais-actions form { display: inline; margin: 0 0 0 6px; }
+.delais-session-form { grid-template-columns: 240px 120px 1fr 1fr; }
+@media (max-width: 760px) { .delais-session-form { grid-template-columns: minmax(0, 1fr); } }
+
+/* Avis : cloche de l'en-tête (avis.js) et page « Avis ». */
+.platform-avis { position: relative; }
+.platform-avis-toggle { position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface); color: var(--ink-2); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.platform-avis-toggle:hover, .platform-avis.is-open .platform-avis-toggle { border-color: var(--brand-200); box-shadow: var(--shadow-xs); color: var(--brand-600); }
+.platform-avis-toggle:focus-visible { outline: none; box-shadow: var(--ring); }
+.platform-avis-toggle .ui-icon { width: 20px; height: 20px; }
+.platform-avis-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid var(--surface); border-radius: var(--radius-full); background: var(--danger); color: #fff; font-size: 11px; font-weight: 750; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.platform-avis-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 1200; width: 380px; max-height: min(560px, calc(100vh - var(--topbar-h) - 24px)); overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-md); }
+.platform-avis-panel[hidden] { display: none; }
+.platform-avis-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
+.platform-avis-head strong { color: var(--ink); font-size: 14px; }
+.platform-avis-head button { padding: 0; border: 0; background: none; color: var(--brand-600); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.platform-avis-head button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.platform-avis-vide { margin: 0; padding: 18px 12px; color: var(--ink-3); font-size: 13.5px; text-align: center; }
+.platform-avis-all { display: block; margin-top: 4px; padding: 10px; border-top: 1px solid var(--line-soft); color: var(--brand-600); font-size: 13.5px; font-weight: 650; text-align: center; text-decoration: none; }
+.platform-avis-all:hover { background: var(--brand-50); border-radius: var(--radius-sm); }
+.avis-ligne { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 10px; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; }
+.avis-ligne:hover { background: var(--brand-50); color: var(--ink); }
+.avis-ligne-icone { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-full); background: var(--info-bg); color: var(--info); }
+.avis-ligne.ton-succes .avis-ligne-icone { background: var(--success-bg); color: var(--success); }
+.avis-ligne.ton-alerte .avis-ligne-icone { background: var(--danger-bg); color: var(--danger); }
+.avis-ligne-icone .ui-icon { width: 17px; height: 17px; }
+.avis-ligne-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.avis-ligne-texte strong { color: var(--ink); font-size: 13.5px; font-weight: 650; line-height: 1.3; }
+.avis-ligne:not(.is-unread) .avis-ligne-texte strong { font-weight: 550; color: var(--ink-2); }
+.avis-ligne-texte > span { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.avis-ligne-texte small { color: var(--ink-3); font-size: 12px; }
+.avis-ligne-details { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 2px; padding-left: 10px; border-left: 2px solid var(--line); }
+.avis-ligne-details span { color: var(--ink-2); font-size: 12.5px; }
+.avis-ligne-point { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: var(--radius-full); background: var(--brand-600); }
+.avis-barre { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.avis-barre .platform-tabs { margin-bottom: 0; }
+.avis-liste { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.avis-liste .avis-ligne { padding: 14px 12px; border-bottom: 1px solid var(--line-soft); border-radius: 0; }
+.avis-liste .avis-ligne:last-child { border-bottom: 0; }
+.avis-liste .avis-ligne-texte strong { font-size: 14.5px; }
+.avis-liste .avis-ligne-texte > span { font-size: 14px; }
+@media (max-width: 640px) {
+    .platform-avis-panel { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; max-height: calc(100vh - 72px); }
+}
+
+/* Bilan prévu / réalisé (page du rapport d'activité, panneau de la pondération). */
+.bilan-indicateurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
+.bilan-indicateurs div { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fafcfb; }
+.bilan-indicateurs dt { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+.bilan-indicateurs dd { margin: 3px 0 0; color: var(--ink); font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bilan-indicateurs small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12px; }
+.bilan .is-over { color: var(--danger); }
+.bilan .is-under { color: var(--info); }
+.bilan-reference { margin: 10px 0 14px; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+.platform-app .bilan-table th, .platform-app .bilan-table td { padding: 11px 10px; }
+.bilan-table td:first-child { min-width: 200px; }
+.bilan-table td small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12px; }
+.bilan-table .is-amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bilan-table .status-badge { white-space: nowrap; }
+.bilan-table tfoot th, .bilan-table tfoot td { border-top: 2px solid var(--line); font-weight: 750; }
+.bilan-sous-titre { margin: 18px 0 6px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.bilan-lignes { margin: 0; padding: 0; list-style: none; }
+.bilan-lignes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.bilan-lignes small { grid-column: 1 / -1; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bilan-lignes-nom { color: var(--ink); font-weight: 550; }
+.bilan-lignes-montant { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bilan.is-compact .bilan-indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bilan.is-compact .bilan-indicateurs div { padding: 8px 10px; }
+.bilan.is-compact .bilan-indicateurs dd { font-size: 15px; }
+.bilan.is-compact .bilan-indicateurs dt { font-size: 11.5px; }
+.bilan.is-compact .bilan-reference { font-size: 11.5px; }
+.bilan.is-compact .status-badge { font-size: 11px; }
+@media (max-width: 900px) {
+    .bilan-indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Historique d'un dossier (journal d'activité) */
+.historique-dossier h2 { font-size: 16px; margin-bottom: 12px; }
+.historique-dossier ol { list-style: none; margin: 0; padding-left: 6px; max-height: 420px; overflow-y: auto; }
+.historique-dossier ol > li { position: relative; padding: 0 0 14px 20px; border-left: 2px solid var(--line); }
+.historique-dossier ol > li:last-child { padding-bottom: 0; border-left-color: transparent; }
+.historique-dossier ol > li::before { content: ''; position: absolute; left: -7px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid #b9c7be; }
+.historique-dossier li.is-validated::before { background: var(--brand-600); border-color: var(--brand-600); }
+.historique-dossier li.is-rejected::before, .historique-dossier li.is-deleted::before { border-color: var(--danger); }
+.historique-dossier li.is-created::before { border-color: #1d5aa6; }
+.historique-dossier time { display: block; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.historique-dossier p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.historique-dossier p strong { color: var(--ink); }
+.historique-modifs { margin: 4px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-3); }
+.historique-modifs del { color: var(--danger); }
+.historique-modifs ins { color: var(--brand-700, #006233); text-decoration: none; font-weight: 600; }
+.historique-vide { color: var(--ink-3); font-size: 13.5px; }
+
+/* Choix de la présentation (statistiques, journaux) : contrôle segmenté */
+.vue-bascule { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, #f3f6f4); }
+.vue-bascule-option { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 9px; color: var(--ink-2); font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.vue-bascule-option:hover { color: var(--ink); background: rgb(0 0 0 / .04); }
+.vue-bascule-option.is-active { background: var(--surface); color: var(--brand-700, #006233); box-shadow: 0 1px 3px rgb(16 35 26 / .14); }
+.vue-bascule-option:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+
+/* Pagination serveur : résumé « 11–20 sur 57 » à gauche, pages à droite */
+.pagination-bloc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.pagination-bloc .pagination { margin: 0; }
+
+/* Pagination serveur (liens) : même apparence que les boutons de la pagination des tableaux */
+a.tableau-pagination-bouton, span.tableau-pagination-bouton { color: var(--ink, #10231a); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; line-height: 1; }
+a.tableau-pagination-bouton:hover { border-color: var(--brand-600, #007a3d); color: var(--brand-700, #006b35); }
+span.tableau-pagination-bouton.is-active { cursor: default; }
+.tableau-pagination-bouton.is-desactive { opacity: .4; cursor: default; }
+.platform-pagination .tableau-pagination, .card-footer .tableau-pagination { margin-top: 0; }
+span.tableau-pagination-bouton.is-active { color: #fff; }

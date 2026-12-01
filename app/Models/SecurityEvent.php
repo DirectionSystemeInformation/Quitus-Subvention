@@ -40,6 +40,18 @@ class SecurityEvent extends Model
 
     protected $casts = ['details' => 'array', 'created_at' => 'datetime'];
 
+    /** Nombre de fois où l'événement s'est produit (refus répétés regroupés sur une heure). */
+    public function occurrences(): int
+    {
+        return (int) ($this->details['occurrences'] ?? 1);
+    }
+
+    /** Total d'occurrences d'une requête (les lignes regroupées comptent pour leur nombre réel). */
+    public static function totalOccurrences($requete): int
+    {
+        return (int) (clone $requete)->get(['details'])->sum(fn (self $e) => $e->occurrences());
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

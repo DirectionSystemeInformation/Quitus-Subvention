@@ -91,7 +91,7 @@
                 <th class="num">N°</th>
                 <th>ACTIVITE</th>
                 <th class="montant" style="text-align: center">MONTANT</th>
-                <th class="date">DATE DE L’ACTIVITE</th>
+                <th class="date">PÉRIODE PRÉVUE</th>
                 <th class="delai">DELAI DE JUSTIFICATION</th>
             </tr>
         </thead>
@@ -101,8 +101,8 @@
                     <td class="num">{{ $index + 1 }}</td>
                     <td>{{ $ligne->designation ?: $ligne->sous_axe_label }}</td>
                     <td class="montant">{{ \App\Support\Quitus::fcfa((float) $ligne->montant) }}</td>
-                    <td class="date">{{ $ligne->date?->format('d/m/Y') }}</td>
-                    <td class="delai">{{ $ligne->delai_justification?->format('d/m/Y') }}</td>
+                    <td class="date">{{ $ligne->periode() }}</td>
+                    <td class="delai">{{ \App\Support\Delais::joursPour($quitus->allocation) }} jours après la fin</td>
                 </tr>
             @empty
                 <tr><td class="num">1</td><td></td><td class="montant"></td><td class="date"></td><td class="delai"></td></tr>

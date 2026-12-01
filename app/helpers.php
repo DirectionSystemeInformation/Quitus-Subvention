@@ -48,3 +48,35 @@ if (! function_exists('role_route')) {
         return route("{$prefix}.{$suffix}", $parameters, $absolute);
     }
 }
+
+if (! function_exists('asset_versionne')) {
+    /**
+     * URL d'un fichier de public/ suivie de sa date de modification (?v=…) : le navigateur
+     * recharge la feuille de style ou le script dès qu'il change, sans Ctrl+F5.
+     */
+    function asset_versionne(string $chemin): string
+    {
+        $fichier = public_path($chemin);
+
+        return asset($chemin).(is_file($fichier) ? '?v='.filemtime($fichier) : '');
+    }
+}
+
+if (! function_exists('images_de_fond')) {
+    /**
+     * Photos de fond de l'accueil et de la page de connexion : toutes les images
+     * déposées dans public/img/fond (JPG, PNG ou WebP), dans l'ordre alphabétique
+     * des noms de fichiers. Elles défilent ; pour en ajouter une, il suffit de
+     * la déposer dans ce dossier.
+     *
+     * @return array<int, string> adresses des images
+     */
+    function images_de_fond(): array
+    {
+        $fichiers = glob(public_path('img/fond/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}'), GLOB_BRACE) ?: [];
+        sort($fichiers, SORT_NATURAL | SORT_FLAG_CASE);
+        $images = array_map(fn ($fichier) => asset_versionne('img/fond/'.basename($fichier)), $fichiers);
+
+        return $images ?: [asset('img/burkina-faso-foot.jpg')];
+    }
+}

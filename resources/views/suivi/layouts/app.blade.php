@@ -98,6 +98,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="{{ asset('js/usermenu.js') }}"></script>
 <script src="{{ asset('js/comportements.js') }}"></script>
+<script src="{{ asset('js/pagination-tableaux.js') }}"></script>
 <script @nonce>
     document.querySelectorAll('select.recherche').forEach(el => new TomSelect(el, {allowEmptyOption: true, maxOptions: 500}));
     document.querySelectorAll('form[data-confirmer]').forEach(f => f.addEventListener('submit', e => {

@@ -3,17 +3,18 @@
 @section('title', $activity->designation ?? 'Activité')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/activity-detail.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/activity-detail.css') }}">
 @endpush
 
 @php
     $statut = $activity->status;
     $pieces = $activity->documents;
     $sansPiece = $pieces->isEmpty();
-    // Une année close (hors ouverture exceptionnelle) se consulte sans modification.
-    $modifiable = $statut !== 'valide' && $exerciceOuvert;
-    $soumettable = $exerciceOuvert && in_array($statut, ['brouillon', 'rejete'], true);
+    // Dépôt fermé (délai du quitus dépassé, sans réouverture) : consultation seule.
+    $depotOuvert = $depot['ouvert'];
+    $modifiable = $statut !== 'valide' && $depotOuvert;
+    $soumettable = $depotOuvert && in_array($statut, ['brouillon', 'rejete'], true);
     $axeParts = $activity->axeLabelParts();
     $jour = fn ($date) => $date?->locale('fr')->translatedFormat('j F Y');
     $fcfa = fn ($montant) => number_format((float) $montant, 0, ',', ' ').' FCFA';
@@ -46,19 +47,12 @@
             'texte' => 'Vos justificatifs sont joints. Soumettez l’activité pour qu’elle soit examinée par la DGF.'],
     };
 
-    if (! $exerciceOuvert && $statut !== 'valide') {
-        $etape = ['ton' => 'neutral', 'titre' => 'Exercice '.$activity->year.' clos',
-            'texte' => 'Cette activité ne peut plus être modifiée, complétée ni soumise. Si nécessaire, l’administration peut rouvrir exceptionnellement cet exercice.'];
-    }
-
-    // Délai de soumission des pièces justificatives (réglé par la DSHN).
-    if ($delai['etat'] === 'depasse') {
-        $etape = ['ton' => 'danger', 'titre' => 'Délai de justification dépassé', 'texte' => \App\Support\DelaiJustification::messageDepasse($activity)];
-    } elseif (in_array($delai['etat'], ['proche', 'en_cours'], true) && $exerciceOuvert) {
-        $etape['texte'] .= ' Pièces justificatives à fournir et activité à soumettre avant le '.$jour($delai['echeance']).' ('.($delai['jours'] === 0 ? 'dernier jour' : $delai['jours'].' jour'.($delai['jours'] > 1 ? 's' : '').' restant'.($delai['jours'] > 1 ? 's' : '')).').';
-        if ($delai['etat'] === 'proche' && in_array($etape['ton'], ['neutral', 'primary'], true)) {
-            $etape['ton'] = 'warning';
-        }
+    // Dépôt fermé : une justification transmise reste examinée par la DGF, mais ne se complète plus.
+    if (! $depotOuvert && $statut === 'soumis') {
+        $etape = ['ton' => 'info', 'titre' => 'En cours d’examen par la DGF',
+            'texte' => 'Soumise le '.$jour($activity->submitted_at).'. Le dépôt étant fermé, les pièces ne peuvent plus être complétées.'];
+    } elseif (! $depotOuvert && $statut !== 'valide') {
+        $etape = ['ton' => 'neutral', 'titre' => $depot['titre'], 'texte' => $depot['texte']];
     }
 
     // Suivi : Brouillon → Soumise → Examen DGF → Validée et versée au rapport.
@@ -88,7 +82,7 @@
                     <span>{{ $activity->sous_axe_label }}</span>
                 </p>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><x-status-badge :status="$statut" /><x-delai-justification :activite="$activity" :complet="true" /></div>
+            <x-status-badge :status="$statut" />
         </header>
 
         {{-- Prochaine étape ------------------------------------------------ --}}
@@ -108,8 +102,8 @@
                 <p>{{ $etape['texte'] }}</p>
             </div>
             <div class="ad-next-actions">
-                @if (! $exerciceOuvert && $statut !== 'valide')
-                    {{-- Exercice clos : aucune action possible. --}}
+                @if (! $depotOuvert && $statut !== 'valide')
+                    {{-- Dépôt fermé : aucune action possible. --}}
                 @elseif ($statut === 'valide')
                     @if ($rapport)
                         <a href="{{ route('activity-form.show', $rapport) }}" class="btn info"><x-ui-icon name="file" /> Voir le rapport d’activité</a>
@@ -129,12 +123,14 @@
 
         <div class="ad-layout">
             <div class="ad-main">
+                @include('activities.partials.prevu-realise')
+
                 {{-- Détails ---------------------------------------------------- --}}
                 <section class="ad-card" aria-labelledby="adDetailsTitle">
                     <h2 id="adDetailsTitle" class="ad-card-title">Détails de l’activité</h2>
                     <dl class="ad-facts">
                         <div class="is-amount">
-                            <dt>Montant</dt>
+                            <dt>Montant réalisé</dt>
                             <dd>{{ $activity->montant !== null ? $fcfa($activity->montant) : 'Non renseigné' }}</dd>
                         </div>
                         <div>
@@ -258,43 +254,16 @@
                         @endif
                     @endif
                 </section>
+                <x-historique-dossier :sujet="$activity" class="ad-card" />
             </aside>
         </div>
     </div>
-
-    @if ($avis = session('avis_delai'))
-        {{-- Activité déclarée sans pièce : la fédération prend connaissance du délai (fermeture par « OK » ou clic sur le fond). --}}
-        <div class="modal-overlay active avis-delai" id="avisDelai" role="alertdialog" aria-modal="true"
-             aria-labelledby="avisDelaiTitre" aria-describedby="avisDelaiTexte">
-            <div class="modal-box">
-                <div class="avis-delai-icone" aria-hidden="true"><i class="bi bi-alarm"></i></div>
-                <h3 id="avisDelaiTitre">Pièces justificatives à fournir</h3>
-                <div id="avisDelaiTexte">
-                    @if ($avis['soumise'] ?? false)
-                        <p>Votre activité est transmise à la DGF, mais <strong>aucune pièce justificative n'y est jointe</strong> :
-                            la DGF ne pourra pas l'examiner sans elles.</p>
-                        <p>Vous disposez de <strong>{{ $avis['duree'] }}</strong> à partir de sa déclaration pour joindre vos pièces,
-                            soit <strong>au plus tard le {{ $avis['echeance'] }}</strong>.</p>
-                    @else
-                        <p>Votre activité est enregistrée, mais <strong>aucune pièce justificative n'y est jointe</strong>.</p>
-                        <p>Vous disposez de <strong>{{ $avis['duree'] }}</strong> à partir de sa déclaration pour joindre vos pièces
-                            et la soumettre à la DGF, soit <strong>au plus tard le {{ $avis['echeance'] }}</strong>.</p>
-                    @endif
-                    <p>Passé ce délai, l'activité ne pourra plus être complétée.</p>
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn primary" id="avisDelaiOk">OK, j'ai compris</button>
-                </div>
-            </div>
-        </div>
-    @endif
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/avis-delai.js') }}"></script>
-    <script src="{{ asset('js/vendor/pdfjs/pdf.min.js') }}"></script>
-    <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
-    <script src="{{ asset('js/pdf-thumbnails.js') }}"></script>
+    <script src="{{ asset_versionne('js/vendor/pdfjs/pdf.min.js') }}"></script>
+    <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset_versionne('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
+    <script src="{{ asset_versionne('js/pdf-thumbnails.js') }}"></script>
     <script @nonce>
         (function () {
             'use strict';

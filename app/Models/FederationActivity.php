@@ -22,13 +22,12 @@ class FederationActivity extends Model
         'observations',
         'status',
         'submitted_at',
-        'delai_depuis',
-        'rappel_j7_at',
-        'rappel_j1_at',
+        'first_submitted_at',
         'rejection_reason',
         'validated_by',
         'validated_at',
         'budget_line_id',
+        'programme_line_id',
     ];
 
     protected function casts(): array
@@ -39,22 +38,8 @@ class FederationActivity extends Model
             'montant' => 'decimal:2',
             'validated_at' => 'datetime',
             'submitted_at' => 'datetime',
-            'delai_depuis' => 'datetime',
-            'rappel_j7_at' => 'datetime',
-            'rappel_j1_at' => 'datetime',
+            'first_submitted_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        // Le délai de justification court à partir de la déclaration de l'activité.
-        static::creating(fn (self $activite) => $activite->delai_depuis ??= now());
-    }
-
-    /** Délai de soumission des pièces justificatives (voir App\Support\DelaiJustification). */
-    public function delaiJustification(): array
-    {
-        return \App\Support\DelaiJustification::etat($this);
     }
 
     public function axeNumber(): ?int
@@ -109,5 +94,11 @@ class FederationActivity extends Model
     public function budgetLine()
     {
         return $this->belongsTo(BudgetLine::class);
+    }
+
+    /** Activité du programme réaménagé que cette activité réalisée justifie. */
+    public function programmeLine()
+    {
+        return $this->belongsTo(BudgetLine::class, 'programme_line_id');
     }
 }

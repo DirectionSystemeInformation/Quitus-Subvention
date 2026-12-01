@@ -45,7 +45,7 @@ class TalentController extends Controller implements HasMiddleware
         }
 
         return view('suivi.talents.index', [
-            'talents' => $query->paginate(20)->withQueryString(),
+            'talents' => $query->paginate(10)->withQueryString(),
             'federations' => $request->user()->aAccesNational() ? Federation::orderBy('sigle')->get() : collect(),
             'disciplines' => Discipline::visiblePar($request->user())->orderBy('nom')->get(),
             'vue' => $request->query('vue', 'liste'),

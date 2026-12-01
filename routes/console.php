@@ -12,5 +12,15 @@ Artisan::command('inspire', function () {
 Illuminate\Support\Facades\Schedule::command('model:prune', ['--model' => [App\Models\SecurityEvent::class]])->daily();
 // Suppression des jetons de réinitialisation de mot de passe expirés.
 Illuminate\Support\Facades\Schedule::command('auth:clear-resets')->everyFifteenMinutes();
-// Rappels aux fédérations : pièces justificatives attendues (7 jours avant l'échéance, puis la veille).
-Illuminate\Support\Facades\Schedule::command('rappels:justification')->dailyAt('07:30')->withoutOverlapping();
+
+// Rappels du matin aux fédérations : délais de justification et sessions de dépôt (voir App\Support\Rappels).
+Illuminate\Support\Facades\Schedule::command('avis:rappels')->dailyAt('07:00');
+// Avis lus effacés après la durée de conservation ; traces de rappels de plus d'un an.
+Illuminate\Support\Facades\Schedule::call(function () {
+    Illuminate\Notifications\DatabaseNotification::whereNotNull('read_at')
+        ->where('read_at', '<', now()->subDays((int) config('avis.conservation_jours', 180)))->delete();
+    App\Models\RappelEnvoye::where('created_at', '<', now()->subYear())->delete();
+})->name('avis:menage')->daily();
+// Journal d'activité : au-delà de la durée de conservation (10 ans par défaut), archivage dans un
+// fichier compressé par année (storage/app/private/archives/journal-activite) puis retrait de la base.
+Illuminate\Support\Facades\Schedule::command('journal:archiver')->monthlyOn(1, '03:00')->withoutOverlapping();

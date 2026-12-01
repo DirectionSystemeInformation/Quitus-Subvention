@@ -19,7 +19,10 @@ class PlatformExperienceTest extends TestCase
     {
         parent::setUp();
         URL::forceRootUrl('http://localhost');
-        UiDatabase::create(); // federation_activities.submitted_at fait partie du schéma commun
+        UiDatabase::create();
+        Schema::table('federation_activities', function (Blueprint $table) {
+            $table->timestamp('submitted_at')->nullable();
+        });
         Schema::table('reports', function (Blueprint $table) {
             $table->foreignId('validated_by')->nullable();
             $table->timestamp('validated_at')->nullable();
@@ -43,12 +46,13 @@ class PlatformExperienceTest extends TestCase
             $this->assertNotEmpty($groups);
             foreach ($groups as $items) {
                 foreach ($items as $item) {
-                    $this->assertTrue(Route::has($item[1]), $item[1]);
+                    $route = ((array) $item[1])[0];
+                    $this->assertTrue(Route::has($route), $route);
                     if ($role !== 'admin') {
-                        $this->assertFalse(str_starts_with($item[1], 'admin.'));
+                        $this->assertFalse(str_starts_with($route, 'admin.'));
                     }
                     if (! in_array($role, ['dgf', 'admin'])) {
-                        $this->assertFalse(str_starts_with($item[1], 'dgf.'));
+                        $this->assertFalse(str_starts_with($route, 'dgf.'));
                     }
                 }
             }
@@ -68,10 +72,10 @@ class PlatformExperienceTest extends TestCase
         $this->report($owner, 'brouillon');
         $this->report($owner, 'soumis', 'programme_budgetise', 2026);
 
-        $this->actingAs($agent)->get(route('dshn.reports.index'))->assertOk()
-            ->assertViewHas('reports', fn ($reports) => $reports->total() === 25 && $reports->count() === 20)
+        $this->actingAs($agent)->get(route('dshn.programmes.index'))->assertOk()
+            ->assertViewHas('reports', fn ($reports) => $reports->total() === 25 && $reports->count() === 10)
             ->assertViewHas('status', 'soumis');
-        $this->get(route('dshn.reports.index', ['q' => 'Cible', 'annee' => 2027, 'type' => 'programme_budgetise']))->assertOk()
+        $this->get(route('dshn.programmes.index', ['q' => 'Cible', 'annee' => 2027, 'type' => 'programme_budgetise']))->assertOk()
             ->assertViewHas('reports', fn ($reports) => $reports->total() === 1 && $reports->first()->id === $target->id)
             ->assertViewHas('counts', fn ($counts) => (int) $counts['total'] === 2 && (int) $counts['valide'] === 1)
             ->assertSee('Cible nationale')->assertDontSee('Autre fédération');
@@ -85,7 +89,7 @@ class PlatformExperienceTest extends TestCase
             $this->report($owner, 'valide');
         }
         $this->report($owner, 'brouillon');
-        $this->actingAs($agent)->get(route('admin.reports.index', ['q' => 'Recherche', 'statut' => 'tous', 'annee' => 2027]))
+        $this->actingAs($agent)->get(route('admin.programmes.index', ['q' => 'Recherche', 'statut' => 'tous', 'annee' => 2027]))
             ->assertOk()->assertViewHas('reports', fn ($reports) => $reports->total() === 21
                 && str_contains($reports->url(2), 'q=Recherche') && str_contains($reports->url(2), 'statut=tous'));
     }

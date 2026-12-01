@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\CampaignAllocation;
 use App\Models\Report;
 use App\Support\ActivityCanvasStructure;
@@ -37,7 +38,7 @@ class ActivityFormController extends Controller
 
         abort_unless(array_key_exists($type, self::TITLES), 404);
 
-        $computedDefaultYear = in_array($type, ['programme_budgetise', 'programme_reamenage'], true) ? now()->year + 1 : now()->year;
+        $computedDefaultYear = in_array($type, ['programme_budgetise', 'programme_reamenage'], true) ? PeriodeSaisie::anneeProposee($type) : now()->year;
 
         $reports = Auth::user()->reports()
             ->where('type', $type)
@@ -114,7 +115,7 @@ class ActivityFormController extends Controller
         // Après un échec de validation, l'année de ce formulaire (et non celle d'un autre).
         $year = (int) ($request->old('form_loaded') === '1' && $request->old('year')
             ? $request->old('year')
-            : $request->query('annee', PeriodeSaisie::anneeDeDroit($type)));
+            : $request->query('annee', PeriodeSaisie::anneeProposee($type)));
 
         // Programmes : année N+1, ou une année rouverte par l'administration. La page
         // des documents explique alors que la saisie de cette année est close.
@@ -144,9 +145,7 @@ class ActivityFormController extends Controller
         $programmeBudgetise = null;
         $reprise = false;
         if ($type === 'programme_reamenage') {
-            $subvention = CampaignAllocation::where('user_id', Auth::id())
-                ->whereHas('campaign', fn ($query) => $query->where('annee_n1', $year))
-                ->value('montant_final');
+            $subvention = $this->subventionAccordee((int) $year);
 
             $programmeBudgetise = Auth::user()->reports()
                 ->where('type', 'programme_budgetise')
@@ -168,7 +167,7 @@ class ActivityFormController extends Controller
             'year' => $year,
             'existingLines' => $existingLines,
             'report' => $report,
-            'subvention' => $subvention !== null ? (float) $subvention : null,
+            'subvention' => $subvention,
             'anneesOuvertes' => PeriodeSaisie::anneesOuvertes(Auth::user(), $type),
             'ouvertures' => PeriodeSaisie::ouvertures(Auth::user(), $type),
             'programmeBudgetise' => $programmeBudgetise,
@@ -186,11 +185,12 @@ class ActivityFormController extends Controller
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'lignes' => ['nullable', 'array'],
             'lignes.*' => ['array', 'max:100'],
-            'lignes.*.*' => ['array:designation,montant,contribution_partenaires,date,observations'],
+            'lignes.*.*' => ['array:designation,montant,contribution_partenaires,date,date_fin,observations'],
             'lignes.*.*.designation' => ['nullable', 'string', 'max:255'],
             'lignes.*.*.montant' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
             'lignes.*.*.contribution_partenaires' => ['nullable', 'string', 'max:255'],
             'lignes.*.*.date' => ['nullable', 'date_format:Y-m-d'],
+            'lignes.*.*.date_fin' => ['nullable', 'date_format:Y-m-d'],
             'lignes.*.*.observations' => ['nullable', 'string', 'max:255'],
         ], [
             'action.required' => 'Choisissez « Enregistrer le brouillon » ou « Confirmer la soumission ».',
@@ -224,7 +224,8 @@ class ActivityFormController extends Controller
             'lignes.*.*.designation' => 'La désignation de l’activité',
             'lignes.*.*.montant' => 'Le montant de l’activité',
             'lignes.*.*.contribution_partenaires' => 'La contribution des partenaires',
-            'lignes.*.*.date' => 'La date de l’activité',
+            'lignes.*.*.date' => 'Le début prévu de l’activité',
+            'lignes.*.*.date_fin' => 'La fin prévue de l’activité',
             'lignes.*.*.observations' => 'Les observations',
         ]);
         $validator->after(function ($validator) use ($request, $sousAxeIndex) {
@@ -251,6 +252,10 @@ class ActivityFormController extends Controller
                         continue;
                     }
                     $filledCount++;
+                    // Période prévue : la fin ne précède pas le début.
+                    if (strtotime((string) ($input['date'] ?? '')) && strtotime((string) ($input['date_fin'] ?? '')) && $input['date_fin'] < $input['date']) {
+                        $validator->errors()->add("lignes.$code.$index.date_fin", "Sous-axe $code, ligne $index : la fin prévue ne peut pas précéder le début.");
+                    }
                     if ($request->input('action') === 'submit') {
                         if (! filled($input['designation'] ?? null)) {
                             $validator->errors()->add("lignes.$code.$index.designation", "Sous-axe $code, ligne $index : renseignez la désignation de l’activité.");
@@ -268,6 +273,29 @@ class ActivityFormController extends Controller
         $validator->after(function ($validator) use ($request, $type) {
             if (filled($request->input('year')) && ! PeriodeSaisie::estOuverte(Auth::user(), $type, $request->input('year'))) {
                 $validator->errors()->add('year', PeriodeSaisie::messageFerme($type, $request->input('year')));
+            }
+        });
+        // Programme réaménagé : ses prévisions restent dans la subvention accordée.
+        // Le brouillon peut dépasser (rien n'est perdu), la soumission non.
+        $validator->after(function ($validator) use ($request, $type) {
+            if ($type !== 'programme_reamenage' || $request->input('action') !== 'submit' || ! filled($request->input('year')) || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $annee = (int) $request->input('year');
+            $subvention = $this->subventionAccordee($annee);
+            if ($subvention === null) {
+                $validator->errors()->add('lignes', "La subvention accordée pour {$annee} n’est pas encore arrêtée : le programme réaménagé pourra être soumis après la validation de la répartition.");
+
+                return;
+            }
+            $total = collect($request->input('lignes') ?? [])
+                ->flatten(1)
+                ->filter(fn ($ligne) => is_array($ligne) && $this->hasContent($ligne))
+                ->sum(fn ($ligne) => (float) ($ligne['montant'] ?? 0));
+            if ($total > $subvention + 0.004) {
+                $fcfa = fn ($montant) => number_format($montant, 0, ',', ' ').' FCFA';
+                $validator->errors()->add('lignes', 'Le programme réaménagé ('.$fcfa($total).') dépasse la subvention accordée ('.$fcfa($subvention).') de '
+                    .$fcfa($total - $subvention).' : réduisez vos prévisions pour rester dans le montant attribué.');
             }
         });
         $data = $validator->validate();
@@ -306,6 +334,7 @@ class ActivityFormController extends Controller
                         'montant' => $input['montant'] ?? null,
                         'contribution_partenaires' => $input['contribution_partenaires'] ?? null,
                         'date' => $input['date'] ?? null,
+                        'date_fin' => $input['date_fin'] ?? null,
                         'observations' => $input['observations'] ?? null,
                     ]);
                 }
@@ -319,12 +348,29 @@ class ActivityFormController extends Controller
                 ->with('status', 'Ce document a déjà été validé et ne peut plus être modifié.');
         }
 
+        $lignes = $report['report']->budgetLines()->count();
+        ActivityLog::tracer($data['action'] === 'draft' ? 'updated' : 'created',
+            ($data['action'] === 'draft' ? 'a enregistré en brouillon' : 'a soumis à la DSHN').' le '.mb_strtolower(self::TITLES[$type]).' '.$data['year']." ({$lignes} ligne(s))",
+            $report['report'], Auth::user()->federation_name);
+
         if ($data['action'] === 'draft') {
             return redirect()->route(str_replace('_', '-', $type).'.create', ['annee' => $data['year']])
                 ->with('status', 'Brouillon enregistré. Vous pouvez reprendre votre saisie pour l’année '.$data['year'].'.');
         }
 
+        \App\Support\Avis::documentTransmis($report['report']);
+
         return redirect()->route('dashboard', ['annee' => $data['year']])->with('status', self::TITLES[$type].' soumis avec succès à la DSHN.');
+    }
+
+    /** Subvention finale accordée à la fédération pour l'année du programme (null tant qu'elle n'est pas arrêtée). */
+    private function subventionAccordee(int $annee): ?float
+    {
+        $montant = CampaignAllocation::where('user_id', Auth::id())
+            ->whereHas('campaign', fn ($query) => $query->where('annee_n1', $annee))
+            ->value('montant_final');
+
+        return $montant !== null ? (float) $montant : null;
     }
 
     private function hasContent(array $input): bool
@@ -369,7 +415,8 @@ class ActivityFormController extends Controller
         abort_unless(array_key_exists($report->type, self::TITLES), 404);
 
         abort_unless(
-            Auth::user()->id === $report->user_id || ($report->status !== 'brouillon' && Auth::user()->isDshn()),
+            Auth::user()->id === $report->user_id || ($report->status !== 'brouillon' && Auth::user()->isDshn())
+                || ($report->status === 'valide' && Auth::user()->isDgf()),
             403
         );
 
@@ -399,6 +446,8 @@ class ActivityFormController extends Controller
             ->orderBy('year')->orderBy('type')->get();
 
         return view('activity-form.show', [
+            // Rapport d'activité : bilan prévu / réalisé face au programme réaménagé de l'année.
+            'bilan' => $report->type === 'rapport_activite' ? \App\Support\BilanPrevuRealise::pour($report->user, (int) $report->year) : null,
             'type' => $report->type,
             'title' => self::TITLES[$report->type],
             'report' => $report,
@@ -419,7 +468,7 @@ class ActivityFormController extends Controller
         abort_unless($report->status === 'valide', 404);
 
         abort_unless(
-            Auth::user()->id === $report->user_id || Auth::user()->isDshn(),
+            Auth::user()->id === $report->user_id || Auth::user()->isDshn() || Auth::user()->isDgf(),
             403
         );
 
@@ -437,6 +486,8 @@ class ActivityFormController extends Controller
                 fn ($line) => is_numeric($line->contribution_partenaires) ? (float) $line->contribution_partenaires : 0
             ),
         ]);
+
+        ActivityLog::tracer('downloaded', 'a téléchargé le PDF du '.mb_strtolower(self::TITLES[$report->type])." {$report->year} de {$report->user->federation_name}", $report, $report->user->federation_name);
 
         return $pdf->download(str_replace('_', '-', $report->type)."-{$report->user->federation_name}-{$report->year}.pdf");
     }

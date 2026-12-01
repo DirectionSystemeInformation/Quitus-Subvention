@@ -3,8 +3,8 @@
 @section('title', $activity->designation ?? 'Activité')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/activity-detail.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/activity-detail.css') }}">
 @endpush
 
 @php
@@ -73,7 +73,7 @@
                     <span>{{ $activity->sous_axe_label }}</span>
                 </p>
             </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><x-status-badge :status="$statut" /><x-delai-justification :activite="$activity" :complet="true" /></div>
+            <x-status-badge :status="$statut" />
         </header>
 
         {{-- Décision ---------------------------------------------------------- --}}
@@ -109,12 +109,14 @@
 
         <div class="ad-layout">
             <div class="ad-main">
+                @include('activities.partials.prevu-realise')
+
                 {{-- Détails ------------------------------------------------------ --}}
                 <section class="ad-card" aria-labelledby="adDetailsTitle">
                     <h2 id="adDetailsTitle" class="ad-card-title">Détails déclarés par la fédération</h2>
                     <dl class="ad-facts">
                         <div class="is-amount">
-                            <dt>Montant</dt>
+                            <dt>Montant réalisé</dt>
                             <dd>{{ $activity->montant !== null ? $fcfa($activity->montant) : 'Non renseigné' }}</dd>
                         </div>
                         <div>
@@ -214,13 +216,14 @@
                         @endif
                     </p>
                 </section>
+                <x-historique-dossier :sujet="$activity" class="ad-card" />
             </aside>
         </div>
     </div>
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/vendor/pdfjs/pdf.min.js') }}"></script>
-    <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
-    <script src="{{ asset('js/pdf-thumbnails.js') }}"></script>
+    <script src="{{ asset_versionne('js/vendor/pdfjs/pdf.min.js') }}"></script>
+    <script @nonce>pdfjsLib.GlobalWorkerOptions.workerSrc = "{{ asset_versionne('js/vendor/pdfjs/pdf.worker.min.js') }}";</script>
+    <script src="{{ asset_versionne('js/pdf-thumbnails.js') }}"></script>
 @endpush

@@ -1,0 +1,85 @@
+/* Statistiques (DGF, DSHN, administration) et pages DGF « Fédérations et programmes ». */
+.stats-annee { display: flex; align-items: center; gap: 10px; }
+.stats-annee label { color: var(--ink-3, #5a6a62); font-size: 13px; font-weight: 700; }
+.stats-annee .form-select { min-width: 110px; }
+
+.stats-table tbody tr[data-href] { cursor: pointer; }
+.stats-table tbody tr[data-href]:hover { background: #f5f9f6; }
+.stats-table .is-amount { white-space: nowrap; }
+.stats-sous { display: block; margin-top: 3px; color: var(--ink-3, #5a6a62); font-size: 12.5px; font-weight: 400; }
+.stats-muted { color: var(--ink-3, #5a6a62); font-size: 13px; }
+.stats-action { width: 1%; text-align: right; white-space: nowrap; }
+.stats-progression { min-width: 170px; }
+.stats-progression > span:first-child { display: block; font-size: 13px; }
+.stats-barre { display: block; height: 7px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: #e6ede8; }
+.stats-barre > span { display: block; height: 100%; border-radius: 999px; background: var(--brand-600, #007a3d); }
+.stats-note { margin: 14px 0 0; color: var(--ink-3, #5a6a62); font-size: 13.5px; }
+.stats-alerte { display: flex; align-items: center; gap: 8px; margin: -6px 0 18px; padding: 10px 14px; border-radius: 10px; background: #fffbeb; color: #7a4d00; font-size: 14px; }
+.stats-alerte .ui-icon { width: 18px; height: 18px; flex: none; }
+
+.stats-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stats-carte { padding: 18px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); }
+.stats-carte h2 { margin: 0 0 6px; color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.stats-carte p { margin: 0 0 6px; color: var(--ink-2, #2b3d33); font-size: 13.5px; line-height: 1.5; }
+.stats-carte .stats-carte-valeur { color: var(--ink, #10231a); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stats-carte .btn { margin-top: 6px; }
+@media (max-width: 900px) { .stats-cartes { grid-template-columns: minmax(0, 1fr); } }
+
+/* Filtres (exercice, catégorie, fédération) et export Excel / PDF */
+.stats-outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 16px; }
+.stats-filtres { flex-wrap: wrap; }
+.stats-filtres .stats-federation { max-width: 260px; }
+.stats-export { display: flex; gap: 8px; }
+@media (max-width: 640px) { .stats-outils, .stats-filtres { justify-content: flex-start; } .stats-filtres .form-select, .stats-filtres .stats-federation { max-width: 100%; flex: 1 1 100%; } }
+/* Barre de filtres sous le titre : filtres à gauche, export à droite */
+.stats-outils { justify-content: space-between; margin: -4px 0 18px; padding: 12px 16px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); }
+.stats-outils .stats-filtres .form-select { width: auto; min-width: 150px; }
+@media (max-width: 640px) {
+    .stats-outils .stats-filtres { width: 100%; }
+    .stats-outils .stats-filtres .form-select { width: 100%; min-width: 0; max-width: 100%; }
+}
+
+/* Vue d'ensemble : chiffres clés avec évolution, répartitions, tendances, classements */
+.ens-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.ens-kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 18px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+a.ens-kpi:hover { border-color: var(--brand-600, #007a3d); box-shadow: 0 4px 14px rgb(16 35 26 / .08); }
+.ens-kpi-libelle { display: flex; align-items: center; gap: 7px; color: var(--ink-3, #5a6a62); font-size: 13px; font-weight: 600; }
+.ens-kpi-libelle .bi { color: var(--brand-600, #007a3d); }
+.ens-kpi.tone-red .ens-kpi-libelle .bi { color: #c8191c; } .ens-kpi.tone-gold .ens-kpi-libelle .bi { color: #a07c00; }
+.ens-kpi.tone-blue .ens-kpi-libelle .bi { color: #1d5aa6; } .ens-kpi.tone-violet .ens-kpi-libelle .bi { color: #5b3fa8; }
+.ens-kpi-valeur { color: var(--ink, #10231a); font-size: 26px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ens-evo { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: #eef1ef; color: var(--ink-2, #2b3d33); font-size: 12.5px; font-weight: 700; }
+.ens-evo small { font-weight: 500; color: var(--ink-3, #5a6a62); }
+.ens-evo.is-favorable { background: #e7f5ec; color: #067647; }
+.ens-evo.is-defavorable { background: #fdecec; color: #b42318; }
+.ens-evo.is-neutre { background: transparent; padding-left: 0; color: var(--ink-3, #5a6a62); font-weight: 500; }
+
+.ens-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ens-carte { margin-bottom: 14px; padding: 18px 20px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); }
+.ens-grille .ens-carte { margin-bottom: 0; }
+.ens-carte > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
+.ens-carte > header h2 { margin: 0; font-size: 15.5px; }
+.ens-carte > header span, .ens-carte > header a { color: var(--ink-3, #5a6a62); font-size: 13px; }
+.ens-carte > header a { color: var(--brand-700, #006233); font-weight: 600; }
+
+.ens-barres { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.ens-barres li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; }
+.ens-barre-libelle { overflow: hidden; color: var(--ink-2, #2b3d33); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.ens-barre-valeur { color: var(--ink, #10231a); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ens-barre-valeur small { margin-left: 8px; color: var(--ink-3, #5a6a62); font-weight: 500; }
+.ens-barre { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 999px; background: #edf2ee; }
+.ens-barre > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #007a3d, #2e9e5f); }
+
+.ens-tendance { display: flex; align-items: flex-end; gap: 4px; height: 170px; margin: 0; padding: 0; list-style: none; }
+.ens-tendance li { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; gap: 6px; min-width: 0; height: 100%; }
+.ens-colonne { display: flex; align-items: flex-end; flex: 1; width: 100%; max-width: 34px; border-radius: 6px 6px 0 0; background: #f1f5f2; }
+.ens-colonne > span { display: block; width: 100%; border-radius: 6px 6px 0 0; background: #007a3d; }
+.ens-tendance li:hover .ens-colonne > span { background: #d4a900; }
+.ens-tendance small { overflow: hidden; max-width: 100%; color: var(--ink-3, #5a6a62); font-size: 10.5px; text-overflow: clip; white-space: nowrap; }
+.ens-tendance li:nth-child(n) small { visibility: visible; }
+.ens-tendance:has(li:nth-child(15)) li:nth-child(odd) small { visibility: hidden; }
+
+@media (max-width: 1100px) { .ens-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ens-grille { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .ens-kpis { grid-template-columns: minmax(0, 1fr); } .ens-kpi-valeur { font-size: 22px; } }
+/* Cartes sur fond blanc : la couleur reste sur l'icône (une teinte rouge ne doit pas faire croire à une alerte). */
+.ens-kpis .ens-kpi[class*="tone-"] { background: var(--surface, #fff); border-color: var(--line, #e3ebe6); }

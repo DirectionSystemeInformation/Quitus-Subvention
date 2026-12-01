@@ -3,7 +3,7 @@
 @section('title', 'Canevas des activités')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/referentiels.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/referentiels.css') }}">
 @endpush
 
 @section('content')
@@ -166,5 +166,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/referentiels.js') }}"></script>
+    <script src="{{ asset_versionne('js/referentiels.js') }}"></script>
 @endpush

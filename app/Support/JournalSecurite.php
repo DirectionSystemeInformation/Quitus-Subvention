@@ -19,6 +19,12 @@ final class JournalSecurite
     /** Au-delà de ce nombre d'échecs de connexion depuis une même adresse en 10 minutes : alerte critique. */
     private const SEUIL_FORCE_BRUTE = 10;
 
+    /**
+     * Refus répétitifs (un robot peut en provoquer des milliers) : une seule ligne par heure pour
+     * un même type, une même adresse IP et un même compte, avec un compteur d'occurrences.
+     */
+    private const REGROUPES = ['acces_refuse', 'limite_depassee', 'jeton_csrf_invalide'];
+
     public static function enregistrer(string $type, string $niveau, string $description, ?User $user = null, array $details = [], ?string $identifiant = null): void
     {
         $request = request();
@@ -36,7 +42,23 @@ final class JournalSecurite
 
         // Le journal de sécurité ne doit jamais faire échouer la requête de l'utilisateur.
         try {
-            SecurityEvent::create($ligne);
+            if (in_array($type, self::REGROUPES, true)) {
+                $cle = 'securite:regroupe:'.sha1($type.'|'.$ligne['ip'].'|'.$ligne['user_id'].'|'.now()->format('YmdH'));
+                $existant = ($id = Cache::get($cle)) ? SecurityEvent::find($id) : null;
+                if ($existant) {
+                    $existant->details = array_merge($existant->details ?? [], [
+                        'occurrences' => (int) ($existant->details['occurrences'] ?? 1) + 1,
+                        'derniere' => now()->format('H:i:s'),
+                        'derniere_url' => $ligne['url'],
+                    ]);
+                    $existant->save();
+
+                    return; // déjà signalé dans le fichier journal pour cette heure
+                }
+                Cache::put($cle, SecurityEvent::create($ligne)->id, now()->endOfHour());
+            } else {
+                SecurityEvent::create($ligne);
+            }
         } catch (Throwable $e) {
             Log::channel('securite')->error('Journal de sécurité indisponible : '.$e->getMessage());
         }

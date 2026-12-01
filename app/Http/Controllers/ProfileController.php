@@ -53,7 +53,8 @@ class ProfileController extends Controller
             'updated',
             "{$user->name} a mis à jour ses informations",
             $user->id,
-            $user->federation_name ?? $user->name
+            $user->federation_name ?? $user->name,
+            sujet: $user
         );
 
         return back()->with('status', 'Vos informations ont été enregistrées.');
@@ -84,7 +85,8 @@ class ProfileController extends Controller
             'updated',
             "{$user->name} a changé son mot de passe",
             $user->id,
-            $user->federation_name ?? $user->name
+            $user->federation_name ?? $user->name,
+            sujet: $user
         );
 
         return back()->with('status', 'Votre mot de passe a été modifié.');

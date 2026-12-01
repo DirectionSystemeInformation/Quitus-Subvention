@@ -3,7 +3,7 @@
 @section('title', 'Comptes agents')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
     <style>
         .market-table td input, .market-table td select { min-width: 140px; }
         .market-table td.password-cell { min-width: 150px; }
@@ -83,16 +83,16 @@
             <tbody>
                 @foreach ($users as $user)
                     <tr data-search-row>
-                        <td><input type="text" name="name" form="edit-user-{{ $user->id }}" class="form-input" value="{{ $user->name }}" required></td>
-                        <td><input type="email" name="email" form="edit-user-{{ $user->id }}" class="form-input" value="{{ $user->email }}" required></td>
+                        <td><input type="text" name="name" form="edit-user-{{ $user->id }}" class="form-input" value="{{ $user->name }}" aria-label="Nom de {{ $user->name }}" required></td>
+                        <td><input type="email" name="email" form="edit-user-{{ $user->id }}" class="form-input" value="{{ $user->email }}" aria-label="E-mail de {{ $user->name }}" required></td>
                         <td>
-                            <select name="role" form="edit-user-{{ $user->id }}" class="form-select">
+                            <select name="role" form="edit-user-{{ $user->id }}" class="form-select" aria-label="Rôle de {{ $user->name }}">
                                 @foreach ($roleOptions as $value => $label)
                                     <option value="{{ $value }}" {{ $user->role === $value ? 'selected' : '' }}>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </td>
-                        <td class="password-cell"><input type="password" name="password" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Optionnel"></td>
+                        <td class="password-cell"><input type="password" name="password" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Optionnel" aria-label="Nouveau mot de passe de {{ $user->name }} (optionnel)"></td>
                         <td class="password-cell"><input type="password" name="password_confirmation" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Confirmer"></td>
                         <td>
                             <div style="display:flex; gap:6px;">

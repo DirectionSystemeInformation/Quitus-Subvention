@@ -3,7 +3,7 @@
 @section('title', 'Fédérations')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
 @endpush
 
 @section('content')
@@ -44,7 +44,7 @@
             </form>
 
             <div class="table-responsive">
-            <table class="market-table">
+            <table class="market-table" data-pagination="10">
                 <thead>
                     <tr>
                         <th style="width:32px;"><input type="checkbox" id="selectAllPending"></th>
@@ -84,7 +84,7 @@
         <div class="card-header">
             <h2 class="card-title">Toutes les fédérations</h2>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <select class="form-select js-table-status-filter" data-target="federations-table" style="max-width: 170px;">
+                <select class="form-select js-table-status-filter" data-target="federations-table" aria-label="Filtrer les fédérations par statut" style="max-width: 180px;">
                     <option value="">Tous les statuts</option>
                     <option value="pending">En attente</option>
                     <option value="active">Actif</option>

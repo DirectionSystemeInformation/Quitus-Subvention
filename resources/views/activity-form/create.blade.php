@@ -1,8 +1,8 @@
-@extends('layouts.dashboard', ['active' => 'documents'])
+@extends('layouts.dashboard', ['active' => 'programmes'])
 @section('title', $title)
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/programme-form.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/programme-form.css') }}">
 @endpush
 @section('content')
     @php
@@ -63,13 +63,13 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route($routePrefix.'.store') }}" id="activityForm" class="pf-layout" data-unsaved="{{ $hasOldForm || $reprise ? 'true' : 'false' }}" @if ($subvention !== null) data-subvention="{{ $subvention }}" @endif>
+        <form method="POST" action="{{ route($routePrefix.'.store') }}" id="activityForm" class="pf-layout" data-unsaved="{{ $hasOldForm || $reprise ? 'true' : 'false' }}" @if ($subvention !== null) data-subvention="{{ $subvention }}" @endif @if ($estReamenage) data-reamenage="true" @endif>
             @csrf
             <input type="hidden" name="year" value="{{ $year }}">
             <input type="hidden" name="form_loaded" value="1">
 
             <div class="pf-main">
-                <p class="pf-help">Chaque activité renseignée doit avoir une <strong>désignation</strong> et un <strong>montant</strong> (0 si aucun coût) ; la date, la contribution des partenaires et les observations sont facultatives. Un sous-axe sans activité reste vide.</p>
+                <p class="pf-help">Chaque activité renseignée doit avoir une <strong>désignation</strong> et un <strong>montant</strong> (0 si aucun coût) ; la période prévue (début et fin), la contribution des partenaires et les observations sont facultatives. Un sous-axe sans activité reste vide.</p>
 
                 @foreach ($axes as $axe)
                     <section class="pf-axis" id="axe-{{ $axe['code'] }}" data-axis aria-labelledby="axe-titre-{{ $axe['code'] }}">
@@ -88,7 +88,7 @@
                                     $rows = $existingLines->filter(fn ($line) => $line->sous_axe_code === $code)->mapWithKeys(fn ($line) => [$line->numero_ligne => [
                                         'designation' => $line->designation, 'montant' => $line->montant,
                                         'contribution_partenaires' => $line->contribution_partenaires,
-                                        'date' => optional($line->date)->format('Y-m-d'), 'observations' => $line->observations,
+                                        'date' => optional($line->date)->format('Y-m-d'), 'date_fin' => optional($line->date_fin)->format('Y-m-d'), 'observations' => $line->observations,
                                     ]])->all();
                                 }
                                 $nextIndex = count($rows) ? max(array_map('intval', array_keys($rows))) + 1 : 1;
@@ -99,7 +99,7 @@
                                     <span class="pf-subaxis-total" data-subaxis-total></span>
                                 </div>
                                 <div class="pf-columns" aria-hidden="true">
-                                    <span>N°</span><span>Désignation</span><span>Montant</span><span>Date prévue</span>
+                                    <span>N°</span><span>Désignation</span><span>Montant</span>
                                 </div>
                                 <div class="pf-lines" data-lines>
                                     @foreach ($rows as $index => $row)
@@ -162,5 +162,5 @@
     </div>
 @endsection
 @push('scripts')
-    <script src="{{ asset('js/programme-form.js') }}"></script>
+    <script src="{{ asset_versionne('js/programme-form.js') }}"></script>
 @endpush

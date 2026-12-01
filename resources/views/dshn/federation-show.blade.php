@@ -3,7 +3,7 @@
 @section('title', $federation->federation_name)
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
     <style>
         .log-icon { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary, rgba(255,255,255,0.08)); }
         .log-icon svg { width: 16px; height: 16px; }
@@ -14,6 +14,7 @@
         .log-item:last-child { border-bottom: none; }
         .log-desc { font-size: 14px; }
         .log-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        .fed-arrete { margin: 6px 0 2px; color: var(--text-primary); font-size: 15px; }
     </style>
 @endpush
 
@@ -39,7 +40,10 @@
             {{ $federation->federation_name }}
             <x-status-badge :status="$federation->status" />
         </h1>
-        <p>Responsable : {{ $federation->name }} : {{ $federation->email }} : inscrite le {{ $federation->created_at->format('d/m/Y') }}</p>
+        <p class="fed-arrete">
+            <strong>Arrêté n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}
+        </p>
+        <p>{{ $federation->email }} · inscrite le {{ $federation->created_at->format('d/m/Y') }}</p>
         @if ($federation->status === 'rejected' && $federation->rejection_reason)
             <p style="color: var(--color-danger, #E5484D); margin-top: 8px;">Motif du rejet : {{ $federation->rejection_reason }}</p>
         @endif
@@ -69,6 +73,7 @@
             <div class="card-header">
                 <h2 class="card-title">Validation du compte</h2>
             </div>
+            <p class="strength-text">Vérifiez l’arrêté avant de valider : <strong>n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}.</p>
             <div class="btn-group">
                 <form method="POST" action="{{ role_route('federations.validate', $federation) }}">
                     @csrf
@@ -113,20 +118,96 @@
         @endif
     </div>
 
+    {{-- Justification des activités : dépôt ouvert jusqu'au délai du quitus ; après,
+         la DSHN ou l'administration peut le rouvrir pour un programme. --}}
+    <section class="card ouv-card" id="justification" aria-labelledby="justificationTitre">
+        <div class="card-header">
+            <h2 class="card-title" id="justificationTitre">Justification des activités</h2>
+        </div>
+        <p class="ouv-intro">La fédération justifie auprès de la DGF chaque activité de son programme réaménagé : elle déclare la fin réelle de l’activité et dispose du <strong>délai figé sur son quitus</strong> pour en transmettre les pièces. Passé ce délai, le dépôt est fermé : vous pouvez le rouvrir pour un programme, de préférence avec une date limite.</p>
+
+        @forelse ($programmesQuitus as $programme)
+            @php
+                $total = $programme->lignes->count();
+                $validees = $programme->nombreJustifiees();
+                // Justifications bloquées : délai (fin réelle + N jours) passé sans transmission dans le délai.
+                $horsDelai = $programme->lignes->filter(fn ($l) => $programme->delaiDepasse($l)
+                    && ! $programme->transmiseDansLeDelai($l)
+                    && ! in_array($l->justification?->status, ['soumis', 'valide'], true))->count();
+                // Alerte : pas encore justifiées alors que leur fin prévue + délai est passée.
+                $finPrevueDepassee = $programme->lignes->filter(fn ($l) => ! $l->justification && $programme->finPrevueDepassee($l))->count();
+                $reouverture = $programme->reouverture;
+            @endphp
+            <div class="jus-programme">
+                <ul class="ouv-list">
+                    <li>
+                        <div class="ouv-body">
+                            <strong>Programme réaménagé {{ $programme->annee }}</strong>
+                            <span>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF · quitus délivré le {{ $programme->allocation->quitus_delivered_at->format('d/m/Y') }} · délai : {{ \App\Support\Delais::libelle($programme->jours()) }}</span>
+                            @if ($reouverture)
+                                <span>Dépôt rouvert {{ $reouverture->expires_on ? 'jusqu’au '.$reouverture->expires_on->format('d/m/Y') : 'sans date limite' }} · accordé le {{ $reouverture->created_at->format('d/m/Y') }}{{ $reouverture->grantedBy ? ' par '.$reouverture->grantedBy->name : '' }}</span>
+                                <span class="ouv-motif">Motif : {{ $reouverture->motif }}</span>
+                            @elseif ($horsDelai)
+                                <span class="jus-alerte">{{ $horsDelai }} {{ $horsDelai > 1 ? 'activités n’ont pas été transmises' : 'activité n’a pas été transmise' }} avant le délai.</span>
+                            @endif
+                            @if ($finPrevueDepassee)
+                                <span>{{ $finPrevueDepassee }} {{ $finPrevueDepassee > 1 ? 'activités ne sont pas encore justifiées' : 'activité n’est pas encore justifiée' }} alors que la fin prévue au programme est dépassée.</span>
+                            @endif
+                        </div>
+                        @if ($reouverture)
+                            <span class="status-badge status-gain">Rouvert</span>
+                            <form method="POST" action="{{ role_route('ouvertures.destroy', $reouverture) }}" data-confirm="Refermer le dépôt des justifications {{ $programme->annee }} pour {{ $federation->federation_name }} ? Les activités dont le délai est dépassé ne pourront plus être justifiées." data-confirm-tone="danger" data-confirm-label="Refermer">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm danger">Refermer</button>
+                            </form>
+                        @elseif ($horsDelai)
+                            <span class="status-badge status-loss">Dépôt fermé</span>
+                        @else
+                            <span class="status-badge status-muted">Dans les délais</span>
+                        @endif
+                    </li>
+                </ul>
+                @if (! $reouverture && $horsDelai)
+                    <form method="POST" action="{{ role_route('ouvertures.store', $federation) }}" class="ouv-form is-court">
+                        @csrf
+                        <input type="hidden" name="type" value="activites">
+                        <input type="hidden" name="year" value="{{ $programme->annee }}">
+                        <p class="ouv-form-title">Rouvrir le dépôt du programme {{ $programme->annee }}</p>
+                        <div class="form-group">
+                            <label class="form-label" for="jusMotif{{ $programme->annee }}">Motif</label>
+                            <input id="jusMotif{{ $programme->annee }}" type="text" name="motif" class="form-input" maxlength="255" placeholder="Ex. Pièces reçues tardivement du partenaire" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="jusLimite{{ $programme->annee }}">Jusqu’au <span class="optional">(facultatif)</span></label>
+                            <input id="jusLimite{{ $programme->annee }}" type="date" name="expires_on" class="form-input" min="{{ today()->format('Y-m-d') }}">
+                        </div>
+                        <div class="ouv-form-actions">
+                            <button type="submit" class="btn primary"><x-ui-icon name="lock" /> Rouvrir le dépôt</button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        @empty
+            <p class="ouv-empty">Aucun programme réaménagé avec quitus délivré pour cette fédération : rien à justifier pour l’instant.</p>
+        @endforelse
+    </section>
+
     @if (auth()->user()->isAdmin())
         @php
-            $saisies = \App\Support\PeriodeSaisie::LIBELLES;
+            // La justification des activités se rouvre dans la carte ci-dessus.
+            $saisies = \Illuminate\Support\Arr::except(\App\Support\PeriodeSaisie::LIBELLES, \App\Support\PeriodeSaisie::ACTIVITES);
             $droit = fn ($type) => \App\Support\PeriodeSaisie::anneeDeDroit($type);
         @endphp
-        {{-- Saisie hors exercice : seule l'administration peut rouvrir une autre année. --}}
+        {{-- Programmes hors exercice : seule l'administration peut rouvrir une autre année. --}}
         <section class="card ouv-card" id="ouvertures" aria-labelledby="ouverturesTitre">
             <div class="card-header">
                 <h2 class="card-title" id="ouverturesTitre">Saisie hors exercice</h2>
             </div>
-            <p class="ouv-intro">De droit, la fédération déclare ses activités réalisées pour <strong>{{ $droit('activites') }}</strong> et prépare ses programmes pour <strong>{{ $droit('programme_budgetise') }}</strong>. Vous pouvez rouvrir exceptionnellement une autre année, pour une saisie précise.</p>
+            <p class="ouv-intro">Les programmes budgétisé et réaménagé ne se saisissent que pendant leurs sessions de dépôt (<a href="{{ role_route('delais.index') }}">Délais et sessions</a>). Vous pouvez rouvrir exceptionnellement une année pour une fédération, pour un programme précis.</p>
 
             @if ($ouvertures->isEmpty())
-                <p class="ouv-empty">Aucune ouverture exceptionnelle pour cette fédération.</p>
+                <p class="ouv-empty">Aucune ouverture exceptionnelle de programme pour cette fédération.</p>
             @else
                 <ul class="ouv-list">
                     @foreach ($ouvertures as $ouverture)
@@ -155,13 +236,13 @@
                     <label class="form-label" for="ouvType">Saisie</label>
                     <select id="ouvType" name="type" class="form-select" required>
                         @foreach ($saisies as $cle => $libelle)
-                            <option value="{{ $cle }}" @selected(old('type') === $cle)>{{ $libelle }} (de droit : {{ $droit($cle) }})</option>
+                            <option value="{{ $cle }}" @selected(old('type') === $cle)>{{ $libelle }} (hors session)</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="ouvAnnee">Année à rouvrir</label>
-                    <input id="ouvAnnee" type="number" name="year" class="form-input" min="2000" max="2100" value="{{ old('year', $droit('activites') - 1) }}" required>
+                    <input id="ouvAnnee" type="number" name="year" class="form-input" min="2000" max="2100" value="{{ old('year', $droit('programme_budgetise') - 1) }}" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="ouvLimite">Date limite <span class="optional">(facultatif)</span></label>
@@ -169,7 +250,7 @@
                 </div>
                 <div class="form-group ouv-motif-field">
                     <label class="form-label" for="ouvMotif">Motif</label>
-                    <input id="ouvMotif" type="text" name="motif" class="form-input" maxlength="255" placeholder="Ex. Rapport 2025 incomplet, pièces reçues tardivement" value="{{ old('motif') }}" required>
+                    <input id="ouvMotif" type="text" name="motif" class="form-input" maxlength="255" placeholder="Ex. Programme 2026 déposé hors délai" value="{{ old('motif') }}" required>
                 </div>
                 <div class="ouv-form-actions">
                     <button type="submit" class="btn primary"><x-ui-icon name="lock" /> Ouvrir la saisie</button>
@@ -189,8 +270,12 @@
                     <input type="text" name="federation_name" class="form-input" value="{{ $federation->federation_name }}" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Responsable</label>
-                    <input type="text" name="name" class="form-input" value="{{ $federation->name }}" required>
+                    <label class="form-label" for="fedArreteNumero">N° de l’arrêté</label>
+                    <input type="text" id="fedArreteNumero" name="arrete_numero" class="form-input" value="{{ old('arrete_numero', $federation->arrete_numero) }}" maxlength="255" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fedArreteDate">Date de l’arrêté</label>
+                    <input type="date" id="fedArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date', optional($federation->arrete_date)->format('Y-m-d')) }}" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Email</label>
@@ -233,6 +318,7 @@
     <div class="card">
         <div class="card-header">
             <h2 class="card-title">Historique</h2>
+            <a class="btn" href="{{ role_route('activity-log.index', ['federation' => $federation->id, 'periode' => 'tout']) }}">Tout l’historique dans le journal</a>
         </div>
         @if ($logs->isEmpty())
             <x-empty-state icon="clock" title="Aucune action enregistrée pour cette fédération." />
@@ -250,7 +336,7 @@
                                 {{ $log->description }}
                             @endif
                         </div>
-                        <div class="log-meta">{{ $log->created_at->format('d/m/Y à H:i') }}</div>
+                        <div class="log-meta">{{ $log->created_at->format('d/m/Y à H:i') }}@if ($log->typeLibelle()) · {{ $log->typeLibelle() }}@endif</div>
                     </div>
                 </div>
             @endforeach

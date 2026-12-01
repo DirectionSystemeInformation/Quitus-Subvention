@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // re-confirmé depuis moins de 15 minutes pour les actions sensibles (comptes, droits).
             'admin.ip' => \App\Http\Middleware\RestreindreIpAdministration::class,
             'mot-de-passe.confirme' => \App\Http\Middleware\ConfirmerMotDePasse::class,
+            // Exports tracés dans le journal d'activité (qui a exporté quoi, avec quels filtres).
+            'journal.export' => \App\Http\Middleware\TracerExport::class,
         ]);
 
         // The framework default sends an already-authenticated user to the

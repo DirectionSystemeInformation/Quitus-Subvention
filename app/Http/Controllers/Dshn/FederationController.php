@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\OuvertureSaisie;
 use App\Models\User;
+use App\Support\PeriodeSaisie;
+use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -31,7 +33,7 @@ class FederationController extends Controller
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END")
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(20)->withQueryString();
+            ->paginate(10)->withQueryString();
 
         return view('dshn.federations', compact('federations', 'search', 'status', 'counts'));
     }
@@ -49,14 +51,18 @@ class FederationController extends Controller
             'rejete' => $reports->where('status', 'rejete')->count(),
         ];
 
-        $logs = ActivityLog::where('subject_id', $federation->id)
-            ->where('subject_name', $federation->federation_name)->latest()->take(20)->get();
+        // Tout ce qui concerne la fédération : son compte, ses activités, documents, fiches et quitus.
+        $logs = ActivityLog::where('federation_id', $federation->id)->latest()->orderByDesc('id')->take(20)->get();
 
-        // Ouvertures exceptionnelles de saisie, gérées par l'administration.
-        $ouvertures = OuvertureSaisie::where('user_id', $federation->id)->with('grantedBy')
-            ->orderByDesc('year')->orderBy('type')->get();
+        // Ouvertures exceptionnelles de saisie des programmes (administration).
+        $ouvertures = OuvertureSaisie::where('user_id', $federation->id)->where('type', '!=', PeriodeSaisie::ACTIVITES)
+            ->with('grantedBy')->orderByDesc('year')->orderBy('type')->get();
 
-        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures'));
+        // Programmes réaménagés à justifier : délais du quitus et réouvertures du dépôt (DSHN).
+        $programmesQuitus = ProgrammeAJustifier::tous($federation);
+        $programmesQuitus->each(fn ($programme) => $programme->reouverture?->load('grantedBy'));
+
+        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus'));
     }
 
     public function validate_(User $federation)
@@ -69,7 +75,8 @@ class FederationController extends Controller
             'validated',
             "a validé le compte de {$federation->federation_name}",
             $federation->id,
-            $federation->federation_name
+            $federation->federation_name,
+            sujet: $federation
         );
 
         return back()->with('status', "Le compte de {$federation->federation_name} a été validé.");
@@ -94,7 +101,8 @@ class FederationController extends Controller
                 'validated',
                 "a validé le compte de {$federation->federation_name}",
                 $federation->id,
-                $federation->federation_name
+                $federation->federation_name,
+                sujet: $federation
             );
         }
 
@@ -119,7 +127,8 @@ class FederationController extends Controller
             'rejected',
             "a rejeté le compte de {$federation->federation_name} (motif : {$data['rejection_reason']})",
             $federation->id,
-            $federation->federation_name
+            $federation->federation_name,
+            sujet: $federation
         );
 
         return back()->with('status', "Le compte de {$federation->federation_name} a été rejeté.");
@@ -161,6 +170,7 @@ class FederationController extends Controller
             $federation->password = Hash::make($data['password']);
         }
 
+        $modifications = ActivityLog::modifications($federation, ['federation_name' => 'Dénomination', 'arrete_numero' => "Numéro de l'arrêté", 'arrete_date' => "Date de l'arrêté", 'email' => 'E-mail', 'status' => 'Statut', 'password' => 'Mot de passe']);
         $federation->save();
 
         if (! empty($changes)) {
@@ -168,7 +178,9 @@ class FederationController extends Controller
                 'updated',
                 "a modifié le compte de {$federation->federation_name} (" . implode(', ', $changes) . ')',
                 $federation->id,
-                $federation->federation_name
+                $federation->federation_name,
+                sujet: $federation,
+                details: ['modifications' => $modifications]
             );
         }
 
@@ -183,7 +195,7 @@ class FederationController extends Controller
         $id = $federation->id;
         $federation->delete();
 
-        ActivityLog::record('deleted', "a supprimé le compte de {$name}", $id, $name);
+        ActivityLog::record('deleted', "a supprimé le compte de {$name}", $id, $name, sujet: $federation);
 
         return redirect()->to(role_route('federations.index'))->with('status', "Le compte de {$name} a été supprimé.");
     }

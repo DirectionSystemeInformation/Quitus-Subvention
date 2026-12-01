@@ -29,6 +29,7 @@ final class TableauDeBord
 
         $documents = Report::whereIn('status', ['soumis', 'valide', 'rejete'])
             ->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+        $rapportsSoumis = Report::where('status', 'soumis')->where('type', 'rapport_activite')->count();
         $activites = FederationActivity::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
         $enCours = Campaign::where('statut', 'en_cours')->orderBy('annee_n1')->withCount('allocations')->get();
@@ -38,8 +39,8 @@ final class TableauDeBord
         $kpis = [
             ['Fédérations actives', User::where('role', 'federation')->where('status', 'active')->count(), 'bi-people', 'green', role_route('federations.index', ['statut' => 'active'])],
             ['Comptes à valider', User::where('role', 'federation')->where('status', 'pending')->count(), 'bi-person-plus', 'red', role_route('federations.index', ['statut' => 'pending'])],
-            ['Documents à examiner', (int) $documents->get('soumis', 0), 'bi-file-earmark-text', 'gold', role_route('reports.index')],
-            ['Documents validés', (int) $documents->get('valide', 0), 'bi-patch-check', 'green', role_route('reports.index', ['statut' => 'valide'])],
+            ['Rapports à examiner', $rapportsSoumis, 'bi-file-earmark-text', 'gold', role_route('reports.index')],
+            ['Programmes à examiner', (int) $documents->get('soumis', 0) - $rapportsSoumis, 'bi-journal-text', 'green', role_route('programmes.index')],
             ['Activités en contrôle DGF', (int) $activites->get('soumis', 0), 'bi-hourglass-split', 'blue', $isAdmin ? route('dgf.activities.index') : null],
             ['Activités validées en '.$annee, self::fcfaCourt((float) FederationActivity::where('status', 'valide')->where('year', $annee)->sum('montant')), 'bi-cash-coin', 'violet', null],
             [$campagnePilotee ? 'Campagne '.$campagnePilotee->annee_n1 : 'Aucune campagne en cours', $campagnePilotee ? 'Étape '.$campagnePilotee->etape.'/12' : '-', 'bi-flag', 'gold', $campagnePilotee ? route('campagnes.show', $campagnePilotee) : route('campagnes.index')],
@@ -77,7 +78,7 @@ final class TableauDeBord
                 'quitus' => $c->allocations()->whereNotNull('quitus_delivered_at')->count(),
             ]),
             'journal' => ActivityLog::latest()->take(7)->get(),
-            'journalUrl' => $isAdmin ? route('admin.activity-log.index') : null,
+            'journalUrl' => role_route('activity-log.index'),
         ];
     }
 

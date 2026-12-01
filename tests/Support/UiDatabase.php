@@ -58,10 +58,13 @@ final class UiDatabase
             '2026_07_22_094249_create_activity_logs_table.php',
             '2026_09_07_133908_create_federation_activities_table.php',
             '2026_09_07_133909_create_federation_activity_documents_table.php',
+            '2026_11_16_100000_add_programme_line_id_to_federation_activities_table.php',
+            '2026_11_16_120000_add_first_submitted_at_to_federation_activities_table.php',
             '2026_09_30_120000_create_ouvertures_saisie_table.php',
-            '2026_09_09_110417_add_submitted_at_to_federation_activities_table.php',
-            '2026_11_17_100000_add_delai_justification_activites.php',
-            '2026_11_17_110000_add_rappels_justification_activites.php',
+            '2026_11_30_100000_create_delais_et_periodes.php',
+            '2026_11_30_110000_create_fiches_renseignement_table.php',
+            '2026_12_01_100000_create_avis_tables.php',
+            '2026_12_01_120000_enrichir_journal_activite.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }

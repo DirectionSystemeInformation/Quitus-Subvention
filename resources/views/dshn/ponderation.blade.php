@@ -3,7 +3,7 @@
 @section('title', 'Grille de pondération')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/grille-ponderation.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/grille-ponderation.css') }}">
 @endpush
 
 @section('content')
@@ -391,5 +391,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/grille-ponderation.js') }}"></script>
+    <script src="{{ asset_versionne('js/grille-ponderation.js') }}"></script>
 @endpush

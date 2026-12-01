@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ config('app.name') }}</title>
+    <title>Quitus · Subventions des fédérations sportives</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-style.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app-enhancements.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/app-enhancements.css') }}">
     <style>
         body.landing-page { display: block; font-size: 16px; background: var(--canvas); color: var(--ink); -webkit-font-smoothing: antialiased; }
         .landing-page a { text-decoration: none; }
@@ -44,7 +44,7 @@
         .landing-hero-slide { position: absolute; inset: 0; background-image: linear-gradient(95deg, rgb(0 33 15 / .96) 0%, rgb(0 48 25 / .84) 45%, rgb(0 48 25 / .3) 100%), var(--slide-image); background-size: cover; background-position: center; opacity: 0; transition: opacity 1.5s ease-in-out; }
         .landing-hero-slide.active { opacity: 1; }
         .landing-hero::before { content: ''; position: absolute; z-index: 1; right: 6%; top: 50%; width: min(34vw, 420px); aspect-ratio: 1; background: var(--flag-star) center / contain no-repeat; opacity: .12; transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
-        .landing-hero::after { content: ''; position: absolute; z-index: 1; inset: auto 0 0; height: 8px; background: var(--flag-band); }
+        .landing-hero::after { content: ''; position: absolute; z-index: 1; inset: auto 0 0; height: 8px; background: var(--flag-ribbon); }
         .landing-hero-content { position: relative; z-index: 1; width: 100%; max-width: 1180px; margin: 0 auto; }
         .landing-hero-content > div { max-width: 640px; }
         .landing-hero-badge { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 24px; padding: 7px 14px; border: 1px solid rgb(252 209 22 / .45); border-radius: var(--radius-full); background: rgb(252 209 22 / .12); color: var(--flag-yellow); font-size: 13.5px; font-weight: 600; }
@@ -72,7 +72,7 @@
 
         /* Appel final */
         .landing-cta { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1180px; margin: 0 auto 88px; padding: 36px 40px; border-radius: 20px; background: linear-gradient(120deg, var(--brand-900), var(--brand-700) 70%, var(--brand-600)); color: #fff; }
-        .landing-cta::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--flag-band); }
+        .landing-cta::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--flag-ribbon-vertical); }
         .landing-cta::after { content: ''; position: absolute; right: 22%; top: 50%; width: 200px; height: 190px; background: var(--flag-star) center / contain no-repeat; opacity: .12; transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
         .landing-cta > * { position: relative; z-index: 1; }
         .landing-cta h2 { margin: 0 0 6px; font-size: 24px; font-weight: 750; letter-spacing: -.02em; color: #fff; }
@@ -118,9 +118,10 @@
 
     <main>
         <section class="landing-hero" aria-labelledby="landing-title">
-            <div class="landing-hero-slide active" style="--slide-image: url('{{ asset('img/burkina-faso-foot.jpg') }}');"></div>
-            <div class="landing-hero-slide" style="--slide-image: url('{{ asset('img/hero-2.jpg') }}');"></div>
-            <div class="landing-hero-slide" style="--slide-image: url('{{ asset('img/hero-3.jpg') }}');"></div>
+            {{-- Photos de toutes les disciplines : dossier public/img/fond (voir images_de_fond()). --}}
+            @foreach (images_de_fond() as $image)
+                <div @class(['landing-hero-slide', 'active' => $loop->first]) style="--slide-image: url('{{ $image }}');"></div>
+            @endforeach
 
             <div class="landing-hero-content">
                 <div>

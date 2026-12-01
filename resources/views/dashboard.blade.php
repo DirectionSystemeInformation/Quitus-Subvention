@@ -1,8 +1,8 @@
 @extends('layouts.dashboard', ['active' => 'dashboard'])
 @section('title', 'Mon dossier')
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/federation-dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/federation-dashboard.css') }}">
 @endpush
 @section('content')
     @php
@@ -12,7 +12,7 @@
         $tdb = \App\Support\TableauDeBord::pourFederation($user, $rapportYear, $activities);
     @endphp
     <header class="page-header dossier-header">
-        <div><p class="dossier-eyebrow">{{ $user->federation_name }}</p><h1>Mon dossier : Campagne {{ $programmeYear }}</h1><p>Rapport {{ $rapportYear }} et programme {{ $programmeYear }}</p></div>
+        <div><p class="dossier-eyebrow">{{ $user->federation_name }}</p><h1>Mon dossier : Campagne {{ $programmeYear }}</h1><p>{{ $rapportRequis ? 'Rapport '.$rapportYear.' et programme '.$programmeYear : 'Programme '.$programmeYear.' (pas de rapport '.$rapportYear.' à fournir)' }}</p></div>
         <form method="GET" action="{{ route('dashboard') }}" class="dossier-year">
             <label for="dossierYear">Campagne</label>
             <select id="dossierYear" name="annee" class="form-select">
@@ -21,43 +21,6 @@
             <button class="btn" type="submit">Afficher</button>
         </form>
     </header>
-    @php $alertesDelai = \App\Support\DelaiJustification::alertesFederation($user); @endphp
-    @if ($alertesDelai['proches']->isNotEmpty() || $alertesDelai['depasses']->isNotEmpty())
-        <section class="card rappel-delai {{ $alertesDelai['proches']->isNotEmpty() ? 'is-proche' : 'is-depasse' }}" aria-labelledby="rappelDelaiTitre">
-            <div class="rappel-delai-entete">
-                <i class="bi bi-alarm" aria-hidden="true"></i>
-                <div>
-                    <h2 id="rappelDelaiTitre">
-                        @if ($alertesDelai['proches']->isNotEmpty())
-                            Pièces justificatives à fournir : {{ $alertesDelai['proches']->count() }} activité{{ $alertesDelai['proches']->count() > 1 ? 's' : '' }} bientôt hors délai
-                        @else
-                            Délai de justification dépassé
-                        @endif
-                    </h2>
-                    <p>Vous disposez de {{ \App\Support\DelaiJustification::libelleDuree() }} après la déclaration d'une activité pour joindre ses pièces et la soumettre à la DGF.</p>
-                </div>
-            </div>
-            @if ($alertesDelai['proches']->isNotEmpty())
-                <ul class="rappel-delai-liste">
-                    @foreach ($alertesDelai['proches']->take(5) as $suivi)
-                        <li>
-                            <a href="{{ route('activities.show', $suivi['activite']) }}">{{ $suivi['activite']->designation }} <span>({{ $suivi['activite']->year }})</span></a>
-                            <x-delai-justification :activite="$suivi['activite']" :complet="true" />
-                        </li>
-                    @endforeach
-                </ul>
-                @if ($alertesDelai['proches']->count() > 5)
-                    <p class="form-hint">Et {{ $alertesDelai['proches']->count() - 5 }} autre(s).</p>
-                @endif
-            @endif
-            @if ($alertesDelai['depasses']->isNotEmpty())
-                <p class="rappel-delai-depasse">
-                    {{ $alertesDelai['depasses']->count() }} activité{{ $alertesDelai['depasses']->count() > 1 ? 's ont' : ' a' }} dépassé le délai et ne peu{{ $alertesDelai['depasses']->count() > 1 ? 'vent' : 't' }} plus être soumise{{ $alertesDelai['depasses']->count() > 1 ? 's' : '' }}. Contactez la DSHN si une régularisation est nécessaire.
-                </p>
-            @endif
-            <a href="{{ route('activities.index', ['statut' => 'a_faire']) }}" class="btn">Voir mes activités à compléter</a>
-        </section>
-    @endif
     <section class="card dossier-next tone-{{ $state['tone'] }}" aria-labelledby="nextActionTitle">
         <div>
             <p class="dossier-eyebrow">{{ $state['tone'] === 'complete' ? 'Dossier abouti' : ($state['tone'] === 'waiting' ? 'Suivi du dossier' : 'Votre prochaine action') }}</p>
@@ -81,53 +44,68 @@
         <p class="dossier-event"><strong>Dernière mise à jour</strong> · {{ $lastEvent['date']->format('d/m/Y à H:i') }} : @if ($lastEvent['url'])<a href="{{ $lastEvent['url'] }}">{{ $lastEvent['label'] }}</a>@else{{ $lastEvent['label'] }}@endif</p>
     @endif
     @include('tableau-de-bord._kpis', ['kpis' => $tdb['kpis']])
-    <div class="dash-grid">
-        <section class="dash-card span-4" aria-labelledby="statutsTitle">
-            <div class="dash-card-header"><h2 id="statutsTitle">Mes activités {{ $rapportYear }}</h2><a href="{{ $activitiesUrl }}">Gérer</a></div>
-            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_statuts', 'type' => 'doughnut', 'd' => $tdb['statuts'], 'serie' => 'Activités', 'hauteur' => 230, 'couleurs' => ['#007a3d', '#1d5aa6', '#88968f', '#c8191c']])</div>
-        </section>
-        <section class="dash-card span-4" aria-labelledby="axesTitle">
-            <div class="dash-card-header"><h2 id="axesTitle">Montants validés par axe</h2><small>{{ $rapportYear }}</small></div>
-            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_axes', 'type' => 'bar', 'd' => $tdb['axes'], 'serie' => 'Montant validé', 'hauteur' => 230, 'monnaie' => true, 'couleurs' => ['#007a3d', '#d4a900', '#c8191c']])</div>
-        </section>
-        <section class="dash-card span-4" aria-labelledby="subventionsTitle">
-            <div class="dash-card-header"><h2 id="subventionsTitle">Subventions obtenues</h2><small>Par campagne</small></div>
-            <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_subventions', 'type' => 'bar', 'd' => $tdb['subventions'], 'serie' => 'Subvention', 'hauteur' => 230, 'monnaie' => true])</div>
-        </section>
-    </div>
+    @php
+        // Seuls les graphiques qui ont des données sont affichés : en début d'exercice,
+        // une seule ligne remplace trois cartes « Pas encore de données ».
+        $graphiques = collect([
+            ['id' => 'g_statuts', 'titre' => 'Mes activités '.$rapportYear, 'lien' => $activitiesUrl, 'note' => null, 'type' => 'doughnut', 'd' => $tdb['statuts'], 'serie' => 'Activités', 'monnaie' => false, 'couleurs' => ['#007a3d', '#1d5aa6', '#88968f', '#c8191c']],
+            ['id' => 'g_axes', 'titre' => 'Montants validés par axe', 'lien' => null, 'note' => $rapportYear, 'type' => 'bar', 'd' => $tdb['axes'], 'serie' => 'Montant validé', 'monnaie' => true, 'couleurs' => ['#007a3d', '#d4a900', '#c8191c']],
+            ['id' => 'g_subventions', 'titre' => 'Subventions obtenues', 'lien' => null, 'note' => 'Par campagne', 'type' => 'bar', 'd' => $tdb['subventions'], 'serie' => 'Subvention', 'monnaie' => true, 'couleurs' => null],
+        ])->filter(fn ($g) => ! empty($g['d']['labels']) && array_sum($g['d']['valeurs']) > 0)->values();
+        $largeur = ['span-12', 'span-12', 'span-6', 'span-4'][$graphiques->count()];
+    @endphp
+    @if ($graphiques->isEmpty())
+        <p class="dash-empty-line"><i class="bi bi-bar-chart" aria-hidden="true"></i> Vos graphiques (activités, montants validés, subventions) apparaîtront dès vos premières activités validées.</p>
+    @else
+        <div class="dash-grid">
+            @foreach ($graphiques as $g)
+                <section class="dash-card {{ $largeur }}" aria-labelledby="{{ $g['id'] }}Title">
+                    <div class="dash-card-header"><h2 id="{{ $g['id'] }}Title">{{ $g['titre'] }}</h2>@if ($g['lien'])<a href="{{ $g['lien'] }}">Gérer</a>@else<small>{{ $g['note'] }}</small>@endif</div>
+                    <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => $g['id'], 'type' => $g['type'], 'd' => $g['d'], 'serie' => $g['serie'], 'hauteur' => 230, 'monnaie' => $g['monnaie'], 'couleurs' => $g['couleurs']])</div>
+                </section>
+            @endforeach
+        </div>
+    @endif
     <div class="dossier-section-heading"><h2>Les documents de mon dossier</h2><a href="{{ $documentsUrl }}">Tous mes documents</a></div>
     <div class="dossier-documents">
         @php
             $documentCards = [
-                ['title' => 'Rapport d’activité '.$rapportYear, 'report' => $rapport, 'help' => 'Constitué automatiquement à partir de vos activités validées par la DGF.', 'edit' => $activitiesUrl, 'action' => 'Gérer mes activités'],
-                ['title' => 'Programme budgétisé '.$programmeYear, 'report' => $programme, 'help' => 'Les activités prévues et leur budget, à soumettre à la DSHN.', 'edit' => $programmeUrl, 'action' => $programme ? 'Reprendre le programme' : 'Préparer le programme'],
+                ['title' => 'Rapport d’activité '.$rapportYear, 'report' => $rapport, 'help' => 'Constitué automatiquement à partir de vos activités validées par la DGF.', 'edit' => $activitiesUrl, 'action' => 'Gérer mes activités',
+                    'nonRequis' => ! $rapportRequis && ! $rapport ? 'Pas de quitus '.$rapportYear.' : aucun rapport n’est demandé pour cette campagne. Il se constituera à partir des activités que vous justifierez après votre quitus.' : null],
+                ['title' => 'Programme budgétisé '.$programmeYear, 'report' => $programme, 'help' => $programmeOuvert || $programme ? 'Les activités prévues et leur budget, à soumettre à la DSHN.' : 'Les activités prévues et leur budget, à soumettre à la DSHN. La saisie du programme '.$programmeYear.' n’est pas ouverte pour le moment.', 'edit' => $programmeOuvert ? $programmeUrl : null, 'action' => $programme ? 'Reprendre le programme' : 'Préparer le programme'],
             ];
-            if ($adjustmentOpen || $reamenage) $documentCards[] = ['title' => 'Programme réaménagé '.$programmeYear, 'report' => $reamenage, 'help' => 'Le programme adapté au montant retenu après l’arbitrage.', 'edit' => $reamenageUrl, 'action' => 'Préparer le programme réaménagé'];
+            if ($adjustmentOpen || $reamenage) $documentCards[] = ['title' => 'Programme réaménagé '.$programmeYear, 'report' => $reamenage,
+                'help' => 'Le programme adapté au montant retenu après l’arbitrage.'.($reamenageOuvert ? '' : ' Il se saisit pendant la session de dépôt fixée par la DSHN.'),
+                'edit' => $reamenageOuvert ? $reamenageUrl : null, 'action' => 'Préparer le programme réaménagé'];
         @endphp
         @foreach ($documentCards as $document)
             <article class="card dossier-document">
                 <h3>{{ $document['title'] }}</h3>
+                @if ($document['nonRequis'] ?? null)
+                    <x-status-badge status="manquant" label="Non requis" />
+                    <p>{{ $document['nonRequis'] }}</p>
+                @else
                 <x-status-badge :status="$document['report']?->status ?? 'manquant'" />
                 <p>{{ $document['help'] }}</p>
                 @if ($document['report']?->status === 'rejete' && $document['report']->rejection_reason)<p class="dossier-rejection"><strong>À corriger :</strong> {{ $document['report']->rejection_reason }}</p>@endif
                 <div class="btn-group">
                     @if ($document['report'])<a class="btn" href="{{ route('activity-form.show', $document['report']) }}">Consulter</a>@endif
-                    @if ($document['report']?->status !== 'valide')<a class="btn primary" href="{{ $document['edit'] }}">{{ $document['action'] }}</a>@endif
+                    @if ($document['report']?->status !== 'valide' && $document['edit'])<a class="btn primary" href="{{ $document['edit'] }}">{{ $document['action'] }}</a>@endif
                 </div>
+                @endif
             </article>
         @endforeach
     </div>
+    {{-- Historique : seulement s'il y a des documents (les cartes ci-dessus montrent déjà leur état). --}}
+    @if ($reports->isNotEmpty())
     <section class="card" aria-labelledby="archiveTitle">
         <h2 class="card-title" id="archiveTitle">Historique des documents</h2>
-        @if ($reports->isEmpty())
-            <x-empty-state icon="inbox" title="Vos documents apparaîtront ici après leur premier enregistrement." />
-        @else
             <div class="table-responsive"><table class="market-table"><thead><tr><th scope="col">Document</th><th scope="col">Année</th><th scope="col">Statut</th><th scope="col">Mis à jour le</th><th scope="col">Action</th></tr></thead><tbody>
                 @foreach ($reports as $archivedReport)
                     <tr><td>{{ $archivedReport->typeLabel() }}</td><td>{{ $archivedReport->year }}</td><td><x-status-badge :status="$archivedReport->status" /></td><td>{{ $archivedReport->updated_at->format('d/m/Y') }}</td><td><a class="security-btn" href="{{ route('activity-form.show', $archivedReport) }}">Consulter</a></td></tr>
                 @endforeach
             </tbody></table></div>
-        @endif
     </section>
+    @endif
     @include('tableau-de-bord._scripts')
 @endsection

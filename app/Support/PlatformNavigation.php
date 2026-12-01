@@ -20,14 +20,20 @@ final class PlatformNavigation
         };
     }
 
-    /** Each item is [active key, route name, label, icon, optional badge key]. */
+    /**
+     * Each item is [active key, route, label, icon, optional badge key] ; the route
+     * is a name, or [name, parameters].
+     */
     public static function groups(User $user): array
     {
         if ($user->isFederation()) {
             return ['Mon suivi' => [
                 ['dashboard', 'dashboard', 'Mon dossier', 'grid'],
-                ['documents', 'documents.index', 'Rapports & programmes', 'file'],
+                ['reports', ['documents.index', ['type' => 'rapport_activite']], 'Rapports d’activité', 'file'],
+                ['programmes', ['documents.index', ['type' => 'programme_budgetise']], 'Programmes budgétisés', 'clipboard'],
                 ['activities', 'activities.index', 'Activités réalisées', 'check'],
+                ['fiche', 'fiche.index', 'Fiche de renseignement', 'edit'],
+                ['statistiques', 'statistiques.federation', 'Mes statistiques', 'chart'],
             ]];
         }
 
@@ -35,23 +41,32 @@ final class PlatformNavigation
             $prefix = $user->isAdmin() ? 'admin.' : 'dshn.';
             $groups = ['Traitement' => [
                 ['dshn-dashboard', $prefix.'dashboard', 'Tableau de bord', 'grid'],
-                ['reports', $prefix.'reports.index', 'Rapports & programmes', 'file', 'reports'],
+                ['reports', $prefix.'reports.index', 'Rapports d’activité', 'file', 'reports'],
+                ['programmes', $prefix.'programmes.index', 'Programmes budgétisés', 'clipboard', 'programmes'],
                 ['federations', $prefix.'federations.index', 'Fédérations', 'users', 'federations'],
+                ['fiches', $prefix.'fiches.index', 'Fiches de renseignement', 'edit'],
             ]];
             if ($user->isAdmin()) {
-                $groups['Traitement'][] = ['dgf-activities', 'dgf.activities.index', 'Contrôle des activités', 'check'];
+                $groups['Traitement'][] = ['dgf-activities', 'dgf.activities.index', 'Contrôle des activités', 'check', 'dgf'];
             }
-            $groups['Pilotage'] = [['campagnes', 'campagnes.index', 'Campagnes de subvention', 'calendar']];
+            $groups['Pilotage'] = [
+                ['campagnes', 'campagnes.index', 'Campagnes de subvention', 'calendar'],
+                ['statistiques', $prefix.'statistiques', 'Statistiques', 'chart'],
+            ];
+            if (! $user->isAdmin()) {
+                $groups['Pilotage'][] = ['activity-log', 'dshn.activity-log.index', 'Journal d’activité', 'clock'];
+            }
             $groups['Référentiels'] = [
                 ['canevas', $prefix.'canevas.index', 'Canevas des activités', 'list'],
                 ['ponderation', $prefix.'ponderation.index', 'Grille de pondération', 'scales'],
-                ['parametres', $prefix.'parametres.index', 'Délais et paramètres', 'clock'],
+                ['delais', $prefix.'delais.index', 'Délais et sessions', 'clock'],
             ];
             if ($user->isAdmin()) {
                 $groups['Administration'] = [
                     ['users', 'admin.users.index', 'Comptes agents', 'users'],
-                    ['activity-log', 'admin.activity-log.index', 'Journal des actions', 'clock'],
+                    ['activity-log', 'admin.activity-log.index', 'Journal d’activité', 'clock'],
                     ['securite', 'admin.securite.index', 'Journal de sécurité', 'lock'],
+                    ['plateforme', 'admin.plateforme', 'Statistiques de la plateforme', 'chart'],
                 ];
             }
 
@@ -60,13 +75,16 @@ final class PlatformNavigation
 
         if ($user->isDgf()) {
             return ['Contrôle des justificatifs' => [
-                ['dgf-activities', 'dgf.activities.index', 'Activités à vérifier', 'check'],
+                ['dgf-activities', 'dgf.activities.index', 'Activités à vérifier', 'check', 'dgf'],
+                ['dgf-federations', 'dgf.federations.index', 'Fédérations et programmes', 'users'],
+                ['dgf-statistiques', 'dgf.statistiques', 'Statistiques', 'chart'],
             ]];
         }
 
         if ($user->isCampaignActor()) {
             return ['Répartition des subventions' => [
                 ['campagnes', 'campagnes.index', 'Campagnes', 'calendar'],
+                ['statistiques', 'statistiques.nationales', 'Statistiques nationales', 'chart'],
             ]];
         }
 

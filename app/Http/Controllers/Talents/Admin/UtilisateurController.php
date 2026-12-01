@@ -38,7 +38,7 @@ class UtilisateurController extends Controller implements HasMiddleware
                     ->orWhere('email', 'like', "%$v%")->orWhere('federation_name', 'like', "%$v%")))
                 ->when($request->query('role'), fn ($q, $v) => $q->role($v))
                 ->when($request->query('federation_id'), fn ($q, $v) => $q->where('talent_federation_id', $v))
-                ->orderBy('name')->paginate(20)->withQueryString(),
+                ->orderBy('name')->paginate(10)->withQueryString(),
             'roles' => Role::orderBy('name')->pluck('name'),
             'federations' => Federation::orderBy('sigle')->get(),
         ]);

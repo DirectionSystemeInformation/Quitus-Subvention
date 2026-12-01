@@ -9,6 +9,11 @@ use App\Http\Controllers\Dshn\ActivityLogController;
 use App\Http\Controllers\Dshn\CampaignController;
 use App\Http\Controllers\Dshn\CanevasController;
 use App\Http\Controllers\Dshn\DashboardController as DshnDashboardController;
+use App\Http\Controllers\Dshn\DelaisController;
+use App\Http\Controllers\Dshn\FicheRenseignementController as DshnFicheController;
+use App\Http\Controllers\FicheRenseignementController;
+use App\Http\Controllers\StatistiquesController;
+use App\Http\Controllers\Dgf\FederationController as DgfFederationController;
 use App\Http\Controllers\Dshn\FederationController;
 use App\Http\Controllers\Dshn\PonderationController;
 use App\Http\Controllers\Dshn\OuvertureSaisieController;
@@ -71,6 +76,15 @@ Route::middleware(['auth', 'role:federation'])->group(function () {
     // se déverse automatiquement en ligne budgétaire dans le rapport d'activité de
     // l'année concernée (voir Dgf\ActivityController::validate_()). Le rapport
     // d'activité n'est donc plus rempli manuellement (routes rapport-activite.* retirées).
+    // Fiche de renseignement : évaluation annuelle d'exécution du programme d'activités.
+    Route::get('/fiche-renseignement', [FicheRenseignementController::class, 'index'])->name('fiche.index');
+    Route::put('/fiche-renseignement/{annee}', [FicheRenseignementController::class, 'save'])->whereNumber('annee')->name('fiche.save');
+    Route::get('/fiche-renseignement/{annee}/pdf', [FicheRenseignementController::class, 'pdf'])->whereNumber('annee')->name('fiche.pdf');
+
+    // Statistiques de la fédération (ses seules données) et leur export.
+    Route::get('/mes-statistiques', [StatistiquesController::class, 'federation'])->name('statistiques.federation');
+    Route::get('/mes-statistiques/export', [StatistiquesController::class, 'federation'])->middleware('journal.export:ses statistiques')->name('statistiques.federation.export');
+
     Route::get('/activites', [ActivityController::class, 'index'])->name('activities.index');
     Route::get('/activites/nouvelle', [ActivityController::class, 'create'])->name('activities.create');
     Route::post('/activites', [ActivityController::class, 'store'])->name('activities.store');
@@ -100,6 +114,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/mon-profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/mon-profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/mon-profil/mot-de-passe', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Avis de la plateforme (cloche de l'en-tête), pour tous les rôles.
+    Route::get('/avis', [\App\Http\Controllers\AvisController::class, 'index'])->name('avis.index');
+    Route::post('/avis/tout-lire', [\App\Http\Controllers\AvisController::class, 'toutLire'])->name('avis.tout-lire');
+    Route::get('/avis/{id}', [\App\Http\Controllers\AvisController::class, 'ouvrir'])->whereUuid('id')->name('avis.ouvrir');
 });
 
 // Routes de "back-office" partagées par les rôles DSHN et Admin : mêmes contrôleurs,
@@ -116,7 +135,8 @@ $backOfficeRoutes = function () {
     Route::put('/federations/{federation}', [FederationController::class, 'update'])->name('federations.update');
     Route::delete('/federations/{federation}', [FederationController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('federations.destroy');
 
-    Route::get('/rapports', [DshnReportController::class, 'index'])->name('reports.index');
+    Route::get('/rapports', [DshnReportController::class, 'index'])->defaults('section', 'rapports')->name('reports.index');
+    Route::get('/programmes', [DshnReportController::class, 'index'])->defaults('section', 'programmes')->name('programmes.index');
     Route::get('/rapports/{report}/telecharger', [DshnReportController::class, 'download'])->name('reports.download');
     Route::post('/rapports/{report}/valider', [DshnReportController::class, 'validate_'])->name('reports.validate');
     Route::post('/rapports/{report}/rejeter', [DshnReportController::class, 'reject'])->name('reports.reject');
@@ -131,12 +151,37 @@ $backOfficeRoutes = function () {
     Route::put('/canevas/sous-axes/{sousAxe}', [CanevasController::class, 'updateSousAxe'])->name('canevas.sous-axes.update');
     Route::delete('/canevas/sous-axes/{sousAxe}', [CanevasController::class, 'destroySousAxe'])->name('canevas.sous-axes.destroy');
 
-    Route::get('/parametres', [\App\Http\Controllers\Dshn\ParametreController::class, 'index'])->name('parametres.index');
-    Route::put('/parametres', [\App\Http\Controllers\Dshn\ParametreController::class, 'update'])->name('parametres.update');
-
     Route::get('/ponderation', [PonderationController::class, 'index'])->name('ponderation.index');
     Route::put('/ponderation/grille', [PonderationController::class, 'updateGrille'])->name('ponderation.grille.update');
     Route::put('/ponderation/paliers', [PonderationController::class, 'updatePaliers'])->name('ponderation.paliers.update');
+
+    // Fiches de renseignement des fédérations : vérification, modification, validation.
+    Route::get('/fiches', [DshnFicheController::class, 'index'])->name('fiches.index');
+    Route::get('/fiches/{fiche}', [DshnFicheController::class, 'show'])->name('fiches.show');
+    Route::get('/fiches/{fiche}/pdf', [DshnFicheController::class, 'pdf'])->name('fiches.pdf');
+    Route::put('/fiches/{fiche}', [DshnFicheController::class, 'update'])->name('fiches.update');
+    Route::post('/fiches/{fiche}/valider', [DshnFicheController::class, 'valider'])->name('fiches.validate');
+    Route::post('/fiches/{fiche}/corriger', [DshnFicheController::class, 'corriger'])->name('fiches.correct');
+
+    // Journal d'activité : actions enregistrées, filtres et export CSV.
+    Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
+    Route::get('/historique/rapport-audit', [ActivityLogController::class, 'rapport'])->middleware('journal.export:rapport d’audit')->name('activity-log.rapport');
+    Route::get('/historique/export', [ActivityLogController::class, 'export'])->middleware('journal.export:journal d’activité')->name('activity-log.export');
+
+    // Statistiques DSHN : campagne, répartition, documents, fiches de renseignement.
+    Route::get('/statistiques', [StatistiquesController::class, 'dshn'])->name('statistiques');
+    Route::get('/statistiques/export', [StatistiquesController::class, 'dshn'])->middleware('journal.export:statistiques DSHN')->name('statistiques.export');
+
+    // Délais et sessions : délai de dépôt des justificatifs, sessions de dépôt des programmes budgétisés.
+    Route::get('/delais', [DelaisController::class, 'index'])->name('delais.index');
+    Route::put('/delais/justification', [DelaisController::class, 'updateJustification'])->name('delais.justification.update');
+    Route::post('/delais/sessions', [DelaisController::class, 'storeSession'])->name('delais.sessions.store');
+    Route::delete('/delais/sessions/{session}', [DelaisController::class, 'destroySession'])->name('delais.sessions.destroy');
+
+    // Ouvertures exceptionnelles : la DSHN rouvre le dépôt des justifications après le délai
+    // du quitus ; les programmes hors exercice restent réservés à l'administration (contrôleur).
+    Route::post('/federations/{federation}/ouvertures', [OuvertureSaisieController::class, 'store'])->middleware('mot-de-passe.confirme')->name('ouvertures.store');
+    Route::delete('/ouvertures/{ouverture}', [OuvertureSaisieController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('ouvertures.destroy');
 };
 
 Route::middleware(['auth', 'role:dshn'])->prefix('dshn')->name('dshn.')->group($backOfficeRoutes);
@@ -144,9 +189,13 @@ Route::middleware(['auth', 'role:dshn'])->prefix('dshn')->name('dshn.')->group($
 Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('admin.')->group(function () use ($backOfficeRoutes) {
     $backOfficeRoutes();
 
-    Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
 
     Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
+    Route::get('/securite/export', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'export'])
+        ->middleware('journal.export:journal de sécurité')->name('securite.export');
+    Route::get('/statistiques-plateforme', [StatistiquesController::class, 'plateforme'])->name('plateforme');
+    Route::get('/statistiques-plateforme/export', [StatistiquesController::class, 'plateforme'])->middleware('journal.export:statistiques de la plateforme')->name('plateforme.export');
+    Route::put('/historique/conservation', [ActivityLogController::class, 'conservation'])->name('activity-log.conservation');
 
     // Comptes et droits : mot de passe re-confirmé depuis moins de 15 minutes.
     Route::middleware('mot-de-passe.confirme')->group(function () {
@@ -156,9 +205,12 @@ Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('ad
         Route::delete('/comptes/{user}', [DshnUserController::class, 'destroy'])->name('users.destroy');
     });
 
-    // Ouvertures exceptionnelles de saisie hors exercice : administration seulement.
-    Route::post('/federations/{federation}/ouvertures', [OuvertureSaisieController::class, 'store'])->middleware('mot-de-passe.confirme')->name('ouvertures.store');
-    Route::delete('/ouvertures/{ouverture}', [OuvertureSaisieController::class, 'destroy'])->middleware('mot-de-passe.confirme')->name('ouvertures.destroy');
+});
+
+// Statistiques nationales (lecture seule) : DG, comité d'arbitrage, cabinet du ministre.
+Route::middleware(['auth', 'role:dg,comite_arbitrage,ministre'])->prefix('statistiques-nationales')->name('statistiques.nationales')->group(function () {
+    Route::get('/', [StatistiquesController::class, 'nationales']);
+    Route::get('/export', [StatistiquesController::class, 'nationales'])->middleware('journal.export:statistiques nationales')->name('.export');
 });
 
 // Circuit de répartition budgétaire (étapes 3 à 12 du workflow officiel) - partagé
@@ -172,12 +224,13 @@ Route::middleware(['auth', 'role:dshn,admin,dg,comite_arbitrage,ministre'])
         Route::get('/{campaign}', [CampaignController::class, 'show'])->name('show');
 
         Route::post('/{campaign}/traitement', [CampaignController::class, 'advanceToPonderation'])->name('traitement');
+        Route::get('/{campaign}/ponderation/{allocation}', [CampaignController::class, 'ponderationFederation'])->name('ponderation.federation');
         Route::post('/{campaign}/ponderation', [CampaignController::class, 'updatePonderation'])->name('ponderation.update');
         Route::post('/{campaign}/ponderation/confirmer', [CampaignController::class, 'confirmPonderation'])->name('ponderation.confirm');
-        Route::get('/{campaign}/ponderation/export', [CampaignController::class, 'exportPonderation'])->name('ponderation.export');
-        Route::get('/{campaign}/recapitulatif/export', [CampaignController::class, 'exportRecap'])->name('recap.export');
-        Route::get('/{campaign}/classement/export', [CampaignController::class, 'exportClassement'])->name('classement.export');
-        Route::get('/{campaign}/repartition-definitive/export', [CampaignController::class, 'exportRepartitionDefinitive'])->name('repartition-definitive.export');
+        Route::get('/{campaign}/ponderation/export', [CampaignController::class, 'exportPonderation'])->middleware('journal.export:pondération de la campagne')->name('ponderation.export');
+        Route::get('/{campaign}/recapitulatif/export', [CampaignController::class, 'exportRecap'])->middleware('journal.export:récapitulatif de la campagne')->name('recap.export');
+        Route::get('/{campaign}/classement/export', [CampaignController::class, 'exportClassement'])->middleware('journal.export:classement de la campagne')->name('classement.export');
+        Route::get('/{campaign}/repartition-definitive/export', [CampaignController::class, 'exportRepartitionDefinitive'])->middleware('journal.export:répartition définitive de la campagne')->name('repartition-definitive.export');
         Route::post('/{campaign}/categorisation/confirmer', [CampaignController::class, 'advanceToRepartition'])->name('categorisation.confirm');
         Route::post('/{campaign}/repartition', [CampaignController::class, 'updateRepartition'])->name('repartition.update');
         Route::post('/{campaign}/soumettre-dg', [CampaignController::class, 'submitToDg'])->name('submit-dg');
@@ -209,6 +262,11 @@ Route::get('/campagnes/{campaign}/federations/{federation}/quitus', [CampaignCon
 // pour supervision, comme pour le reste du back-office.
 Route::middleware(['auth', 'role:dgf,admin'])->prefix('dgf')->name('dgf.')->group(function () {
     Route::get('/activites', [DgfActivityController::class, 'index'])->name('activities.index');
+    // Fédérations, programmes validés, quitus et justifications ; statistiques DGF.
+    Route::get('/federations', [DgfFederationController::class, 'index'])->name('federations.index');
+    Route::get('/federations/{federation}', [DgfFederationController::class, 'show'])->name('federations.show');
+    Route::get('/statistiques', [StatistiquesController::class, 'dgf'])->name('statistiques');
+    Route::get('/statistiques/export', [StatistiquesController::class, 'dgf'])->middleware('journal.export:statistiques DGF')->name('statistiques.export');
     Route::get('/activites/{activity}', [DgfActivityController::class, 'show'])->name('activities.show');
     Route::post('/activites/{activity}/valider', [DgfActivityController::class, 'validate_'])->name('activities.validate');
     Route::post('/activites/{activity}/rejeter', [DgfActivityController::class, 'reject'])->name('activities.reject');

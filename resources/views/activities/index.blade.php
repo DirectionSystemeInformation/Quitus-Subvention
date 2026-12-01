@@ -3,8 +3,8 @@
 @section('title', 'Activités réalisées')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/activity-list.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/activity-list.css') }}">
 @endpush
 
 @php
@@ -41,51 +41,102 @@
 
 @section('content')
     <div class="al-page">
-        <x-page-heading title="Activités réalisées" description="Déclarez chaque activité réalisée avec ses pièces justificatives. Une fois validée par la DGF, elle est versée automatiquement à votre rapport d’activité.">
-            <a href="{{ route('activities.create') }}" class="btn primary"><x-ui-icon name="plus" /> Déclarer une activité</a>
-        </x-page-heading>
+        <x-page-heading title="Activités réalisées" description="Justifiez auprès de la DGF chaque activité de votre programme réaménagé, avec ses pièces. Une fois validée, elle est versée automatiquement à votre rapport d’activité." />
 
-        @foreach ($ouvertures as $ouverture)
-            <div class="notice notice-warning al-opening">
-                <strong>Ouverture exceptionnelle : exercice {{ $ouverture->year }}</strong>{{ $ouverture->expires_on ? ' jusqu’au '.$ouverture->expires_on->format('d/m/Y') : '' }}.
-                L’administration vous permet de déclarer et compléter des activités de cet exercice. Motif : {{ $ouverture->motif }}
-            </div>
-        @endforeach
-
-        {{-- À faire : ce qui attend la fédération, toutes années ouvertes confondues --}}
-        @if ($aTraiter->isNotEmpty())
-            <section class="al-todo" aria-labelledby="alTodoTitre">
-                <header class="al-todo-head">
-                    <h2 id="alTodoTitre">À faire <span class="al-todo-count">{{ $aTraiter->count() }}</span></h2>
-                    <p>{{ $aTraiter->count() > 1 ? 'Ces activités attendent' : 'Cette activité attend' }} une action de votre part.</p>
+        {{-- Programme réaménagé à justifier : une ligne par activité prévue (quitus délivré).
+             Dépôt ouvert jusqu'au délai du quitus ; après, seule la DSHN peut le rouvrir. --}}
+        @forelse ($programmes as $programme)
+            @php
+                $total = $programme->lignes->count();
+                $validees = $programme->nombreJustifiees();
+                $etats = $programme->lignes->mapWithKeys(fn ($l) => [$l->id => $programme->etat($l)]);
+                $enRetard = $programme->lignes->filter(fn ($l) => $etats[$l->id]['retard'] && $l->justification?->status !== 'valide')->count();
+                $fermees = $etats->where('code', 'ferme')->count();
+                $rouvertes = $etats->where('rouvert', true)->count();
+                $reouverture = $programme->reouverture;
+            @endphp
+            <section class="al-card al-programme" aria-labelledby="programme{{ $programme->annee }}">
+                <header class="al-programme-head">
+                    <div>
+                        <h2 id="programme{{ $programme->annee }}">Programme réaménagé {{ $programme->annee }} à justifier</h2>
+                        <p>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF @if ($enRetard)<strong class="al-age is-danger">· {{ $enRetard }} en retard</strong>@endif · pièces à déposer {{ \App\Support\Delais::libelle($programme->jours()) }}</p>
+                    </div>
+                    <div class="al-progress" role="img" aria-label="{{ $validees }} sur {{ $total }} activités validées"><span style="width: {{ $total ? round($validees / $total * 100) : 0 }}%"></span></div>
                 </header>
-                <ul>
-                    @foreach ($aTraiter->take(5) as $item)
-                        @php
-                            [$ton, $raison, $libelle, $url] = match (true) {
-                                $item->status === 'soumis' => ['warning', 'Soumise sans justificatif : la DGF ne peut pas l’examiner', 'Ajouter un justificatif', route('activities.show', $item).'#adPieces'],
-                                $item->status === 'rejete' => ['danger', 'Rejetée par la DGF'.($item->rejection_reason ? ' : « '.\Illuminate\Support\Str::limit($item->rejection_reason, 90).' »' : ''), 'Corriger', route('activities.edit', $item)],
-                                $item->documents_count > 0 => ['neutral', 'Brouillon prêt : il reste à le soumettre à la DGF', 'Continuer', route('activities.show', $item)],
-                                default => ['neutral', 'Brouillon : ajoutez un justificatif puis soumettez', 'Continuer', route('activities.show', $item)],
-                            };
-                        @endphp
-                        <li class="al-todo-item is-{{ $ton }}">
-                            <span class="al-todo-dot" aria-hidden="true"></span>
-                            <div class="al-todo-body">
-                                <a href="{{ route('activities.show', $item) }}" class="al-todo-name cap-first">{{ $item->designation ?: 'Activité sans intitulé' }}</a>
-                                <span>{{ $raison }} · {{ $item->year }}</span>
-                            </div>
-                            <a href="{{ $url }}" class="btn btn-sm {{ $ton === 'neutral' ? '' : 'primary' }}">{{ $libelle }} <x-ui-icon name="arrow" /></a>
-                        </li>
-                    @endforeach
-                </ul>
-                @if ($aTraiter->count() > 5)
-                    <a href="{{ $urlFiltre('a_faire') }}" class="al-more">Voir les {{ $aTraiter->count() }} activités à faire →</a>
+                @if ($fermees)
+                    <p class="al-delai-note is-ferme">
+                        <x-ui-icon name="lock" />
+                        <span><strong>{{ $fermees }} {{ $fermees > 1 ? 'activités ne peuvent plus être justifiées' : 'activité ne peut plus être justifiée' }}</strong> : le délai de dépôt des pièces est dépassé. Seule la DSHN peut rouvrir le dépôt ; contactez-la si nécessaire.</span>
+                    </p>
+                @elseif ($reouverture && $rouvertes)
+                    <p class="al-delai-note is-rouvert">
+                        <x-ui-icon name="clock" />
+                        <span><strong>Dépôt rouvert par la DSHN{{ $reouverture->expires_on ? ' jusqu’au '.$reouverture->expires_on->format('d/m/Y') : '' }}</strong> pour les activités dont le délai est dépassé. Motif : {{ $reouverture->motif }}</span>
+                    </p>
                 @endif
+                <div class="al-table-wrap">
+                    <table class="al-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Activité prévue</th>
+                                <th scope="col" class="is-amount">Montant prévu</th>
+                                <th scope="col">Période prévue</th>
+                                <th scope="col">Dépôt des pièces</th>
+                                <th scope="col">État</th>
+                                <th scope="col"><span class="sr-only">Action</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($programme->lignes as $ligne)
+                                @php
+                                    $etat = $etats[$ligne->id];
+                                    $j = $ligne->justification;
+                                    [$action, $url, $primaire] = match (true) {
+                                        $etat['code'] === 'ferme' => $j ? ['Consulter', route('activities.show', $j), false] : [null, null, false],
+                                        ! $j => ['Justifier', route('activities.create', ['ligne' => $ligne->id]), true],
+                                        $j->status === 'rejete' => ['Corriger', route('activities.edit', $j), true],
+                                        $j->status === 'brouillon' => ['Continuer', route('activities.show', $j), true],
+                                        $j->status === 'soumis' && ! $j->documents_count => ['Ajouter une pièce', route('activities.show', $j).'#adPieces', true],
+                                        default => ['Consulter', route('activities.show', $j), false],
+                                    };
+                                @endphp
+                                <tr>
+                                    <td class="al-activity">
+                                        <span class="al-name cap-first">{{ $ligne->designation ?: $ligne->sous_axe_label }}</span>
+                                        <span class="al-axe"><span class="al-chip">{{ $ligne->sous_axe_code }}</span><span>{{ $ligne->sous_axe_label }}</span></span>
+                                    </td>
+                                    <td class="is-amount">{!! $ligne->montant !== null ? e($fcfa($ligne->montant)) : '<span class="al-muted">-</span>' !!}</td>
+                                    <td class="al-period">{{ $ligne->periode() ?? '-' }}</td>
+                                    <td class="al-period">
+                                        {{ $etat['delai'] ? 'avant le '.$etat['delai']->format('d/m/Y') : $programme->jours().' j après la fin' }}
+                                        @if ($etat['rouvert'] && ! in_array($j?->status, ['soumis', 'valide'], true))<span class="al-age is-warning">Rouvert</span>@elseif ($etat['retard'] && ($j?->status !== 'valide'))<span class="al-age is-danger">Délai dépassé</span>@elseif ($etat['proche'])<span class="al-age is-warning">Bientôt</span>@elseif ($etat['finPrevueDepassee'] && ! $j)<span class="al-age is-warning">Fin prévue dépassée</span>@endif
+                                    </td>
+                                    <td><span class="al-etat is-{{ $etat['ton'] }}">{{ $etat['libelle'] }}</span></td>
+                                    <td class="al-action">
+                                        @if ($action)
+                                            <a href="{{ $url }}" class="btn btn-sm {{ $primaire ? 'primary' : '' }}">{{ $action }}</a>
+                                        @else
+                                            <span class="al-ferme"><x-ui-icon name="lock" /> Réouverture DSHN requise</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </section>
-        @endif
+        @empty
+            <div class="al-empty-programme">
+                <x-ui-icon name="file" />
+                <div>
+                    <strong>Aucune activité à justifier pour le moment</strong>
+                    <p>Les activités à justifier sont celles de votre programme réaménagé. Elles apparaîtront ici dès que la DSHN aura validé ce programme et délivré votre quitus ; vous aurez jusqu’au délai fixé sur le quitus pour les justifier.</p>
+                </div>
+            </div>
+        @endforelse
 
-        <section class="al-card" aria-label="Liste des activités">
+        <h2 class="al-section-title">Vos justifications</h2>
+        <section class="al-card" aria-label="Vos justifications">
             <div class="al-toolbar">
                 <nav class="al-tabs" aria-label="Filtrer par état">
                     @foreach ($onglets as $cle => [$libelle, $nombre])
@@ -124,9 +175,8 @@
             @if ($activities->isEmpty())
                 @if ($counts['total'] === 0 && $search === '' && ! $year)
                     <div class="al-empty">
-                        <strong>Aucune activité déclarée pour le moment</strong>
-                        <p>Déclarez vos activités au fil de l’année : chacune validée par la DGF alimente votre rapport d’activité.</p>
-                        <a href="{{ route('activities.create') }}" class="btn primary"><x-ui-icon name="plus" /> Déclarer une activité</a>
+                        <strong>Aucune justification pour le moment</strong>
+                        <p>Justifiez les activités de votre programme réaménagé ci-dessus : chacune validée par la DGF alimente votre rapport d’activité.</p>
                     </div>
                 @else
                     <div class="al-empty">
@@ -169,7 +219,7 @@
                                             <span class="al-muted">-</span>
                                         @endif
                                     </td>
-                                    <td><x-status-badge :status="$activity->status" /><x-delai-justification :activite="$activity" /></td>
+                                    <td><x-status-badge :status="$activity->status" /></td>
                                     <td class="al-go" aria-hidden="true"><x-ui-icon name="arrow" /></td>
                                 </tr>
                             @endforeach

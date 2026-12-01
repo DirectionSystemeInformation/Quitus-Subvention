@@ -7,11 +7,12 @@ use App\Models\ActivityLog;
 use App\Models\Campaign;
 use App\Models\CampaignAllocation;
 use App\Models\User;
+use App\Support\Delais;
+use App\Support\EligibiliteCampagne;
 use App\Support\PonderationGrille;
 use App\Support\Quitus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,7 +43,7 @@ class CampaignController extends Controller
 
         $campaign = Campaign::create(['annee_n1' => $data['annee_n1'], 'etape' => 3]);
 
-        ActivityLog::record('created', "a créé la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('created', "a créé la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return redirect()->route('campagnes.show', $campaign)->with('status', "Campagne {$campaign->annee_n1} créée.");
     }
@@ -58,6 +59,7 @@ class CampaignController extends Controller
 
         return view('campaign.show', [
             'campaign' => $campaign,
+            'apercu' => $campaign->etape === 3 ? EligibiliteCampagne::apercu($campaign->annee_n1) : null,
             'rubriques' => $grille->rubriques(),
             'criteres' => $grille->criteres(),
             'paliers' => $grille->paliers(),
@@ -85,13 +87,8 @@ class CampaignController extends Controller
             return back()->withErrors(['ponderation' => "Aucun critère de pondération n'est paramétré. Renseignez la grille avant de lancer la pondération."]);
         }
 
-        $rapportYear = $campaign->annee_n1 - 1;
-
-        $federations = User::where('role', 'federation')
-            ->where('status', 'active')
-            ->whereHas('reports', fn ($q) => $q->where('type', 'rapport_activite')->where('year', $rapportYear)->where('status', 'valide'))
-            ->whereHas('reports', fn ($q) => $q->where('type', 'programme_budgetise')->where('year', $campaign->annee_n1)->where('status', 'valide'))
-            ->get();
+        // Programme budgétisé validé, et rapport d'activité validé si la fédération a eu un quitus N-1.
+        $federations = EligibiliteCampagne::federationsRetenues($campaign->annee_n1);
 
         foreach ($federations as $federation) {
             CampaignAllocation::firstOrCreate([
@@ -108,7 +105,8 @@ class CampaignController extends Controller
             'updated',
             "a lancé la pondération de la campagne {$campaign->annee_n1} ({$federations->count()} fédération(s) retenue(s))",
             $campaign->id,
-            (string) $campaign->annee_n1
+            (string) $campaign->annee_n1,
+            sujet: $campaign
         );
 
         return back()->with('status', $federations->count().' fédération(s) retenue(s) : pondération ouverte.');
@@ -150,9 +148,52 @@ class CampaignController extends Controller
             $allocation->save();
         }
 
-        ActivityLog::record('updated', "a mis à jour la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a mis à jour la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
-        return back()->with('status', 'Pondération enregistrée.');
+        // Après l'enregistrement, retour à la liste des fédérations à pondérer.
+        $enregistrees = $campaign->allocations()->with('federation')->whereIn('id', array_keys($data['scores']))->get();
+        $message = 'Pondération enregistrée.';
+        if ($enregistrees->count() === 1) {
+            $allocation = $enregistrees->first();
+            $renseignes = count(array_filter($allocation->criteres_scores ?? [], fn ($score) => $score !== null));
+            $message = 'Scores de '.$allocation->federation->federation_name.' enregistrés : '.$renseignes.' / '.$criteres->count()
+                .' critères, '.(0 + $allocation->score_total).' points.';
+        }
+
+        return redirect()->to(route('campagnes.show', $campaign).'#ponderation')->with('status', $message);
+    }
+
+    /** Page de pondération d'une fédération retenue (étape 4). */
+    public function ponderationFederation(Campaign $campaign, CampaignAllocation $allocation)
+    {
+        abort_unless(Auth::user()->isDshn(), 403);
+        abort_unless($campaign->etape === 4 && $allocation->campaign_id === $campaign->id, 404);
+
+        $allocation->load('federation');
+        $grille = $campaign->grille();
+
+        // Dossier qui fonde la notation, consultable à côté des critères : fiche de
+        // renseignement N-1, rapport d'activité N-1 et programme budgétisé N.
+        $federation = $allocation->federation;
+        $document = fn (string $type, int $annee) => $federation->reports()
+            ->where('type', $type)->where('year', $annee)->where('status', '!=', 'brouillon')
+            ->with(['budgetLines' => fn ($q) => $q->where(fn ($l) => $l->whereNotNull('designation')->orWhere('montant', '>', 0))->orderBy('axe')->orderBy('sous_axe_code')->orderBy('numero_ligne')])
+            ->first();
+        $fiche = \App\Models\FicheRenseignement::where('user_id', $federation->id)->where('annee', $campaign->annee_n1 - 1)->first();
+
+        return view('campaign.ponderation-federation', [
+            'campaign' => $campaign,
+            'allocation' => $allocation,
+            'rubriques' => $grille->rubriques(),
+            'criteres' => $grille->criteres(),
+            'pointsMax' => $grille->pointsMax(),
+            'paliers' => $grille->paliersDetail(),
+            'rapport' => $document('rapport_activite', $campaign->annee_n1 - 1),
+            'programme' => $document('programme_budgetise', $campaign->annee_n1),
+            'fiche' => $fiche?->statut === 'brouillon' ? null : $fiche,
+            'ficheEnCours' => $fiche?->statut === 'brouillon',
+            'bilan' => \App\Support\BilanPrevuRealise::pour($federation, $campaign->annee_n1 - 1),
+        ]);
     }
 
     /**
@@ -510,7 +551,7 @@ class CampaignController extends Controller
 
         $campaign->update(['etape' => 5]);
 
-        ActivityLog::record('updated', "a validé la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a validé la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Pondération validée : catégorisation calculée.');
     }
@@ -522,7 +563,7 @@ class CampaignController extends Controller
 
         $campaign->update(['etape' => 6]);
 
-        ActivityLog::record('updated', "a confirmé la catégorisation de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a confirmé la catégorisation de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Catégorisation confirmée : passage à la répartition.');
     }
@@ -561,7 +602,7 @@ class CampaignController extends Controller
             ]);
         }
 
-        ActivityLog::record('updated', "a mis à jour le barème de répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a mis à jour le barème de répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Répartition mise à jour.');
     }
@@ -573,7 +614,7 @@ class CampaignController extends Controller
 
         $campaign->update(['etape' => 7]);
 
-        ActivityLog::record('updated', "a soumis la répartition de la campagne {$campaign->annee_n1} au DG", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a soumis la répartition de la campagne {$campaign->annee_n1} au DG", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Répartition soumise au Directeur Général.');
     }
@@ -590,7 +631,7 @@ class CampaignController extends Controller
             'dg_rejection_reason' => null,
         ]);
 
-        ActivityLog::record('validated', "a pré-validé la répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('validated', "a pré-validé la répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Répartition pré-validée.');
     }
@@ -611,7 +652,7 @@ class CampaignController extends Controller
             'dg_rejection_reason' => $data['rejection_reason'],
         ]);
 
-        ActivityLog::record('rejected', "a rejeté la répartition de la campagne {$campaign->annee_n1} (motif : {$data['rejection_reason']})", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('rejected', "a rejeté la répartition de la campagne {$campaign->annee_n1} (motif : {$data['rejection_reason']})", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Répartition rejetée : retour à la DSHN.');
     }
@@ -636,7 +677,7 @@ class CampaignController extends Controller
             $allocation->update(['montant_arbitre' => $montant !== null && $montant !== '' ? (float) $montant : $allocation->montant_propose]);
         }
 
-        ActivityLog::record('updated', "a ajusté l'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a ajusté l'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Arbitrage enregistré.');
     }
@@ -654,7 +695,7 @@ class CampaignController extends Controller
 
         $campaign->update(['etape' => 9]);
 
-        ActivityLog::record('updated', "a finalisé l'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a finalisé l'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Arbitrage finalisé : soumis au Ministre.');
     }
@@ -675,7 +716,7 @@ class CampaignController extends Controller
             'ministre_rejection_reason' => null,
         ]);
 
-        ActivityLog::record('validated', "a validé la répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('validated', "a validé la répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Répartition validée par le Ministre.');
     }
@@ -696,7 +737,7 @@ class CampaignController extends Controller
             'ministre_rejection_reason' => $data['rejection_reason'],
         ]);
 
-        ActivityLog::record('rejected', "a rejeté la répartition de la campagne {$campaign->annee_n1} (motif : {$data['rejection_reason']})", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('rejected', "a rejeté la répartition de la campagne {$campaign->annee_n1} (motif : {$data['rejection_reason']})", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', 'Répartition rejetée : retour au Comité d\'arbitrage.');
     }
@@ -716,15 +757,16 @@ class CampaignController extends Controller
             'session_arbitrage_organized_at' => now(),
         ]);
 
-        ActivityLog::record('updated', "a organisé la session d'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1);
+        ActivityLog::record('updated', "a organisé la session d'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
         return back()->with('status', "Session d'arbitrage organisée.");
     }
 
     /**
-     * Préparation du quitus : la DSHN fixe le délai de justification de chaque
-     * activité du programme réaménagé, vérifie l'aperçu puis délivre. Après
-     * délivrance, la page reste consultable en lecture seule.
+     * Préparation du quitus : la DSHN vérifie le programme réaménagé et l'aperçu
+     * puis délivre. Le délai de justification (N jours après la fin de chaque
+     * activité, page « Délais et sessions ») est figé sur le quitus à sa
+     * délivrance. Après délivrance, la page reste consultable en lecture seule.
      */
     public function prepareQuitus(Campaign $campaign, User $federation)
     {
@@ -734,24 +776,13 @@ class CampaignController extends Controller
         return view('campaign.quitus', ['quitus' => Quitus::pour($campaign, $federation)]);
     }
 
-    /** Aperçu du PDF avec les délais saisis, sans rien enregistrer. */
+    /** Aperçu du PDF avec le délai en vigueur, sans rien enregistrer. */
     public function previewQuitus(Request $request, Campaign $campaign, User $federation)
     {
         abort_unless(Auth::user()->isDshn(), 403);
         abort_unless($federation->role === 'federation', 404);
 
         $quitus = Quitus::pour($campaign, $federation);
-        $delais = $request->validate([
-            'delais' => ['nullable', 'array', 'max:500'],
-            'delais.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
-        ])['delais'] ?? [];
-
-        if (! $quitus->allocation->quitus_delivered_at) {
-            foreach ($quitus->lignes as $ligne) {
-                $saisie = $delais[$ligne->id] ?? null;
-                $ligne->delai_justification = is_string($saisie) && strtotime($saisie) ? Carbon::parse($saisie) : null;
-            }
-        }
 
         return Pdf::loadView('pdf.quitus', ['quitus' => $quitus, 'apercu' => true])
             ->stream("apercu-quitus-{$campaign->annee_n1}.pdf");
@@ -772,38 +803,15 @@ class CampaignController extends Controller
         }
 
         if ($quitus->lignes->isEmpty()) {
-            throw ValidationException::withMessages(['delais' => "Le programme réaménagé ne contient aucune activité : le quitus ne peut pas être délivré."]);
+            throw ValidationException::withMessages(['quitus' => "Le programme réaménagé ne contient aucune activité : le quitus ne peut pas être délivré."]);
         }
 
-        $delais = $request->validate([
-            'delais' => ['nullable', 'array', 'max:500'],
-            'delais.*' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'],
-        ])['delais'] ?? [];
-        $erreurs = [];
-
-        foreach ($quitus->lignes as $index => $ligne) {
-            $numero = $index + 1;
-            $saisie = $delais[$ligne->id] ?? null;
-
-            if (! is_string($saisie) || ! strtotime($saisie)) {
-                $erreurs["delais.{$ligne->id}"] = "Renseignez le délai de justification de l'activité n° {$numero}.";
-            } elseif ($ligne->date && Carbon::parse($saisie)->lt($ligne->date)) {
-                $erreurs["delais.{$ligne->id}"] = "Le délai de justification de l'activité n° {$numero} ne peut pas précéder sa date ({$ligne->date->format('d/m/Y')}).";
-            }
-        }
-
-        if ($erreurs) {
-            throw ValidationException::withMessages($erreurs);
-        }
-
-        DB::transaction(function () use ($quitus, $delais, $campaign, $federation) {
-            foreach ($quitus->lignes as $ligne) {
-                $ligne->update(['delai_justification' => Carbon::parse($delais[$ligne->id])]);
-            }
-
+        DB::transaction(function () use ($quitus, $campaign, $federation) {
+            // Le délai en vigueur est figé sur le quitus : le modifier ensuite ne change pas ce quitus.
             $quitus->allocation->update([
                 'quitus_delivered_at' => now(),
                 'quitus_reference' => 'QUITUS-'.$campaign->annee_n1.'-'.Str::padLeft((string) $federation->id, 4, '0'),
+                'delai_justification_jours' => Delais::justificationJours(),
             ]);
 
             if ($campaign->allocations()->whereNull('quitus_delivered_at')->doesntExist()) {
@@ -815,8 +823,10 @@ class CampaignController extends Controller
             'validated',
             "a délivré le quitus de déblocage de subvention à {$federation->federation_name} pour {$campaign->annee_n1}",
             $federation->id,
-            $federation->federation_name
+            $federation->federation_name,
+            sujet: $quitus->allocation
         );
+        \App\Support\Avis::quitusDelivre($quitus->allocation->refresh()->setRelation('federation', $federation), (int) $campaign->annee_n1);
 
         return redirect()->route('campagnes.quitus.prepare', [$campaign, $federation])
             ->with('status', "Quitus délivré à {$federation->federation_name}. Il est téléchargeable par la DSHN et par la fédération.");
@@ -825,11 +835,13 @@ class CampaignController extends Controller
     public function downloadQuitus(Campaign $campaign, User $federation)
     {
         $user = Auth::user();
-        abort_unless($user->isDshn() || ($user->isFederation() && $user->id === $federation->id), 403);
+        abort_unless($user->isDshn() || $user->isDgf() || ($user->isFederation() && $user->id === $federation->id), 403);
 
         $quitus = Quitus::pour($campaign, $federation);
 
         abort_unless($quitus->allocation->quitus_delivered_at, 404);
+
+        ActivityLog::tracer('downloaded', "a téléchargé le quitus {$campaign->annee_n1} de {$federation->federation_name}", $quitus->allocation, $federation->federation_name);
 
         return Pdf::loadView('pdf.quitus', ['quitus' => $quitus, 'apercu' => false])
             ->download('quitus-'.Str::slug($federation->federation_name).'-'.$campaign->annee_n1.'.pdf');

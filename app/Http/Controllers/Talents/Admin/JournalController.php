@@ -30,7 +30,7 @@ class JournalController extends Controller implements HasMiddleware
                 ->when($filtres['user_id'] ?? null, fn ($q, $v) => $q->where('user_id', $v))
                 ->when($filtres['du'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
                 ->when($filtres['au'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
-                ->latest('created_at')->paginate(30)->withQueryString(),
+                ->latest('created_at')->paginate(10)->withQueryString(),
             'modules' => JournalActivite::distinct()->orderBy('module')->pluck('module'),
             'actions' => JournalActivite::distinct()->orderBy('action')->pluck('action'),
             'utilisateurs' => User::orderBy('name')->get(['id', 'name']),

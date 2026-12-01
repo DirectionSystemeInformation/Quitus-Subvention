@@ -146,7 +146,8 @@ class AuthController extends Controller
             'created',
             "La fédération {$user->federation_name} a demandé la création de son compte",
             $user->id,
-            $user->federation_name
+            $user->federation_name,
+            sujet: $user
         );
 
         return redirect()->route('login')->with(

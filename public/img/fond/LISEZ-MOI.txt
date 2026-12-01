@@ -1,0 +1,5 @@
+Photos de fond de l'accueil et de la page de connexion.
+
+Déposez ici des photos de toutes les disciplines (JPG, PNG ou WebP, environ 1600 px de large, 300 Ko au plus).
+Elles défilent automatiquement, dans l'ordre alphabétique des noms de fichiers (ex. 01-football.jpg, 02-judo.jpg).
+Pour retirer une photo, supprimez son fichier.

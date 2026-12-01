@@ -3,7 +3,7 @@
 @section('title', 'Mon compte')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/templatemo-crypto-pages.css') }}">
+    <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
 @endpush
 
 @section('content')

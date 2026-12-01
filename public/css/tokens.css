@@ -5,7 +5,11 @@
     --flag-red: #ef2b2d; --flag-green: #009e49; --flag-yellow: #fcd116;
     --flag-band: linear-gradient(180deg, var(--flag-red) 0 50%, var(--flag-green) 50% 100%);
     --flag-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10.9 5.7 8.2 7.8'%3E%3Cpolygon fill='%23FCD116' points='15.00,5.70 16.01,8.61 19.09,8.67 16.64,10.53 17.53,13.48 15.00,11.72 12.47,13.48 13.36,10.53 10.91,8.67 13.99,8.61'/%3E%3C/svg%3E");
-    --flag-ribbon: linear-gradient(90deg, var(--flag-red) 0 45%, var(--flag-yellow) 45% 55%, var(--flag-green) 55% 100%);
+    /* Ruban aux couleurs du Burkina Faso : bande rouge en haut, verte en bas, étoile jaune au centre
+       (et non trois bandes rouge | jaune | vert côte à côte, qui évoquent le drapeau de la Guinée). */
+    --flag-ribbon: var(--flag-star) center / auto 100% no-repeat, var(--flag-band);
+    /* Même ruban posé à la verticale (bord gauche d'un encadré) : l'étoile suit la largeur. */
+    --flag-ribbon-vertical: var(--flag-star) center / 100% auto no-repeat, var(--flag-band);
 
     /* Marque : nuances du vert du drapeau (600 = vert d'action, lisible sur blanc) */
     --brand-950: #00210f; --brand-900: #003019; --brand-800: #004322; --brand-700: #00602f;
