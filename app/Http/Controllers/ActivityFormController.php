@@ -37,7 +37,7 @@ class ActivityFormController extends Controller
 
         abort_unless(array_key_exists($type, self::TITLES), 404);
 
-        $computedDefaultYear = in_array($type, ['programme_budgetise', 'programme_reamenage'], true) ? now()->year + 1 : now()->year;
+        $computedDefaultYear = in_array($type, ['programme_budgetise', 'programme_reamenage'], true) ? PeriodeSaisie::anneeProposee($type) : now()->year;
 
         $reports = Auth::user()->reports()
             ->where('type', $type)
@@ -114,7 +114,7 @@ class ActivityFormController extends Controller
         // Après un échec de validation, l'année de ce formulaire (et non celle d'un autre).
         $year = (int) ($request->old('form_loaded') === '1' && $request->old('year')
             ? $request->old('year')
-            : $request->query('annee', PeriodeSaisie::anneeDeDroit($type)));
+            : $request->query('annee', PeriodeSaisie::anneeProposee($type)));
 
         // Programmes : année N+1, ou une année rouverte par l'administration. La page
         // des documents explique alors que la saisie de cette année est close.

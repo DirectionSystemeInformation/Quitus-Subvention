@@ -10,10 +10,11 @@ use Illuminate\Support\Collection;
 /**
  * Années pour lesquelles une fédération peut saisir.
  *
- * Programmes budgétisé et réaménagé : de droit l'année N+1 ; toute autre année
- * n'est ouverte que par une ouverture exceptionnelle de l'administration.
- * Programme budgétisé : si la DSHN a fixé une session de dépôt pour une année
- * (voir Delais), c'est elle qui ouvre et ferme la saisie de cette année.
+ * Programme budgétisé : il ne se saisit que pendant une session de dépôt ouverte,
+ * fixée par la DSHN pour l'année du programme (voir Delais). Sans session ouverte,
+ * la saisie est fermée, sauf ouverture exceptionnelle de l'administration.
+ * Programme réaménagé : de droit l'année N+1 ; toute autre année n'est ouverte
+ * que par une ouverture exceptionnelle de l'administration.
  *
  * Justification des activités : le dépôt suit le quitus (voir ProgrammeAJustifier),
  * ouvert jusqu'au délai fixé pour chaque activité. Une ouverture « activités »
@@ -51,14 +52,36 @@ final class PeriodeSaisie
     }
 
     /**
-     * Ouverte sans ouverture exceptionnelle : pendant sa session de dépôt si la DSHN
-     * en a fixé une (programme budgétisé), sinon l'année de droit.
+     * Ouverte sans ouverture exceptionnelle : le programme budgétisé seulement
+     * pendant sa session de dépôt ; les autres saisies, l'année de droit.
      */
     public static function ouverteDeDroit(string $type, int $year): bool
     {
-        $session = $type === self::PROGRAMME_BUDGETISE ? Delais::sessionProgramme($year) : null;
+        if ($type === self::PROGRAMME_BUDGETISE) {
+            return (bool) Delais::sessionProgramme($year)?->estOuverte();
+        }
 
-        return $session ? $session->estOuverte() : $year === self::anneeDeDroit($type);
+        return $year === self::anneeDeDroit($type);
+    }
+
+    /** Session de dépôt du programme budgétisé ouverte aujourd'hui (la plus récente), sinon la prochaine à venir. */
+    public static function sessionCourante(): ?SessionDepot
+    {
+        return SessionDepot::where('type', self::PROGRAMME_BUDGETISE)
+            ->whereDate('ferme_le', '>=', today())
+            ->orderByRaw('CASE WHEN ouvre_le <= ? THEN 0 ELSE 1 END', [today()->toDateString()])
+            ->orderBy('ouvre_le')
+            ->first();
+    }
+
+    /** Année proposée par défaut : celle de la session de dépôt en cours ou à venir, sinon l'année de droit. */
+    public static function anneeProposee(string $type): int
+    {
+        if ($type === self::PROGRAMME_BUDGETISE && ($session = self::sessionCourante())) {
+            return $session->annee;
+        }
+
+        return self::anneeDeDroit($type);
     }
 
     /** @return Collection<int, int> années ouvertes, la plus récente d'abord */
@@ -69,7 +92,7 @@ final class PeriodeSaisie
             ? SessionDepot::where('type', $type)->whereDate('ouvre_le', '<=', today())->whereDate('ferme_le', '>=', today())->pluck('annee')
             : collect();
 
-        return collect([self::anneeDeDroit($type)])
+        return collect($type === self::PROGRAMME_BUDGETISE ? [] : [self::anneeDeDroit($type)])
             ->merge($sessions)
             ->map(fn ($year) => (int) $year)
             ->filter(fn (int $year) => self::ouverteDeDroit($type, $year))
@@ -86,10 +109,12 @@ final class PeriodeSaisie
 
     public static function messageFerme(string $type, int|string $year): string
     {
-        $session = $type === self::PROGRAMME_BUDGETISE ? Delais::sessionProgramme((int) $year) : null;
-        if ($session) {
-            return 'La session de dépôt du programme budgétisé '.$year.' '.$session->etat()
-                .'. En dehors de la session, contactez l’administration pour une ouverture exceptionnelle.';
+        if ($type === self::PROGRAMME_BUDGETISE) {
+            $session = Delais::sessionProgramme((int) $year);
+
+            return $session
+                ? 'La session de dépôt du programme budgétisé '.$year.' '.$session->etat().'. En dehors de la session, contactez l’administration pour une ouverture exceptionnelle.'
+                : 'Aucune session de dépôt n’est ouverte pour le programme budgétisé '.$year.' : la saisie ouvrira aux dates fixées par la DSHN.';
         }
 
         return 'La saisie « '.self::LIBELLES[$type].' » '.$year.' est close : seule l’année '

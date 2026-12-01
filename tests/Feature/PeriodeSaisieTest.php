@@ -14,9 +14,10 @@ use Tests\Support\UiDatabase;
 use Tests\TestCase;
 
 /**
- * Une fédération ne prépare ses programmes que pour N+1 ; seule l'administration
- * peut rouvrir une autre année (ouverture exceptionnelle). La justification des
- * activités suit le délai du quitus : voir ProgrammeJustificationTest.
+ * Le programme budgétisé ne se remplit que pendant une session de dépôt ouverte,
+ * fixée par la DSHN ; hors session, seule l'administration peut rouvrir une année
+ * (ouverture exceptionnelle). La justification des activités suit le délai du
+ * quitus : voir ProgrammeJustificationTest.
  */
 class PeriodeSaisieTest extends TestCase
 {
@@ -67,15 +68,21 @@ class PeriodeSaisieTest extends TestCase
         $this->assertSame('rejete', $activite->fresh()->status);
     }
 
-    public function test_le_programme_ne_se_saisit_que_pour_n_plus_un(): void
+    public function test_le_programme_ne_se_remplit_qu_a_l_ouverture_de_la_session(): void
     {
-        $this->actingAs($this->federation)->get(route('programme-budgetise.create', ['annee' => 2027]))->assertOk()->assertSee('Année 2027');
-        $this->get(route('programme-budgetise.create', ['annee' => 2026]))
-            ->assertRedirect(route('documents.index', ['type' => 'programme_budgetise', 'annee' => 2026]));
-        $this->get(route('documents.index', ['type' => 'programme_budgetise', 'annee' => 2026]))
-            ->assertOk()->assertSee('2026 est close', false)->assertDontSee(route('programme-budgetise.create', ['annee' => 2026]), false);
-        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => 2028, 'form_loaded' => '1'])
-            ->assertSessionHasErrors('year');
+        // Sans session : fermé, même pour l'année N+1.
+        $ferme = route('documents.index', ['type' => 'programme_budgetise', 'annee' => 2027]);
+        $this->actingAs($this->federation)->get(route('programme-budgetise.create', ['annee' => 2027]))->assertRedirect($ferme);
+        $this->get($ferme)->assertOk()
+            ->assertSee('Aucune session de dépôt n’est ouverte pour le programme budgétisé 2027 : la saisie ouvrira aux dates fixées par la DSHN.', false)
+            ->assertDontSee(route('programme-budgetise.create', ['annee' => 2027]), false);
+        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => 2027, 'form_loaded' => '1'])->assertSessionHasErrors('year');
+
+        // Session ouverte : la saisie ouvre, et seulement pour l'année de la session.
+        SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2027, 'ouvre_le' => '2026-09-15', 'ferme_le' => '2026-10-31']);
+        $this->get(route('programme-budgetise.create', ['annee' => 2027]))->assertOk()->assertSee('Année 2027');
+        $this->get(route('documents.index', ['type' => 'programme_budgetise']))->assertOk()->assertSee(route('programme-budgetise.create', ['annee' => 2027]), false);
+        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => 2028, 'form_loaded' => '1'])->assertSessionHasErrors('year');
     }
 
     public function test_une_ouverture_de_l_administration_rouvre_l_annee_demandee(): void
@@ -86,7 +93,7 @@ class PeriodeSaisieTest extends TestCase
         $this->assertDatabaseHas('ouvertures_saisie', ['user_id' => $this->federation->id, 'type' => 'programme_budgetise', 'year' => 2026, 'granted_by' => $this->admin->id]);
 
         $this->actingAs($this->federation)->get(route('programme-budgetise.create', ['annee' => 2026]))
-            ->assertOk()->assertSee('Ouverture exceptionnelle pour 2026')->assertSee('<option value="2026"', false);
+            ->assertOk()->assertSee('Ouverture exceptionnelle pour 2026')->assertSee('Année 2026');
 
         // L'ouverture ne vaut que pour l'année accordée.
         $this->get(route('programme-budgetise.create', ['annee' => 2025]))
@@ -120,7 +127,8 @@ class PeriodeSaisieTest extends TestCase
         $this->actingAs($dshn)->delete(route('dshn.ouvertures.destroy', $ouverture))->assertForbidden();
         $this->assertModelExists($ouverture);
 
-        // L'année ouverte de droit n'a pas besoin d'ouverture.
+        // Une année dont la session est ouverte n'a pas besoin d'ouverture.
+        SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2027, 'ouvre_le' => '2026-09-01', 'ferme_le' => '2026-10-31']);
         $this->actingAs($this->admin)->post(route('admin.ouvertures.store', $this->federation), ['type' => 'programme_budgetise', 'year' => 2027, 'motif' => 'Test'])
             ->assertSessionHasErrors('year');
         $this->assertSame(1, OuvertureSaisie::count());
@@ -148,8 +156,9 @@ class PeriodeSaisieTest extends TestCase
         SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2028, 'ouvre_le' => '2026-09-01', 'ferme_le' => '2026-10-31']);
 
         $this->actingAs($this->federation)->get(route('programme-budgetise.create', ['annee' => 2028]))->assertOk();
-        // Sans session, 2027 suit toujours la règle par défaut.
-        $this->get(route('programme-budgetise.create', ['annee' => 2027]))->assertOk();
+        // Sans session, 2027 reste fermé ; la page des programmes propose l'année de la session ouverte.
+        $this->get(route('programme-budgetise.create', ['annee' => 2027]))->assertRedirect(route('documents.index', ['type' => 'programme_budgetise', 'annee' => 2027]));
+        $this->get(route('documents.index', ['type' => 'programme_budgetise']))->assertOk()->assertSee(route('programme-budgetise.create', ['annee' => 2028]), false);
     }
 
     public function test_la_dshn_regle_les_delais_et_les_sessions(): void

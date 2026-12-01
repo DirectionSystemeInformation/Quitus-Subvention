@@ -12,7 +12,8 @@ class FederationDossier
         $reports = $user->reports()->orderByDesc('updated_at')->get();
         $campaigns = Campaign::with(['allocations' => fn ($query) => $query->where('user_id', $user->id)])
             ->orderByDesc('annee_n1')->get();
-        $defaultYear = now()->year + 1;
+        // Année présentée : celle de la session de dépôt en cours ou à venir, sinon N+1.
+        $defaultYear = PeriodeSaisie::anneeProposee(PeriodeSaisie::PROGRAMME_BUDGETISE);
 
         // Keep an unfinished dossier visible even when the calendar year changes.
         $relevantCampaign = $campaigns->first(fn ($campaign) => $campaign->statut === 'en_cours' && (
@@ -120,20 +121,18 @@ class FederationDossier
                     .(EligibiliteCampagne::rapportRequis($user, $suivante) ? " et son rapport d’activité {$programmeYear}." : ', sans rapport d’activité à fournir.')
                     .($ouverte ? '' : (($sessionSuivante = Delais::sessionProgramme($suivante))
                         ? " La session de dépôt du programme {$suivante} ".$sessionSuivante->etat().'.'
-                        : " Ce programme pourra être saisi à partir du 1er janvier {$programmeYear}.")),
+                        : " Ce programme pourra être saisi lors de la session de dépôt fixée par la DSHN.")),
                 'action' => $ouverte ? "Préparer le programme {$suivante}" : 'Consulter mes documents',
                 'url' => $ouverte ? route('programme-budgetise.create', ['annee' => $suivante]) : $documentsUrl,
                 'step' => 2, 'tone' => $ouverte ? 'action' : 'waiting',
             ];
         } elseif (! $programme || $programme->status === 'brouillon') {
             // Saisie pas encore ouverte (programme N : à partir du 1er janvier N-1) ou déjà close.
-            // Saisie pas encore ouverte ou close : session de dépôt fixée par la DSHN, sinon règle par défaut.
+            // Saisie fermée : elle n'ouvre que pendant la session de dépôt fixée par la DSHN.
             $session = Delais::sessionProgramme($programmeYear);
-            $quandSaisir = match (true) {
-                $session !== null => "La session de dépôt du programme {$programmeYear} ".$session->etat().'.',
-                $programmeYear > PeriodeSaisie::anneeDeDroit(PeriodeSaisie::PROGRAMME_BUDGETISE) => 'Ce programme pourra être saisi à partir du 1er janvier '.($programmeYear - 1).'.',
-                default => "La saisie du programme {$programmeYear} est close : contactez l’administration pour une ouverture exceptionnelle.",
-            };
+            $quandSaisir = $session !== null
+                ? "La session de dépôt du programme {$programmeYear} ".$session->etat().'.'
+                : "La saisie du programme {$programmeYear} ouvrira lors de la session de dépôt fixée par la DSHN.";
             $state = [
                 'title' => $programme ? 'Votre programme budgétisé est en brouillon' : 'Votre programme budgétisé est à préparer',
                 'detail' => ($rapportRequis ? '' : "Sans quitus {$rapportYear}, aucun rapport d’activité ne vous est demandé : votre programme budgétisé suffit pour entrer dans la campagne {$programmeYear}. ")

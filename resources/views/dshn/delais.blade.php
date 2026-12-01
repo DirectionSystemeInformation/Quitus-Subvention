@@ -34,10 +34,10 @@
             <div class="card-header">
                 <h2 class="card-title" id="sessionsTitre">Sessions de dépôt des programmes budgétisés</h2>
             </div>
-            <p class="delais-intro">Pour une année de programme, fixez la période pendant laquelle les fédérations saisissent et transmettent leur programme budgétisé. En dehors de la session, la saisie est fermée (sauf ouverture exceptionnelle de l’administration). Sans session, la règle par défaut s’applique : le programme d’une année se saisit pendant l’année qui précède.</p>
+            <p class="delais-intro">Pour une année de programme, fixez la période pendant laquelle les fédérations saisissent et transmettent leur programme budgétisé. <strong>Le programme ne peut se remplir que pendant une session ouverte</strong> : avant l’ouverture, après la clôture ou sans session, la saisie est fermée (sauf ouverture exceptionnelle de l’administration).</p>
 
             @if ($sessions->isEmpty())
-                <p class="ouv-empty">Aucune session fixée : la règle par défaut s’applique.</p>
+                <p class="ouv-empty">Aucune session fixée : les fédérations ne peuvent pas encore saisir leur programme budgétisé.</p>
             @else
                 <div class="table-responsive">
                     <table class="market-table delais-sessions">
@@ -60,7 +60,7 @@
                                     <td><span class="status-badge {{ $ton }}">{{ $etat }}</span></td>
                                     <td class="delais-actions">
                                         <button type="button" class="btn btn-sm" data-session-edit data-annee="{{ $session->annee }}" data-ouvre="{{ $session->ouvre_le->format('Y-m-d') }}" data-ferme="{{ $session->ferme_le->format('Y-m-d') }}">Modifier</button>
-                                        <form method="POST" action="{{ role_route('delais.sessions.destroy', $session) }}" data-confirm="Supprimer la session du programme budgétisé {{ $session->annee }} ? La saisie suivra la règle par défaut." data-confirm-tone="danger" data-confirm-label="Supprimer">
+                                        <form method="POST" action="{{ role_route('delais.sessions.destroy', $session) }}" data-confirm="Supprimer la session du programme budgétisé {{ $session->annee }} ? La saisie de ce programme sera fermée." data-confirm-tone="danger" data-confirm-label="Supprimer">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm danger">Supprimer</button>

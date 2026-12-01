@@ -32,6 +32,8 @@ class ProgrammeFormTest extends TestCase
         UiDatabase::create();
 
         $this->federation = User::create(['name' => 'Président', 'email' => 'fede@example.test', 'password' => 'Test-only-password', 'role' => 'federation', 'status' => 'active', 'federation_name' => 'Fédération de test']);
+        // Le programme budgétisé ne se saisit que pendant une session de dépôt ouverte.
+        \App\Models\SessionDepot::create(['type' => 'programme_budgetise', 'annee' => $this->annee, 'ouvre_le' => today()->subDay(), 'ferme_le' => today()->addMonth()]);
         $axe = CanvasAxe::create(['code' => 'I', 'label' => 'Politique Nationale des Sports AXE-1 : Masse', 'sort_order' => 1]);
         CanvasSousAxe::create(['canvas_axe_id' => $axe->id, 'code' => 'I.1', 'label' => 'Compétitions', 'lignes_count' => 1, 'sort_order' => 1]);
     }

@@ -126,7 +126,7 @@ class EligibiliteCampagneTest extends TestCase
             ->assertSee('Mon dossier : Campagne 2029')
             ->assertSee('Programme 2029 (pas de rapport 2028 à fournir)')
             ->assertSee('Sans quitus 2028, aucun rapport d’activité ne vous est demandé : votre programme budgétisé suffit pour entrer dans la campagne 2029.', false)
-            ->assertSee('Ce programme pourra être saisi à partir du 1er janvier 2028.')
+            ->assertSee('La saisie du programme 2029 ouvrira lors de la session de dépôt fixée par la DSHN.')
             ->assertDontSee(route('programme-budgetise.create', ['annee' => 2029]), false);
 
         // Campagne 2028 choisie dans le sélecteur : elle est close pour cette fédération.

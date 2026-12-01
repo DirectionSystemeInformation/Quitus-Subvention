@@ -72,6 +72,6 @@ class DelaisController extends Controller
         ActivityLog::record('deleted', "a supprimé la session de dépôt du programme budgétisé {$session->annee}", $session->id, 'Délais');
 
         return redirect()->to(role_route('delais.index'))
-            ->with('status', "Session {$session->annee} supprimée : la saisie de ce programme suit de nouveau la règle par défaut (année N+1).");
+            ->with('status', "Session {$session->annee} supprimée : la saisie du programme budgétisé {$session->annee} est fermée.");
     }
 }

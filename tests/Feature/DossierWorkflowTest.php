@@ -40,6 +40,8 @@ class DossierWorkflowTest extends TestCase
             }
         });
         $this->federation = $this->user('federation');
+        // Le programme budgétisé ne se saisit que pendant une session de dépôt ouverte.
+        \App\Models\SessionDepot::create(['type' => 'programme_budgetise', 'annee' => 2027, 'ouvre_le' => '2026-09-01', 'ferme_le' => '2026-12-31']);
         $axe = CanvasAxe::create(['code' => 'I', 'label' => 'Activités sportives', 'sort_order' => 1]);
         CanvasSousAxe::create(['canvas_axe_id' => $axe->id, 'code' => 'I.1', 'label' => 'Compétitions', 'lignes_count' => 1, 'sort_order' => 1]);
     }
