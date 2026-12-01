@@ -322,6 +322,17 @@
             <div class="card-header">
                 <h2 class="card-title">Programmes réaménagés et délivrance du quitus</h2>
             </div>
+            @php $sessionReamenage = \App\Support\Delais::session(\App\Support\PeriodeSaisie::PROGRAMME_REAMENAGE, $campaign->annee_n1); @endphp
+            @if ($campaign->statut !== 'termine')
+                <p @class(['session-rappel', 'is-ouverte' => $sessionReamenage?->estOuverte()])>
+                    @if ($sessionReamenage)
+                        Session de dépôt du programme réaménagé {{ $campaign->annee_n1 }} : du {{ $sessionReamenage->ouvre_le->format('d/m/Y') }} au {{ $sessionReamenage->ferme_le->format('d/m/Y') }} ({{ $sessionReamenage->etat() }}).
+                    @else
+                        Aucune session de dépôt du programme réaménagé {{ $campaign->annee_n1 }} : les fédérations ne peuvent pas encore le saisir.
+                    @endif
+                    <a href="{{ role_route('delais.index') }}">{{ $sessionReamenage ? 'Modifier' : 'Fixer la session' }}</a>
+                </p>
+            @endif
             <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau de campagne : défilement horizontal">
             <table class="market-table" data-pagination="5">
                 <thead>

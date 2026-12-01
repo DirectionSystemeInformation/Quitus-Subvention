@@ -49,6 +49,12 @@ class FederationDossier
         $rapportRequis = EligibiliteCampagne::rapportRequis($user, $programmeYear);
         $bothValidated = $programme?->status === 'valide' && (! $rapportRequis || $rapport?->status === 'valide');
         $adjustmentOpen = $allocation && $campaign->etape >= 11;
+        // Le programme réaménagé ne se saisit que pendant sa session de dépôt (voir PeriodeSaisie).
+        $reamenageOuvert = PeriodeSaisie::estOuverte($user, PeriodeSaisie::PROGRAMME_REAMENAGE, $programmeYear);
+        $sessionReamenage = Delais::session(PeriodeSaisie::PROGRAMME_REAMENAGE, $programmeYear);
+        $quandReamenage = $sessionReamenage
+            ? "La session de dépôt du programme réaménagé {$programmeYear} ".$sessionReamenage->etat().'.'
+            : "La saisie du programme réaménagé {$programmeYear} ouvrira lors de la session de dépôt fixée par la DSHN.";
 
         $state = [
             'title' => 'Votre dossier est à préparer',
@@ -83,14 +89,18 @@ class FederationDossier
                 ],
                 'rejete' => [
                     'title' => 'Votre programme réaménagé est à corriger',
-                    'detail' => $reamenage->rejection_reason ?: 'Consultez le programme, apportez les corrections demandées puis soumettez-le à nouveau.',
-                    'action' => 'Corriger le programme réaménagé', 'url' => $reamenageUrl, 'step' => 4, 'tone' => 'attention',
+                    'detail' => ($reamenage->rejection_reason ?: 'Consultez le programme, apportez les corrections demandées puis soumettez-le à nouveau.')
+                        .($reamenageOuvert ? '' : ' '.$quandReamenage),
+                    'action' => $reamenageOuvert ? 'Corriger le programme réaménagé' : 'Consulter le programme',
+                    'url' => $reamenageOuvert ? $reamenageUrl : route('activity-form.show', $reamenage), 'step' => 4, 'tone' => 'attention',
                 ],
                 default => [
                     'title' => $reamenage ? 'Votre programme réaménagé est en brouillon' : 'Votre programme réaménagé est attendu',
-                    'detail' => 'Adaptez vos activités et votre budget au montant final de la subvention. Enregistrez votre travail, puis soumettez votre programme à la DSHN.',
-                    'action' => $reamenage ? 'Reprendre le programme réaménagé' : 'Préparer le programme réaménagé',
-                    'url' => $reamenageUrl, 'step' => 4, 'tone' => 'action',
+                    'detail' => $reamenageOuvert
+                        ? 'Adaptez vos activités et votre budget au montant final de la subvention. Enregistrez votre travail, puis soumettez votre programme à la DSHN.'
+                        : 'Vous l’adapterez au montant final de la subvention. '.$quandReamenage,
+                    'action' => $reamenageOuvert ? ($reamenage ? 'Reprendre le programme réaménagé' : 'Préparer le programme réaménagé') : 'Consulter mes documents',
+                    'url' => $reamenageOuvert ? $reamenageUrl : $documentsUrl, 'step' => 4, 'tone' => $reamenageOuvert ? 'action' : 'waiting',
                 ],
             };
         } elseif ($programme?->status === 'rejete') {
@@ -188,7 +198,7 @@ class FederationDossier
                 'status' => $allocation ? ($adjustmentOpen || $allocation->quitus_delivered_at ? 'Arbitrage effectué' : $campaign->etapeLabel()) : ($bothValidated ? 'Participation à confirmer' : ($state['step'] === 3 ? 'Examen des documents' : 'À venir')),
                 'tone' => $allocation ? ($adjustmentOpen || $allocation->quitus_delivered_at ? 'complete' : 'waiting') : ($state['step'] === 3 ? 'waiting' : 'upcoming')],
             ['label' => 'Programme réaménagé', 'year' => $programmeYear] + ($reamenage ? $reportStep($reamenage) : [
-                'status' => $adjustmentOpen ? 'À préparer' : 'À venir', 'tone' => $adjustmentOpen ? 'action' : 'upcoming',
+                'status' => $adjustmentOpen ? ($reamenageOuvert ? 'À préparer' : 'Session à venir') : 'À venir', 'tone' => $adjustmentOpen && $reamenageOuvert ? 'action' : 'upcoming',
             ]),
             ['label' => 'Quitus', 'year' => $programmeYear,
                 'status' => $allocation?->quitus_delivered_at ? 'Disponible' : ($adjustmentOpen && $reamenage?->status === 'valide' ? 'Délivrance attendue' : 'À venir'),
@@ -219,6 +229,6 @@ class FederationDossier
         $availableYears = $campaigns->pluck('annee_n1')->merge($reports->map(fn ($report) => (int) $report->year + ($report->type === 'rapport_activite' ? 1 : 0)))
             ->push($defaultYear, $programmeYear)->unique()->sortDesc()->values();
 
-        return compact('reports', 'campaigns', 'campaign', 'allocation', 'programmeYear', 'programmeOuvert', 'rapportYear', 'rapport', 'rapportRequis', 'programme', 'reamenage', 'activities', 'activityCounts', 'activitiesUrl', 'programmeUrl', 'reamenageUrl', 'documentsUrl', 'adjustmentOpen', 'state', 'steps', 'lastEvent', 'availableYears');
+        return compact('reports', 'campaigns', 'campaign', 'allocation', 'programmeYear', 'programmeOuvert', 'rapportYear', 'rapport', 'rapportRequis', 'programme', 'reamenage', 'activities', 'activityCounts', 'activitiesUrl', 'programmeUrl', 'reamenageUrl', 'reamenageOuvert', 'documentsUrl', 'adjustmentOpen', 'state', 'steps', 'lastEvent', 'availableYears');
     }
 }

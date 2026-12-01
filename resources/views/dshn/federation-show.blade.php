@@ -204,7 +204,7 @@
             <div class="card-header">
                 <h2 class="card-title" id="ouverturesTitre">Saisie hors exercice</h2>
             </div>
-            <p class="ouv-intro">Le programme budgétisé ne se saisit que pendant les sessions de dépôt (<a href="{{ role_route('delais.index') }}">Délais et sessions</a>) ; le programme réaménagé, de droit pour <strong>{{ $droit('programme_reamenage') }}</strong>. Vous pouvez rouvrir exceptionnellement une année pour une fédération, pour un programme précis.</p>
+            <p class="ouv-intro">Les programmes budgétisé et réaménagé ne se saisissent que pendant leurs sessions de dépôt (<a href="{{ role_route('delais.index') }}">Délais et sessions</a>). Vous pouvez rouvrir exceptionnellement une année pour une fédération, pour un programme précis.</p>
 
             @if ($ouvertures->isEmpty())
                 <p class="ouv-empty">Aucune ouverture exceptionnelle de programme pour cette fédération.</p>
@@ -236,7 +236,7 @@
                     <label class="form-label" for="ouvType">Saisie</label>
                     <select id="ouvType" name="type" class="form-select" required>
                         @foreach ($saisies as $cle => $libelle)
-                            <option value="{{ $cle }}" @selected(old('type') === $cle)>{{ $libelle }} ({{ $cle === 'programme_budgetise' ? 'hors session' : 'de droit : '.$droit($cle) }})</option>
+                            <option value="{{ $cle }}" @selected(old('type') === $cle)>{{ $libelle }} (hors session)</option>
                         @endforeach
                     </select>
                 </div>

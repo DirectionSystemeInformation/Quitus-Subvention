@@ -74,7 +74,9 @@
                     'nonRequis' => ! $rapportRequis && ! $rapport ? 'Pas de quitus '.$rapportYear.' : aucun rapport n’est demandé pour cette campagne. Il se constituera à partir des activités que vous justifierez après votre quitus.' : null],
                 ['title' => 'Programme budgétisé '.$programmeYear, 'report' => $programme, 'help' => $programmeOuvert || $programme ? 'Les activités prévues et leur budget, à soumettre à la DSHN.' : 'Les activités prévues et leur budget, à soumettre à la DSHN. La saisie du programme '.$programmeYear.' n’est pas ouverte pour le moment.', 'edit' => $programmeOuvert ? $programmeUrl : null, 'action' => $programme ? 'Reprendre le programme' : 'Préparer le programme'],
             ];
-            if ($adjustmentOpen || $reamenage) $documentCards[] = ['title' => 'Programme réaménagé '.$programmeYear, 'report' => $reamenage, 'help' => 'Le programme adapté au montant retenu après l’arbitrage.', 'edit' => $reamenageUrl, 'action' => 'Préparer le programme réaménagé'];
+            if ($adjustmentOpen || $reamenage) $documentCards[] = ['title' => 'Programme réaménagé '.$programmeYear, 'report' => $reamenage,
+                'help' => 'Le programme adapté au montant retenu après l’arbitrage.'.($reamenageOuvert ? '' : ' Il se saisit pendant la session de dépôt fixée par la DSHN.'),
+                'edit' => $reamenageOuvert ? $reamenageUrl : null, 'action' => 'Préparer le programme réaménagé'];
         @endphp
         @foreach ($documentCards as $document)
             <article class="card dossier-document">

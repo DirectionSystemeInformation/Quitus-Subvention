@@ -1308,6 +1308,11 @@ a.dash-kpi:hover { background: var(--surface-2); }
 .tableau-pagination-bouton:disabled { opacity: .4; cursor: default; }
 .tableau-pagination-ellipse { padding: 0 4px; color: var(--text-secondary, #5a6a62); }
 
+/* Rappel de session de dépôt (campagne, étape 11). */
+.session-rappel { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fffbeb; color: #7a4d00; font-size: 14px; }
+.session-rappel.is-ouverte { background: #f1f7f3; color: var(--brand-700, #006b35); }
+.session-rappel a { margin-left: 6px; font-weight: 700; }
+
 /* Délais et sessions (DSHN). */
 .delais-card { margin-bottom: 24px; }
 .delais-intro { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; line-height: 1.6; max-width: 820px; }
@@ -1320,5 +1325,5 @@ a.dash-kpi:hover { background: var(--surface-2); }
 .delais-sessions { margin-bottom: 18px; }
 .delais-actions { width: 1%; white-space: nowrap; }
 .delais-actions form { display: inline; margin: 0 0 0 6px; }
-.delais-session-form { grid-template-columns: 160px 1fr 1fr; }
+.delais-session-form { grid-template-columns: 240px 120px 1fr 1fr; }
 @media (max-width: 760px) { .delais-session-form { grid-template-columns: minmax(0, 1fr); } }

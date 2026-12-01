@@ -11,7 +11,7 @@ use Carbon\CarbonInterface;
  * Délais paramétrés par la DSHN (page « Délais et sessions ») :
  * - dépôt des pièces justificatives : N jours après la fin réelle de l'activité,
  *   valeur figée sur chaque quitus au moment de sa délivrance ;
- * - session de dépôt du programme budgétisé d'une année (voir PeriodeSaisie).
+ * - sessions de dépôt des programmes budgétisé et réaménagé d'une année (voir PeriodeSaisie).
  */
 final class Delais
 {
@@ -37,9 +37,15 @@ final class Delais
         return $fin?->copy()->startOfDay()->addDays($jours);
     }
 
+    /** Session de dépôt d'un programme (budgétisé ou réaménagé) pour une année. */
+    public static function session(string $type, int $annee): ?SessionDepot
+    {
+        return SessionDepot::where('type', $type)->where('annee', $annee)->first();
+    }
+
     public static function sessionProgramme(int $annee): ?SessionDepot
     {
-        return SessionDepot::where('type', PeriodeSaisie::PROGRAMME_BUDGETISE)->where('annee', $annee)->first();
+        return self::session(PeriodeSaisie::PROGRAMME_BUDGETISE, $annee);
     }
 
     /** « 30 jours après la fin de l'activité » */

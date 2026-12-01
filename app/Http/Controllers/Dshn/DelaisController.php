@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 /**
  * « Délais et sessions » (DSHN, administration) :
  * - délai de dépôt des pièces justificatives, en jours après la fin de l'activité ;
- * - sessions de dépôt des programmes budgétisés (ouverture, clôture) par année.
+ * - sessions de dépôt des programmes budgétisés et réaménagés (ouverture, clôture) par année.
  */
 class DelaisController extends Controller
 {
@@ -22,8 +22,9 @@ class DelaisController extends Controller
     {
         return view('dshn.delais', [
             'jours' => Delais::justificationJours(),
-            'sessions' => SessionDepot::where('type', PeriodeSaisie::PROGRAMME_BUDGETISE)->orderByDesc('annee')->get(),
+            'sessions' => SessionDepot::whereIn('type', PeriodeSaisie::PAR_SESSION)->orderByDesc('annee')->orderBy('type')->get(),
             'anneeSuggeree' => PeriodeSaisie::anneeDeDroit(PeriodeSaisie::PROGRAMME_BUDGETISE),
+            'types' => \Illuminate\Support\Arr::only(PeriodeSaisie::LIBELLES, PeriodeSaisie::PAR_SESSION),
         ]);
     }
 
@@ -44,34 +45,38 @@ class DelaisController extends Controller
     public function storeSession(Request $request)
     {
         $data = $request->validate([
+            'type' => ['required', \Illuminate\Validation\Rule::in(PeriodeSaisie::PAR_SESSION)],
             'annee' => ['required', 'integer', 'between:2000,2100'],
             'ouvre_le' => ['required', 'date'],
             'ferme_le' => ['required', 'date', 'after_or_equal:ouvre_le'],
         ], [
             'ferme_le.after_or_equal' => 'La clôture ne peut pas précéder l’ouverture.',
         ], [
+            'type' => 'programme',
             'annee' => 'année du programme',
             'ouvre_le' => 'date d’ouverture',
             'ferme_le' => 'date de clôture',
         ]);
 
         $session = SessionDepot::updateOrCreate(
-            ['type' => PeriodeSaisie::PROGRAMME_BUDGETISE, 'annee' => $data['annee']],
+            ['type' => $data['type'], 'annee' => $data['annee']],
             ['ouvre_le' => $data['ouvre_le'], 'ferme_le' => $data['ferme_le'], 'created_by' => Auth::id()]
         );
+        $programme = mb_strtolower(PeriodeSaisie::LIBELLES[$session->type]);
 
-        ActivityLog::record('updated', "a fixé la session de dépôt du programme budgétisé {$session->annee} du {$session->ouvre_le->format('d/m/Y')} au {$session->ferme_le->format('d/m/Y')}", $session->id, 'Délais');
+        ActivityLog::record('updated', "a fixé la session de dépôt du {$programme} {$session->annee} du {$session->ouvre_le->format('d/m/Y')} au {$session->ferme_le->format('d/m/Y')}", $session->id, 'Délais');
 
         return redirect()->to(role_route('delais.index'))
-            ->with('status', "Session de dépôt du programme budgétisé {$session->annee} : du {$session->ouvre_le->format('d/m/Y')} au {$session->ferme_le->format('d/m/Y')}.");
+            ->with('status', "Session de dépôt du {$programme} {$session->annee} : du {$session->ouvre_le->format('d/m/Y')} au {$session->ferme_le->format('d/m/Y')}.");
     }
 
     public function destroySession(SessionDepot $session)
     {
         $session->delete();
-        ActivityLog::record('deleted', "a supprimé la session de dépôt du programme budgétisé {$session->annee}", $session->id, 'Délais');
+        $programme = mb_strtolower(PeriodeSaisie::LIBELLES[$session->type] ?? 'programme');
+        ActivityLog::record('deleted', "a supprimé la session de dépôt du {$programme} {$session->annee}", $session->id, 'Délais');
 
         return redirect()->to(role_route('delais.index'))
-            ->with('status', "Session {$session->annee} supprimée : la saisie du programme budgétisé {$session->annee} est fermée.");
+            ->with('status', "Session supprimée : la saisie du {$programme} {$session->annee} est fermée.");
     }
 }
