@@ -28,7 +28,7 @@
                     @if (! empty($log->details['modifications']))
                         <ul class="historique-modifs">
                             @foreach ($log->details['modifications'] as $champ => $v)
-                                <li>{{ $champ }} : <del>{{ $v['avant'] ?? '-' }}</del> → <ins>{{ $v['apres'] ?? '-' }}</ins></li>
+                                <li>{{ $champ }} : <del>{{ \App\Models\ActivityLog::valeurLisible($champ, $v['avant'] ?? null) }}</del> → <ins>{{ \App\Models\ActivityLog::valeurLisible($champ, $v['apres'] ?? null) }}</ins></li>
                             @endforeach
                         </ul>
                     @endif

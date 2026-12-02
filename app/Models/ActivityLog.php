@@ -117,6 +117,30 @@ class ActivityLog extends Model
         return $ecarts;
     }
 
+    /**
+     * Valeur avant / après telle qu'affichée (journal, historique d'un dossier, export) : les valeurs
+     * restent enregistrées brutes, seul l'affichage est mis en forme. Un montant « 1500000.00 »
+     * devient « 1 500 000 FCFA » ; un nombre décimal « 85.50 », « 85,50 » ; une valeur vide, « - ».
+     */
+    public static function valeurLisible(string $champ, mixed $valeur): string
+    {
+        if ($valeur === null || $valeur === '') {
+            return '-';
+        }
+        $montant = str_contains(mb_strtolower($champ), 'montant');
+        // Décimal tel que l'enregistre un attribut « decimal:2 » ; ou nombre d'un champ montant.
+        $nombre = (is_string($valeur) && preg_match('/^-?\d+\.\d{1,2}$/', $valeur))
+            || ($montant && (is_int($valeur) || is_float($valeur) || (is_string($valeur) && preg_match('/^-?\d+$/', $valeur))));
+        if (! $nombre) {
+            return is_bool($valeur) ? ($valeur ? 'oui' : 'non') : (string) $valeur;
+        }
+
+        $n = (float) $valeur;
+        $texte = number_format($n, floor($n) == $n ? 0 : 2, ',', ' ');
+
+        return $montant ? $texte.' FCFA' : $texte;
+    }
+
     public static function typeDe(Model $sujet): ?string
     {
         return match (true) {

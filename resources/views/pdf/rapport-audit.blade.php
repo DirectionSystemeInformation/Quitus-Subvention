@@ -115,7 +115,7 @@
                 <td>{{ $l->created_at->format('d/m/Y H:i') }}</td>
                 <td>{{ $l->causer_name ?? 'Système' }}</td>
                 <td>{{ $l->description }}
-                    @if (! empty($l->details['modifications']))<br><span class="note">@foreach ($l->details['modifications'] as $champ => $v){{ $champ }} : {{ $v['avant'] ?? '-' }} → {{ $v['apres'] ?? '-' }}@if (! $loop->last) ; @endif @endforeach</span>@endif
+                    @if (! empty($l->details['modifications']))<br><span class="note">@foreach ($l->details['modifications'] as $champ => $v){{ $champ }} : {{ \App\Models\ActivityLog::valeurLisible($champ, $v['avant'] ?? null) }} → {{ \App\Models\ActivityLog::valeurLisible($champ, $v['apres'] ?? null) }}@if (! $loop->last) ; @endif @endforeach</span>@endif
                 </td>
             </tr>
         @empty<tr><td colspan="3" class="note">Aucune action sensible sur la période.</td></tr>@endforelse

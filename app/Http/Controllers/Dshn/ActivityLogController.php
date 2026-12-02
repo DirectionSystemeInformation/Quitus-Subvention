@@ -126,7 +126,7 @@ class ActivityLogController extends Controller
     public static function modificationsTexte(ActivityLog $log): string
     {
         return collect($log->details['modifications'] ?? [])
-            ->map(fn ($v, $champ) => $champ.' : '.($v['avant'] ?? '-').' → '.($v['apres'] ?? '-'))
+            ->map(fn ($v, $champ) => $champ.' : '.ActivityLog::valeurLisible($champ, $v['avant'] ?? null).' → '.ActivityLog::valeurLisible($champ, $v['apres'] ?? null))
             ->implode(' ; ');
     }
 

@@ -104,6 +104,29 @@ class TracabiliteTest extends TestCase
         $this->assertStringNotContainsString('Nouveau-Mot2passe!', json_encode($log->details));
     }
 
+    public function test_les_montants_modifies_s_affichent_avec_separateur_de_milliers(): void
+    {
+        $activite = $this->activite($this->judo, 'brouillon');
+        $activite->montant = 1750000;
+        $modifications = ActivityLog::modifications($activite, ['montant' => 'Montant']);
+        $activite->save();
+        // Enregistrées brutes (calculs, archives) ; seul l'affichage est mis en forme.
+        $this->assertSame(['avant' => '1500000.00', 'apres' => '1750000.00'], $modifications['Montant']);
+
+        $this->actingAs($this->judo);
+        ActivityLog::record('updated', "a modifié l'activité « Championnat national » (2026)", null, $this->judo->federation_name, $activite,
+            ['modifications' => $modifications + ['Date de fin' => ['avant' => null, 'apres' => '05/03/2026']]]);
+
+        $this->actingAs($this->dshn)->get(route('dshn.activity-log.index'))->assertOk()
+            ->assertSee('1 500 000 FCFA')->assertSee('1 750 000 FCFA')->assertDontSee('1500000.00');
+        $csv = $this->get(route('dshn.activity-log.export'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Montant : 1 500 000 FCFA → 1 750 000 FCFA ; Date de fin : - → 05/03/2026', $csv);
+
+        $this->assertSame('85,50', ActivityLog::valeurLisible('Score', '85.50'));
+        $this->assertSame('2026', ActivityLog::valeurLisible('Année', 2026));
+        $this->assertSame('30', ActivityLog::valeurLisible('Délai de justification (jours)', 30));
+    }
+
     public function test_les_telechargements_et_les_exports_sont_traces(): void
     {
         $activite = $this->activite($this->judo);

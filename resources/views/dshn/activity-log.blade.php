@@ -114,7 +114,7 @@
                                 <td><strong>{{ $log->causer_name ?? 'Système' }}</strong>@if ($log->causer)<small>{{ \App\Support\PlatformNavigation::roleLabel($log->causer) }}</small>@endif</td>
                                 <td><span class="journal-badge is-{{ $log->action }}">{{ $actions[$log->action] ?? $log->action }}</span></td>
                                 <td>{{ $log->description }}
-                                    @if (! empty($log->details['modifications']))<small>@foreach ($log->details['modifications'] as $champ => $v){{ $champ }} : {{ $v['avant'] ?? '-' }} → {{ $v['apres'] ?? '-' }}@if (! $loop->last) ; @endif @endforeach</small>@endif
+                                    @if (! empty($log->details['modifications']))<small>@foreach ($log->details['modifications'] as $champ => $v){{ $champ }} : {{ \App\Models\ActivityLog::valeurLisible($champ, $v['avant'] ?? null) }} → {{ \App\Models\ActivityLog::valeurLisible($champ, $v['apres'] ?? null) }}@if (! $loop->last) ; @endif @endforeach</small>@endif
                                 </td>
                                 <td>{{ $log->typeLibelle() ?? '-' }}</td>
                                 <td>{{ $log->federation?->federation_name ?? $log->subject_name ?? '-' }}</td>
@@ -147,7 +147,7 @@
                                 @if (! empty($log->details['modifications']))
                                     <ul class="journal-modifs" aria-label="Valeurs modifiées">
                                         @foreach ($log->details['modifications'] as $champ => $v)
-                                            <li><span>{{ $champ }}</span> <del>{{ $v['avant'] ?? '-' }}</del> <span aria-hidden="true">→</span><span class="sr-only">devient</span> <ins>{{ $v['apres'] ?? '-' }}</ins></li>
+                                            <li><span>{{ $champ }}</span> <del>{{ \App\Models\ActivityLog::valeurLisible($champ, $v['avant'] ?? null) }}</del> <span aria-hidden="true">→</span><span class="sr-only">devient</span> <ins>{{ \App\Models\ActivityLog::valeurLisible($champ, $v['apres'] ?? null) }}</ins></li>
                                         @endforeach
                                     </ul>
                                 @endif
