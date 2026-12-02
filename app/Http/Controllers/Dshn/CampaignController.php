@@ -29,9 +29,60 @@ class CampaignController extends Controller
 {
     public function index()
     {
-        $campaigns = Campaign::withCount('allocations')->orderByDesc('annee_n1')->get();
+        $campaigns = Campaign::with('allocations:id,campaign_id,criteres_scores,montant_propose,montant_arbitre,montant_final,quitus_delivered_at')
+            ->withCount('allocations')->orderByDesc('annee_n1')->get();
 
-        return view('campaign.index', compact('campaigns'));
+        // Campagne mise en avant : la plus récente encore en cours, à défaut la dernière.
+        $courante = $campaigns->firstWhere('statut', 'en_cours') ?? $campaigns->first();
+        $syntheses = $campaigns->mapWithKeys(fn (Campaign $campaign) => [$campaign->id => $this->synthese($campaign)]);
+        // Avant la pondération, aucune fédération n'est encore retenue : aperçu des éligibles.
+        $eligibles = $courante && (int) $courante->etape === 3 ? EligibiliteCampagne::apercu((int) $courante->annee_n1)['retenues']->count() : null;
+
+        // Nouvelle campagne : années proches pas encore ouvertes, avec leurs programmes budgétisés validés.
+        $ouvertes = $campaigns->pluck('annee_n1')->map(fn ($annee) => (int) $annee);
+        $anneesProposees = collect(range(now()->year, now()->year + 2))->diff($ouvertes)->values()
+            ->mapWithKeys(fn (int $annee) => [$annee => \App\Models\Report::where('type', 'programme_budgetise')->where('year', $annee)->where('status', 'valide')->count()]);
+        $anneeParDefaut = $anneesProposees->keys()->first(fn ($annee) => $annee > now()->year)
+            ?? $anneesProposees->keys()->first()
+            ?? (($ouvertes->max() ?? now()->year) + 1);
+
+        return view('campaign.index', [
+            'campaigns' => $campaigns,
+            'courante' => $courante,
+            'presentation' => $courante ? \App\Support\CampaignPresentation::forUser($courante, Auth::user()) : null,
+            'syntheses' => $syntheses,
+            'eligibles' => $eligibles,
+            'anneesOuvertes' => $ouvertes->sort()->values(),
+            'anneesProposees' => $anneesProposees,
+            'anneeParDefaut' => $anneeParDefaut,
+        ]);
+    }
+
+    /**
+     * Chiffres clés d'une campagne pour la page des campagnes : fédérations retenues,
+     * fédérations entièrement notées, subvention (définitive, arbitrée ou proposée), quitus.
+     */
+    private function synthese(Campaign $campaign): array
+    {
+        $allocations = $campaign->allocations;
+        $nbCriteres = (int) $campaign->etape >= 4 ? count($campaign->grille()->criteres()) : 0;
+        [$montant, $nature] = match (true) {
+            $allocations->whereNotNull('montant_final')->isNotEmpty() => [(float) $allocations->sum('montant_final'), 'montants définitifs'],
+            $allocations->whereNotNull('montant_arbitre')->isNotEmpty() => [(float) $allocations->sum('montant_arbitre'), 'montants arbitrés'],
+            $allocations->whereNotNull('montant_propose')->isNotEmpty() => [(float) $allocations->sum('montant_propose'), 'montants proposés'],
+            default => [null, null],
+        };
+        $terminee = $campaign->statut === 'termine';
+
+        return [
+            'retenues' => $allocations->count(),
+            'notees' => $nbCriteres ? $allocations->filter(fn (CampaignAllocation $a) => count(array_filter($a->criteres_scores ?? [], fn ($s) => $s !== null && $s !== '')) >= $nbCriteres)->count() : null,
+            'montant' => $montant,
+            'montant_nature' => $nature,
+            'quitus' => $allocations->whereNotNull('quitus_delivered_at')->count(),
+            // Circuit officiel : étapes 3 à 12 ; une campagne terminée est parcourue en entier.
+            'avancement' => $terminee ? 100 : (int) round(max(0, min(9, (int) $campaign->etape - 3)) / 10 * 100),
+        ];
     }
 
     public function store(Request $request)
@@ -40,7 +91,7 @@ class CampaignController extends Controller
 
         $data = $request->validate([
             'annee_n1' => ['required', 'integer', 'min:2000', 'max:2100', 'unique:campaigns,annee_n1'],
-        ]);
+        ], ['annee_n1.unique' => 'La campagne :input existe déjà : ouvrez-la depuis la liste des campagnes.'], ['annee_n1' => 'année du programme budgétisé']);
 
         $campaign = Campaign::create(['annee_n1' => $data['annee_n1'], 'etape' => 3]);
 

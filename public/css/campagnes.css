@@ -1,0 +1,96 @@
+/* ==========================================================================
+   Page « Campagnes de subvention »
+   ========================================================================== */
+
+/* Nouvelle campagne : bouton du titre et son panneau */
+.campagne-nouvelle { position: relative; }
+.campagne-nouvelle > summary { list-style: none; cursor: pointer; }
+.campagne-nouvelle > summary::-webkit-details-marker { display: none; }
+.campagne-nouvelle > summary .ui-icon { width: 17px; height: 17px; }
+.campagne-nouvelle[open] > summary { box-shadow: var(--ring); }
+.campagne-nouvelle-panneau { position: absolute; z-index: 30; top: calc(100% + 10px); right: 0; width: min(400px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, #fff); box-shadow: var(--shadow-lg); }
+.campagne-nouvelle-panneau h2 { margin: 0 0 4px; color: var(--ink); font-size: 16px; }
+.campagne-nouvelle-panneau > p { margin: 0 0 14px; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+.campagne-nouvelle-panneau .form-label { display: block; margin-bottom: 6px; }
+.campagne-nouvelle-panneau .form-input { width: 100%; }
+.campagne-nouvelle-panneau .creation-hint { margin: 10px 0 0; font-size: 12.5px; }
+.campagne-annees { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.campagne-annee { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink-2); font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.campagne-annee strong { font-size: 14px; }
+.campagne-annee small { color: var(--ink-3); font-size: 11.5px; }
+.campagne-annee:hover { border-color: var(--brand-500); }
+.campagne-annee[aria-pressed="true"] { border-color: var(--brand-600); background: var(--brand-50); color: var(--brand-800); }
+.campagne-annee:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+.campagne-nouvelle-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+/* Campagne mise en avant */
+.campagne-vedette { position: relative; overflow: hidden; margin-bottom: 24px; padding: 26px 28px 28px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(180deg, var(--brand-50) 0, var(--surface, #fff) 150px); box-shadow: var(--shadow-sm); }
+.campagne-vedette::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--flag-ribbon); }
+.campagne-vedette-tete { position: relative; display: flex; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.campagne-vedette-sur { margin: 0 0 6px; color: var(--brand-700); font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.campagne-vedette h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; color: var(--ink); font-size: 28px; font-weight: 780; letter-spacing: -.02em; }
+.campagne-vedette h2 .status-badge { font-size: 12.5px; letter-spacing: 0; }
+.campagne-vedette-meta { margin: 6px 0 0; color: var(--ink-3); font-size: 14px; }
+.campagne-vedette-filigrane { position: absolute; top: -26px; right: -6px; color: var(--brand-100); font-size: 112px; font-weight: 800; line-height: 1; letter-spacing: -.04em; opacity: .7; pointer-events: none; user-select: none; }
+.campagne-vedette .campaign-progress { position: relative; margin-bottom: 22px; }
+.campagne-vedette-corps { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; }
+
+.campagne-etape { display: flex; flex-direction: column; align-items: flex-start; padding: 20px 22px; border: 1px solid var(--line-soft); border-left: 4px solid var(--line); border-radius: 14px; background: var(--surface, #fff); }
+.campagne-vedette.is-a-vous .campagne-etape { border-left-color: var(--brand-600); background: #f3f8f5; }
+.campagne-etape-qui { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.campagne-pastille { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--brand-600); color: #fff; font-size: 11.5px; font-weight: 750; letter-spacing: .02em; }
+.campagne-pastille::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--flag-yellow); }
+.campagne-etape h3 { margin: 0 0 6px; color: var(--ink); font-size: 18px; line-height: 1.35; }
+.campagne-etape p { margin: 0 0 16px; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+.campagne-etape .btn { margin-top: auto; }
+.campagne-etape .btn .ui-icon { width: 16px; height: 16px; }
+
+.campagne-chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.campagne-chiffres > div { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--surface, #fff); }
+.campagne-chiffres dt { display: flex; align-items: center; gap: 7px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.campagne-chiffres dt .ui-icon { width: 16px; height: 16px; color: var(--brand-600); }
+.campagne-chiffres dd { margin: 8px 0 2px; color: var(--ink); font-size: 26px; font-weight: 780; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.campagne-chiffres dd span { color: var(--ink-4); font-size: 16px; font-weight: 650; }
+.campagne-chiffres dd.is-vide { color: var(--ink-4); }
+.campagne-chiffres small { color: var(--ink-3); font-size: 12px; }
+.campagne-jauge { display: block; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--line-soft); }
+.campagne-jauge > span { display: block; height: 100%; border-radius: inherit; background: var(--brand-600); }
+.campagne-vedette.is-terminee .campagne-jauge > span { background: var(--brand-700); }
+
+/* Aucune campagne */
+.campagne-vide { margin-bottom: 24px; padding: 40px 28px; border: 1px dashed var(--line); border-radius: 20px; background: var(--surface, #fff); text-align: center; }
+.campagne-vide-icone { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: 12px; border-radius: 16px; background: var(--brand-50); color: var(--brand-700); }
+.campagne-vide-icone .ui-icon { width: 26px; height: 26px; }
+.campagne-vide h2 { margin: 0 0 6px; color: var(--ink); font-size: 19px; }
+.campagne-vide p { max-width: 560px; margin: 0 auto 6px; color: var(--ink-3); font-size: 14px; line-height: 1.55; }
+
+/* Toutes les campagnes */
+.campagnes-historique .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.campagnes-compte { color: var(--ink-3); font-size: 13px; }
+.campagnes-table .campagnes-annee { font-size: 16px; font-weight: 750; }
+.campagnes-sous { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 12px; }
+.campagnes-avancement { min-width: 220px; }
+.campagnes-avancement .campagne-jauge { width: 180px; margin: 0 0 6px; }
+.campagnes-avancement small { color: var(--text-secondary); font-size: 12.5px; }
+.campagnes-table tr.is-courante td { background: #f6faf7; }
+.campagnes-table tr.is-courante td:first-child { box-shadow: inset 3px 0 0 var(--brand-600); }
+.campagnes-action { text-align: right; }
+
+@media (max-width: 980px) {
+    .campagne-vedette-corps { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+    .campagne-nouvelle { width: 100%; }
+    .campagne-nouvelle > summary { justify-content: center; width: 100%; }
+    .campagne-nouvelle-panneau { position: static; width: 100%; margin-top: 10px; box-shadow: var(--shadow-sm); }
+    .campagne-vedette { padding: 22px 18px 20px; border-radius: 16px; }
+    .campagne-vedette h2 { font-size: 23px; }
+    .campagne-vedette-filigrane { display: none; }
+    /* Historique en cartes : avancement sur toute la largeur, campagne en cours soulignée. */
+    .campagnes-avancement { grid-column: 1 / -1; min-width: 0; }
+    .campagnes-avancement .campagne-jauge { width: 100%; }
+    .platform-app table.is-cartes.campagnes-table tr.is-courante { background: #f6faf7; box-shadow: inset 3px 0 0 var(--brand-600); }
+    .platform-app table.is-cartes.campagnes-table tr.is-courante td:first-child { box-shadow: none; }
+    .campagne-chiffres dd { font-size: 22px; }
+    .campagne-etape { padding: 16px 18px; }
+}
