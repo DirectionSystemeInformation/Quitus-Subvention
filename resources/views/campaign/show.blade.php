@@ -63,6 +63,9 @@
             $avancement = fn ($allocation) => count(array_filter($allocation->criteres_scores ?? [], fn ($score) => $score !== null && $score !== ''));
             $completes = $campaign->allocations->filter(fn ($allocation) => $avancement($allocation) === $nbCriteres)->count();
             $aPonderer = $campaign->allocations->sortBy(fn ($allocation) => $allocation->federation->federation_name, SORT_NATURAL | SORT_FLAG_CASE);
+            // Aide à la pondération : écarts importants entre les notes et les propositions enregistrées.
+            $maxParCritere = collect($criteres)->pluck('max', 'slug')->all();
+            $libelleCritere = collect($criteres)->pluck('label', 'slug');
         @endphp
         <div class="card ponderation-list-card" id="ponderation" style="margin-bottom: 24px;">
             <div class="card-header">
@@ -82,6 +85,7 @@
                                 <th scope="col">Fédération</th>
                                 <th scope="col">Avancement</th>
                                 <th scope="col" class="is-amount">Score</th>
+                                <th scope="col">Écart avec les propositions</th>
                                 <th scope="col">Catégorie</th>
                                 <th scope="col"><span class="sr-only">Action</span></th>
                             </tr>
@@ -104,6 +108,24 @@
                                     </td>
                                     <td><span class="status-badge {{ $ton }}">{{ $etat }}</span> <small class="ponderation-list-count">{{ $faits }} / {{ $nbCriteres }} critères</small></td>
                                     <td class="is-amount">{{ $faits ? (0 + $allocation->score_total).' / '.(0 + $pointsMax) : '-' }}</td>
+                                    <td class="ponderation-ecart">
+                                        @php
+                                            $comparables = $faits && $allocation->criteres_propositions
+                                                ? collect($maxParCritere)->keys()->filter(fn ($slug) => ($allocation->criteres_scores[$slug] ?? null) !== null && ($allocation->criteres_propositions[$slug] ?? null) !== null)
+                                                : collect();
+                                            $ecarts = $comparables->isNotEmpty() ? \App\Support\PropositionPonderation::ecarts($allocation, $maxParCritere) : [];
+                                            $commentes = count(array_intersect($ecarts, array_keys($allocation->criteres_commentaires ?? [])));
+                                        @endphp
+                                        @if ($comparables->isEmpty())
+                                            -
+                                        @elseif ($ecarts)
+                                            <span class="ecart-badge is-ecart" title="{{ collect($ecarts)->map(fn ($slug) => $libelleCritere[$slug] ?? $slug)->implode(' · ') }}">{{ count($ecarts) }} écart{{ count($ecarts) > 1 ? 's' : '' }} important{{ count($ecarts) > 1 ? 's' : '' }}</span>
+                                            <small>{{ $commentes ? $commentes.' commenté'.($commentes > 1 ? 's' : '') : 'sans commentaire' }}</small>
+                                        @else
+                                            <span class="ecart-badge is-ok">✓ conforme</span>
+                                            <small>écart moyen {{ \App\Support\PropositionPonderation::nb($comparables->avg(fn ($slug) => abs((float) $allocation->criteres_scores[$slug] - (float) $allocation->criteres_propositions[$slug]))) }}</small>
+                                        @endif
+                                    </td>
                                     <td>{{ $faits && $allocation->score_total > 0 ? $allocation->categorie_ajustee : '-' }}</td>
                                     <td class="ponderation-list-action"><a href="{{ $lien }}" class="btn btn-sm {{ $faits < $nbCriteres ? 'primary' : '' }}">{{ $faits === 0 ? 'Pondérer' : ($faits < $nbCriteres ? 'Reprendre' : 'Modifier') }}</a></td>
                                 </tr>

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Delais;
 use App\Support\EligibiliteCampagne;
 use App\Support\PonderationGrille;
+use App\Support\PropositionPonderation;
 use App\Support\Quitus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -123,8 +124,13 @@ class CampaignController extends Controller
         $data = $request->validate([
             'scores' => ['required', 'array'],
             'scores.*' => ['array'],
-        ]);
+            // Commentaire facultatif quand une note s'écarte nettement de la proposition.
+            'commentaires' => ['nullable', 'array'],
+            'commentaires.*' => ['array'],
+            'commentaires.*.*' => ['nullable', 'string', 'max:500'],
+        ], [], ['commentaires.*.*' => 'commentaire']);
 
+        $ecartsJournal = [];
         foreach ($data['scores'] as $allocationId => $scores) {
             $allocation = $campaign->allocations()->find($allocationId);
 
@@ -145,10 +151,27 @@ class CampaignController extends Controller
 
             $allocation->criteres_scores = $clean;
             $allocation->recalculerScores($grille);
+
+            // Propositions affichées à la DSHN, gardées avec ses notes (comparaison, traçabilité) ;
+            // un commentaire n'est conservé que pour un écart important.
+            $propositions = PropositionPonderation::pour($allocation, $grille->criteres());
+            $allocation->criteres_propositions = collect($propositions['criteres'])->map(fn ($p) => $p['note'] ?? null)->all();
+            $commentaires = [];
+            foreach (PropositionPonderation::ecarts($allocation, $criteres->pluck('max', 'slug')->all()) as $slug) {
+                $commentaire = trim((string) ($data['commentaires'][$allocationId][$slug] ?? ''));
+                if ($commentaire !== '') {
+                    $commentaires[$slug] = $commentaire;
+                }
+                $ecartsJournal[$allocation->federation->federation_name][$criteres[$slug]['label']] = array_filter([
+                    'note' => $clean[$slug], 'proposition' => $allocation->criteres_propositions[$slug], 'commentaire' => $commentaires[$slug] ?? null,
+                ], fn ($v) => $v !== null);
+            }
+            $allocation->criteres_commentaires = $commentaires ?: null;
             $allocation->save();
         }
 
-        ActivityLog::record('updated', "a mis à jour la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
+        ActivityLog::record('updated', "a mis à jour la pondération de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign,
+            details: $ecartsJournal ? ['ecarts_propositions' => $ecartsJournal] : []);
 
         // Après l'enregistrement, retour à la liste des fédérations à pondérer.
         $enregistrees = $campaign->allocations()->with('federation')->whereIn('id', array_keys($data['scores']))->get();
@@ -193,6 +216,8 @@ class CampaignController extends Controller
             'fiche' => $fiche?->statut === 'brouillon' ? null : $fiche,
             'ficheEnCours' => $fiche?->statut === 'brouillon',
             'bilan' => \App\Support\BilanPrevuRealise::pour($federation, $campaign->annee_n1 - 1),
+            // Aide à la pondération : une note proposée par critère, à partir du dossier.
+            'propositions' => PropositionPonderation::pour($allocation, $grille->criteres()),
         ]);
     }
 

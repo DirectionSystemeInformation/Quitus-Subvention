@@ -66,8 +66,9 @@
         </aside>
 
         <div class="gp-tabs" role="tablist" aria-label="Paramétrage de la grille" data-gp-tabs>
-            <a class="gp-tab" role="tab" id="onglet-criteres" href="#criteres" aria-controls="criteres" aria-selected="{{ $editionPaliers ? 'false' : 'true' }}">Critères<span class="gp-tab-suite"> de notation</span> <span class="gp-tab-count">{{ $criteresCount }}</span></a>
+            <a class="gp-tab" role="tab" id="onglet-criteres" href="#criteres" aria-controls="criteres" aria-selected="{{ $editionPaliers || $edition === 'propositions' ? 'false' : 'true' }}">Critères<span class="gp-tab-suite"> de notation</span> <span class="gp-tab-count">{{ $criteresCount }}</span></a>
             <a class="gp-tab" role="tab" id="onglet-paliers" href="#paliers" aria-controls="paliers" aria-selected="{{ $editionPaliers ? 'true' : 'false' }}">Paliers<span class="gp-tab-suite"> de catégorisation</span> <span class="gp-tab-count">{{ $paliers->count() }}</span></a>
+            <a class="gp-tab" role="tab" id="onglet-propositions" href="#propositions" aria-controls="propositions" aria-selected="{{ $edition === 'propositions' ? 'true' : 'false' }}">Propositions<span class="gp-tab-suite"> de notes</span></a>
         </div>
 
         {{-- ================================================================
@@ -387,9 +388,12 @@
                 </form>
             @endif
         </section>
+
+        @include('dshn.partials.grille-propositions')
     </div>
 @endsection
 
 @push('scripts')
     <script src="{{ asset_versionne('js/grille-ponderation.js') }}"></script>
+    <script src="{{ asset_versionne('js/ponderation-propositions.js') }}"></script>
 @endpush

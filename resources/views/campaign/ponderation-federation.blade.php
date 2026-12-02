@@ -36,6 +36,7 @@
 
         <div class="ponderation-layout">
             <div class="ponderation-main">
+                @include('campaign.partials.propositions-banniere')
                 @include('campaign.partials.score-form')
             </div>
 
@@ -49,6 +50,7 @@
                         <p class="ponderation-aside-label">Catégorie prévisionnelle</p>
                         <p class="ponderation-categorie" data-categorie-live data-paliers='@json($paliers)'>{{ $allocation->categorie_ajustee && $allocation->score_total > 0 ? $allocation->categorie_ajustee : 'Non classée' }}</p>
                     </div>
+                    <p class="ponderation-propose">Propositions : <strong>{{ \App\Support\PropositionPonderation::nb($propositions['total']) }} / {{ 0 + $pointsMax }}</strong></p>
                     <p @class(['ponderation-progress', 'is-complete' => $renseignes === count($criteres)]) data-filled-live>{{ $renseignes }} / {{ count($criteres) }} critères renseignés</p>
                     <p class="ponderation-arrete">Arrêté n° {{ $federation->arrete_numero ?: 'non renseigné' }}{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}</p>
                 </div>
@@ -118,5 +120,6 @@
 
 @push('scripts')
     <script src="{{ asset_versionne('js/campaign-workspace.js') }}"></script>
+    <script src="{{ asset_versionne('js/ponderation-propositions.js') }}"></script>
     <script src="{{ asset_versionne('js/ponderation-dossier.js') }}"></script>
 @endpush

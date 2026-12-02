@@ -11,6 +11,7 @@ class PonderationCritere extends Model
         'slug',
         'label',
         'points_max',
+        'proposition',
         'sort_order',
     ];
 
@@ -18,6 +19,7 @@ class PonderationCritere extends Model
     {
         return [
             'points_max' => 'decimal:2',
+            'proposition' => 'array',
         ];
     }
 

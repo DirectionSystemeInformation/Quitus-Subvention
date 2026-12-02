@@ -11,6 +11,8 @@ class CampaignAllocation extends Model
         'campaign_id',
         'user_id',
         'criteres_scores',
+        'criteres_propositions',
+        'criteres_commentaires',
         'score_total',
         'categorie',
         'categorie_ajustee',
@@ -26,6 +28,8 @@ class CampaignAllocation extends Model
     {
         return [
             'criteres_scores' => 'array',
+            'criteres_propositions' => 'array',
+            'criteres_commentaires' => 'array',
             'score_total' => 'decimal:2',
             'montant_propose' => 'decimal:2',
             'montant_arbitre' => 'decimal:2',

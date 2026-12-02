@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Dshn;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Campaign;
 use App\Models\PonderationCritere;
 use App\Models\PonderationPalier;
 use App\Models\PonderationRubrique;
+use App\Support\PropositionPonderation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -30,6 +33,7 @@ class PonderationController extends Controller
         $edition = match (true) {
             old('_form') === 'grille', $request->query('edition') === 'grille' => 'grille',
             old('_form') === 'paliers', $request->query('edition') === 'paliers' => 'paliers',
+            old('_form') === 'propositions', $request->query('edition') === 'propositions' => 'propositions',
             default => null,
         };
 
@@ -137,6 +141,97 @@ class PonderationController extends Controller
 
         return redirect()->to(role_route('ponderation.index'))->withFragment('criteres')
             ->with('status', $this->message('Grille de notation enregistrée', $bilan));
+    }
+
+    /**
+     * Règles de proposition des notes (aide à la pondération) : pour chaque critère, la
+     * source de la donnée et ses seuils. Une source changée sans seuils saisis reprend
+     * les seuils par défaut de cette source.
+     */
+    public function updatePropositions(Request $request)
+    {
+        $data = $request->validate([
+            'regles' => ['required', 'array'],
+            'regles.*.source' => ['nullable', Rule::in(array_keys(PropositionPonderation::SOURCES))],
+            'regles.*.source_initiale' => ['nullable', 'string'],
+            'regles.*.paliers' => ['nullable', 'array', 'max:6'],
+            'regles.*.paliers.*.seuil' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'regles.*.paliers.*.points' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'regles.*.niveaux' => ['nullable', 'array'],
+            'regles.*.niveaux.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ], [], [
+            'regles.*.paliers.*.seuil' => 'seuil',
+            'regles.*.paliers.*.points' => 'points',
+            'regles.*.niveaux.*' => 'points',
+        ]);
+
+        $criteres = PonderationCritere::whereIn('id', array_keys($data['regles']))->get()->keyBy('id');
+        $erreurs = [];
+        $nouvelles = [];
+        foreach ($data['regles'] as $id => $saisie) {
+            $critere = $criteres->get((int) $id);
+            if (! $critere) {
+                continue;
+            }
+            $source = $saisie['source'] ?? null;
+            $max = (float) $critere->points_max;
+            $regle = $source ? ['source' => $source] : null;
+            // Seuils saisis seulement si la source n'a pas changé (les champs affichés étaient les siens).
+            $memeSource = ($saisie['source_initiale'] ?? null) === $source;
+            $mesure = $source ? PropositionPonderation::SOURCES[$source]['mesure'] : null;
+
+            if ($memeSource && in_array($mesure, ['nombre', 'pourcentage'], true)) {
+                $paliers = collect($saisie['paliers'] ?? [])
+                    ->filter(fn ($p) => ($p['seuil'] ?? null) !== null || ($p['points'] ?? null) !== null)
+                    ->map(fn ($p) => [(float) ($p['seuil'] ?? 0), (float) ($p['points'] ?? 0)])
+                    ->sortBy(fn ($p) => $p[0])->values();
+                if ($paliers->isEmpty()) {
+                    $erreurs["regles.$id.paliers"] = "« {$critere->label} » : indiquez au moins un palier.";
+                } elseif ($paliers->pluck(0)->duplicates()->isNotEmpty()) {
+                    $erreurs["regles.$id.paliers"] = "« {$critere->label} » : deux paliers ont le même seuil.";
+                } elseif ($mesure === 'pourcentage' && $paliers->contains(fn ($p) => $p[0] > 100)) {
+                    $erreurs["regles.$id.paliers"] = "« {$critere->label} » : un seuil en pourcentage ne peut pas dépasser 100 %.";
+                } elseif ($paliers->contains(fn ($p) => $p[1] > $max)) {
+                    $erreurs["regles.$id.paliers"] = "« {$critere->label} » : les points ne peuvent pas dépasser le barème du critère (".(0 + $max).').';
+                }
+                $regle['paliers'] = $paliers->all();
+            }
+            if ($memeSource && $mesure === 'niveau') {
+                $niveaux = collect($saisie['niveaux'] ?? [])->filter(fn ($v) => $v !== null)->map(fn ($v) => (float) $v);
+                if ($niveaux->contains(fn ($v) => $v > $max)) {
+                    $erreurs["regles.$id.niveaux"] = "« {$critere->label} » : les points ne peuvent pas dépasser le barème du critère (".(0 + $max).').';
+                }
+                $regle['niveaux'] = $niveaux->all();
+            }
+            $nouvelles[$critere->id] = $regle;
+        }
+        if ($erreurs) {
+            throw ValidationException::withMessages($erreurs);
+        }
+
+        $modifiees = [];
+        DB::transaction(function () use ($criteres, $nouvelles, &$modifiees) {
+            foreach ($nouvelles as $id => $regle) {
+                $critere = $criteres->get($id);
+                $avant = PropositionPonderation::regleLisible($critere->proposition, (float) $critere->points_max);
+                $critere->proposition = $regle;
+                if ($critere->isDirty('proposition')) {
+                    $critere->save();
+                    $apres = PropositionPonderation::regleLisible($regle, (float) $critere->points_max);
+                    if ($avant !== $apres) {
+                        $modifiees[$critere->label] = ['avant' => $avant, 'apres' => $apres];
+                    }
+                }
+            }
+        });
+
+        if ($modifiees) {
+            ActivityLog::record('updated', 'a modifié les règles de proposition des notes de pondération ('.count($modifiees).' critère'.(count($modifiees) > 1 ? 's' : '').')',
+                null, 'Grille de pondération', details: ['modifications' => $modifiees]);
+        }
+
+        return redirect()->to(role_route('ponderation.index'))->withFragment('propositions')
+            ->with('status', $modifiees ? 'Règles de proposition enregistrées : '.count($modifiees).' critère'.(count($modifiees) > 1 ? 's modifiés' : ' modifié').'.' : 'Aucune modification à enregistrer.');
     }
 
     public function updatePaliers(Request $request)

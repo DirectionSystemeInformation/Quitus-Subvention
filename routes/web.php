@@ -154,6 +154,7 @@ $backOfficeRoutes = function () {
     Route::get('/ponderation', [PonderationController::class, 'index'])->name('ponderation.index');
     Route::put('/ponderation/grille', [PonderationController::class, 'updateGrille'])->name('ponderation.grille.update');
     Route::put('/ponderation/paliers', [PonderationController::class, 'updatePaliers'])->name('ponderation.paliers.update');
+    Route::put('/ponderation/propositions', [PonderationController::class, 'updatePropositions'])->name('ponderation.propositions.update');
 
     // Fiches de renseignement des fédérations : vérification, modification, validation.
     Route::get('/fiches', [DshnFicheController::class, 'index'])->name('fiches.index');
