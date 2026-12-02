@@ -56,7 +56,10 @@
                 </div>
 
                 <section class="ponderation-dossier" aria-labelledby="dossier-titre" data-dossier>
-                    <h2 id="dossier-titre" class="ponderation-aside-label">Dossier de la fédération</h2>
+                    <div class="dossier-titre-ligne">
+                        <h2 id="dossier-titre" class="ponderation-aside-label">Dossier de la fédération</h2>
+                        <a href="{{ route('campagnes.dossier.pdf', [$campaign, $allocation]) }}" class="dossier-pdf"><x-ui-icon name="download" /> Dossier complet (PDF)</a>
+                    </div>
                     <div class="dossier-onglets" role="tablist" aria-label="Pièces du dossier">
                         @foreach ($onglets as $id => [$libelle, $annee])
                             <button type="button" class="dossier-onglet" role="tab" id="{{ $id }}-onglet" aria-controls="{{ $id }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" @if (! $loop->first) tabindex="-1" @endif>{{ $libelle }} <span>{{ $annee }}</span></button>

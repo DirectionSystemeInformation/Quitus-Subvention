@@ -1550,3 +1550,11 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .record-rejet label { margin: 0; color: var(--ink-2); font-size: 13px; font-weight: 600; }
 .record-rejet textarea { width: 100%; min-height: 70px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13.5px; resize: vertical; }
 .record-rejet-compte { color: var(--danger-strong) !important; font-weight: 650; }
+
+/* Dossier complet de la fédération (PDF), depuis la page de pondération */
+.dossier-titre-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.dossier-titre-ligne .ponderation-aside-label { margin: 0; }
+.ponderation-dossier > .dossier-titre-ligne { padding: 0 18px; }
+.dossier-pdf { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-700); font-size: 12.5px; font-weight: 700; text-decoration: none; }
+.dossier-pdf:hover { text-decoration: underline; }
+.dossier-pdf .ui-icon { width: 15px; height: 15px; }

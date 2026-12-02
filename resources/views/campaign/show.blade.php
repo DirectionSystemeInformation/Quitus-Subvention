@@ -416,6 +416,7 @@
                         <th>Montant arbitré</th>
                         <th>Montant final</th>
                         <th>Quitus</th>
+                        <th><span class="sr-only">Dossier</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -428,6 +429,7 @@
                             <td>{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>{{ $allocation->quitus_delivered_at ? 'Délivré' : '-' }}</td>
+                            <td class="is-actions"><a href="{{ route('campagnes.dossier.pdf', [$campaign, $allocation]) }}" class="btn btn-sm" title="Dossier complet de {{ $allocation->federation->federation_name }} (PDF)"><x-ui-icon name="download" /> Dossier PDF</a></td>
                         </tr>
                     @endforeach
                 </tbody>

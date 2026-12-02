@@ -273,6 +273,20 @@ class CampaignController extends Controller
     }
 
     /**
+     * Dossier complet d'une fédération pour la campagne, en un PDF : fiche de renseignement N-1,
+     * rapport d'activité N-1, bilan prévu / réalisé N-1, programmes N, pondération (notes,
+     * propositions de la plateforme, commentaires), répartition et quitus. Pour les archives
+     * et le comité d'arbitrage ; accessible aux acteurs de la campagne.
+     */
+    public function dossierPdf(Campaign $campaign, CampaignAllocation $allocation)
+    {
+        abort_unless($allocation->campaign_id === $campaign->id, 404);
+
+        return Pdf::loadView('pdf.dossier-federation', \App\Support\DossierCampagne::donnees($campaign, $allocation))
+            ->setPaper('a4')->download(\App\Support\DossierCampagne::nomFichier($campaign, $allocation));
+    }
+
+    /**
      * Grille de pondération au format Excel, sur le modèle de la feuille
      * officielle « PONDERATION PAR ACTI PAR FEDE » : critères en lignes,
      * une colonne par fédération, sous-totaux de rubrique en vert.

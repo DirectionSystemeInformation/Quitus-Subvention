@@ -228,6 +228,7 @@ Route::middleware(['auth', 'role:dshn,admin,dg,comite_arbitrage,ministre'])
         Route::get('/{campaign}/ponderation/{allocation}', [CampaignController::class, 'ponderationFederation'])->name('ponderation.federation');
         Route::post('/{campaign}/ponderation', [CampaignController::class, 'updatePonderation'])->name('ponderation.update');
         Route::post('/{campaign}/ponderation/confirmer', [CampaignController::class, 'confirmPonderation'])->name('ponderation.confirm');
+        Route::get('/{campaign}/dossier/{allocation}', [CampaignController::class, 'dossierPdf'])->middleware('journal.export:dossier complet de la fédération')->name('dossier.pdf');
         Route::get('/{campaign}/ponderation/export', [CampaignController::class, 'exportPonderation'])->middleware('journal.export:pondération de la campagne')->name('ponderation.export');
         Route::get('/{campaign}/recapitulatif/export', [CampaignController::class, 'exportRecap'])->middleware('journal.export:récapitulatif de la campagne')->name('recap.export');
         Route::get('/{campaign}/classement/export', [CampaignController::class, 'exportClassement'])->middleware('journal.export:classement de la campagne')->name('classement.export');
