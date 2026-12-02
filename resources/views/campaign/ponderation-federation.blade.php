@@ -21,6 +21,7 @@
         'dossier-rapport' => ['Rapport', $anneeRapport],
         'dossier-programme' => ['Programme', $campaign->annee_n1],
         'dossier-bilan' => ['Bilan', $anneeRapport],
+        'dossier-historique' => ['Historique', null],
     ];
 @endphp
 
@@ -62,7 +63,7 @@
                     </div>
                     <div class="dossier-onglets" role="tablist" aria-label="Pièces du dossier">
                         @foreach ($onglets as $id => [$libelle, $annee])
-                            <button type="button" class="dossier-onglet" role="tab" id="{{ $id }}-onglet" aria-controls="{{ $id }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" @if (! $loop->first) tabindex="-1" @endif>{{ $libelle }} <span>{{ $annee }}</span></button>
+                            <button type="button" class="dossier-onglet" role="tab" id="{{ $id }}-onglet" aria-controls="{{ $id }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" @if (! $loop->first) tabindex="-1" @endif @if ($annee) title="{{ $libelle }} {{ $annee }}" @endif>{{ $libelle }}</button>
                         @endforeach
                     </div>
 
@@ -114,6 +115,11 @@
                         @else
                             <p class="dossier-vide">Pas de programme réaménagé {{ $anneeRapport }} avec quitus délivré : aucun bilan prévu / réalisé.</p>
                         @endif
+                    </div>
+
+                    <div class="dossier-panneau" role="tabpanel" id="dossier-historique" aria-labelledby="dossier-historique-onglet" tabindex="0" hidden>
+                        <div class="dossier-entete"><h3>Évolution sur les dernières campagnes</h3></div>
+                        @include('evolution.bloc', ['evolution' => $evolution, 'compact' => true])
                     </div>
                 </section>
             </aside>

@@ -62,7 +62,10 @@ class FederationController extends Controller
         $programmesQuitus = ProgrammeAJustifier::tous($federation);
         $programmesQuitus->each(fn ($programme) => $programme->reouverture?->load('grantedBy'));
 
-        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus'));
+        // Évolution sur les dernières campagnes (score, subvention, réalisation, exécution).
+        $evolution = \App\Support\EvolutionFederation::pour($federation, (int) (\App\Models\Campaign::max('annee_n1') ?? now()->year));
+
+        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus', 'evolution'));
     }
 
     public function validate_(User $federation)

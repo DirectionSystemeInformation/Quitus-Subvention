@@ -267,20 +267,41 @@
                         <tr>
                             <th>Fédération</th>
                             <th>Catégorie</th>
+                            <th>Score {{ $campaign->annee_n1 }}</th>
+                            @if ($precedente['annee'])<th>Subvention {{ $precedente['annee'] }}</th>@endif
                             <th>Montant proposé</th>
                             <th>Montant arbitré</th>
+                            <th><span class="sr-only">Historique</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($campaign->allocations as $allocation)
+                            @php
+                                $avant = $precedente['parFederation']->get($allocation->user_id);
+                                $scoreAvant = $avant && (float) $avant->score_total > 0 ? (float) $avant->score_total : null;
+                                $ecartScore = $scoreAvant !== null ? round((float) $allocation->score_total - $scoreAvant, 1) : null;
+                            @endphp
                             <tr>
                                 <td>{{ $allocation->federation->federation_name }}</td>
                                 <td>{{ $allocation->categorie_ajustee === 'NON_CLASSEE' ? 'Non classée' : ($allocation->categorie_ajustee ?? '-') }}</td>
+                                <td class="evolution-cellule">
+                                    {{ \App\Support\EvolutionFederation::nb((float) $allocation->score_total) }}
+                                    @if ($ecartScore !== null)
+                                        <span @class(['evolution-tendance', 'is-hausse' => $ecartScore > 0, 'is-baisse' => $ecartScore < 0, 'is-stable' => $ecartScore == 0])>{{ $ecartScore > 0 ? '↑ +'.\App\Support\EvolutionFederation::nb($ecartScore) : ($ecartScore < 0 ? '↓ −'.\App\Support\EvolutionFederation::nb(abs($ecartScore)) : '=') }}</span>
+                                        <small>{{ \App\Support\EvolutionFederation::nb($scoreAvant) }} en {{ $precedente['annee'] }}</small>
+                                    @elseif ($precedente['annee'])
+                                        <small>non notée en {{ $precedente['annee'] }}</small>
+                                    @endif
+                                </td>
+                                @if ($precedente['annee'])
+                                    <td class="evolution-cellule">{{ $avant?->montant_final !== null ? \App\Support\TableauDeBord::fcfaCourt((float) $avant->montant_final) : '-' }}<small>{{ ! $avant ? 'non retenue' : ($avant->montant_final !== null ? 'montant final' : 'aucune subvention') }}</small></td>
+                                @endif
                                 <td>{{ $allocation->montant_propose !== null ? number_format($allocation->montant_propose, 0, ',', ' ').' FCFA' : '-' }}</td>
                                 <td>
-                                    <input aria-label="Montant arbitré pour {{ $allocation->federation->federation_name }} en FCFA" type="number" name="montants[{{ $allocation->id }}]" class="form-input" min="0" step="1000"
-                                        value="{{ old('montants.'.$allocation->id, $allocation->montant_arbitre ?? $allocation->montant_propose) }}">
+                                    <input aria-label="Montant arbitré pour {{ $allocation->federation->federation_name }} en FCFA" type="text" inputmode="numeric" name="montants[{{ $allocation->id }}]" class="form-input js-money-input" autocomplete="off"
+                                        value="{{ old('montants.'.$allocation->id, ($m = $allocation->montant_arbitre ?? $allocation->montant_propose) !== null ? (int) round((float) $m) : '') }}">
                                 </td>
+                                <td class="is-actions"><a href="{{ route('campagnes.evolution', [$campaign, $allocation]) }}" class="btn btn-sm evolution-btn" data-evolution aria-label="Historique de {{ $allocation->federation->federation_name }}"><x-ui-icon name="chart" /> Historique</a></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -429,7 +450,7 @@
                             <td>{{ $allocation->montant_arbitre !== null ? number_format($allocation->montant_arbitre, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>{{ $allocation->montant_final !== null ? number_format($allocation->montant_final, 0, ',', ' ').' FCFA' : '-' }}</td>
                             <td>{{ $allocation->quitus_delivered_at ? 'Délivré' : '-' }}</td>
-                            <td class="is-actions"><a href="{{ route('campagnes.dossier.pdf', [$campaign, $allocation]) }}" class="btn btn-sm" title="Dossier complet de {{ $allocation->federation->federation_name }} (PDF)"><x-ui-icon name="download" /> Dossier PDF</a></td>
+                            <td class="is-actions"><a href="{{ route('campagnes.evolution', [$campaign, $allocation]) }}" class="btn btn-sm evolution-btn" data-evolution aria-label="Historique de {{ $allocation->federation->federation_name }}"><x-ui-icon name="chart" /> Historique</a> <a href="{{ route('campagnes.dossier.pdf', [$campaign, $allocation]) }}" class="btn btn-sm" title="Dossier complet de {{ $allocation->federation->federation_name }} (PDF)"><x-ui-icon name="download" /> Dossier PDF</a></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -500,10 +521,15 @@
         @endif
     @endif
     </div>
+    {{-- Historique d'une fédération : panneau chargé à la demande (js/evolution.js). --}}
+    <dialog class="evolution-dialog" id="evolutionDialog" aria-labelledby="evolutionDialogTitre">
+        <div data-evolution-contenu></div>
+    </dialog>
 @endsection
 
 @push('scripts')
     <script src="{{ asset_versionne('js/campaign-workspace.js') }}"></script>
+    <script src="{{ asset_versionne('js/evolution.js') }}"></script>
     <script @nonce>
         // Pondération : toute la ligne ouvre la page de la fédération ; le lien reste la cible clavier.
         document.querySelectorAll('.ponderation-list tr[data-href]').forEach(ligne => {

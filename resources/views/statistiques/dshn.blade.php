@@ -18,6 +18,9 @@
     <x-page-heading title="Statistiques DSHN" eyebrow="Campagne {{ $annee }}"
         description="Programmes déposés, répartition de la subvention, quitus et bilan d’exécution des fédérations (fiches de renseignement {{ $annee - 1 }})." />
     @include('statistiques._filtres', ['route' => role_route('statistiques'), 'export' => role_route('statistiques.export')])
+    @if ($evolution)
+        @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Évolution de la '.($federationsListe[$filtres['federation']] ?? 'fédération'), 'sousTitre' => 'Dernières campagnes'])
+    @endif
 
     @if ($vue === 'graphiques')
     @include('tableau-de-bord._kpis', ['kpis' => $stats['kpis']])

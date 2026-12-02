@@ -20,6 +20,7 @@
         'Prévu / réalisé '.($annee - 1),
         'Programmes d’activités '.$annee,
         'Pondération',
+        'Évolution sur les dernières campagnes',
     ]));
 @endphp
 <!DOCTYPE html>
@@ -237,5 +238,29 @@
     @else
         <p class="vide">La pondération de cette fédération n’a pas encore commencé.</p>
     @endif
+
+    {{-- 7. Évolution --}}
+    <h1 style="margin-top: 14px;">7. Évolution sur les dernières campagnes</h1>
+    @if ($evolution['synthese'])<p>{{ $evolution['synthese'] }}</p>@endif
+    <table class="donnees compacte">
+        <tr><th>Campagne</th><th class="nombre">Score</th><th>Catégorie · rang</th><th class="nombre">Proposé</th><th class="nombre">Arbitré</th><th class="nombre">Final</th><th class="nombre">Réalisation</th><th class="nombre">Exécution</th><th>Quitus</th></tr>
+        @foreach ($evolution['lignes'] as $l)
+            <tr>
+                <td>{{ $l['annee'] }}{{ $l['en_cours'] ? ' (en cours)' : '' }}</td>
+                @if (! $l['retenue'])
+                    <td colspan="8">Non retenue pour cette campagne</td>
+                @else
+                    <td class="nombre">{{ $nb($l['score']) }}</td>
+                    <td>{{ collect([$l['categorie'], $l['rang'] ? $l['rang'].' / '.$l['effectif'] : null])->filter()->implode(' · ') ?: '-' }}</td>
+                    <td class="nombre">{{ $fcfa($l['propose']) }}</td>
+                    <td class="nombre">{{ $fcfa($l['arbitre']) }}</td>
+                    <td class="nombre">{{ $fcfa($l['final']) }}</td>
+                    <td class="nombre">{{ $l['realisation'] !== null ? $nb($l['realisation']).' %' : '-' }}</td>
+                    <td class="nombre">{{ $l['execution'] !== null ? $nb($l['execution']).' %' : '-' }}</td>
+                    <td>{{ $l['quitus'] ? 'Délivré' : '-' }}{{ $l['delai'] !== null ? ' · '.$nb($l['delai']).' % dans le délai' : '' }}</td>
+                @endif
+            </tr>
+        @endforeach
+    </table>
 </body>
 </html>

@@ -1558,3 +1558,63 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .dossier-pdf { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-700); font-size: 12.5px; font-weight: 700; text-decoration: none; }
 .dossier-pdf:hover { text-decoration: underline; }
 .dossier-pdf .ui-icon { width: 15px; height: 15px; }
+
+/* ==========================================================================
+   Évolution d'une fédération sur les dernières campagnes
+   ========================================================================== */
+.evolution-carte { margin-bottom: 24px; }
+.evolution-carte .card-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.evolution-sous-titre { color: var(--ink-3); font-size: 13px; }
+.evolution-synthese { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--brand-200); border-radius: 12px; background: var(--brand-50); color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.evolution-synthese strong { color: var(--brand-800); }
+.evolution-courbes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.evolution-courbe { margin: 0; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); }
+.evolution-courbe figcaption { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.evolution-courbe figcaption span { color: var(--ink-3); font-size: 12.5px; font-weight: 650; }
+.evolution-courbe figcaption strong { color: var(--ink); font-size: 18px; }
+.evolution-svg { display: block; width: 100%; height: auto; }
+.evolution-annees { display: flex; justify-content: space-between; padding: 0 2px; color: var(--ink-4); font-size: 11px; }
+.evolution-table-wrap { overflow-x: auto; }
+.evolution-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.evolution-table th, .evolution-table td { padding: 8px 9px; border-bottom: 1px solid var(--line-soft); text-align: right; white-space: nowrap; vertical-align: top; }
+.evolution-table thead th { background: var(--surface-2); color: var(--ink-3); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.evolution-table th:first-child, .evolution-table td:first-child, .evolution-table tbody th { text-align: left; }
+.evolution-table tbody th { color: var(--ink); font-weight: 650; }
+.evolution-table small { display: block; margin-top: 1px; color: var(--ink-4); font-size: 11px; font-weight: 400; }
+.evolution-table tr.is-courante > * { background: #f6faf7; }
+.evolution-non-retenue { color: var(--ink-4); font-style: italic; text-align: left !important; }
+.evolution-note { margin: 10px 0 0; color: var(--ink-4); font-size: 12px; }
+.evolution-vide { margin: 0; color: var(--ink-3); font-style: italic; }
+.evolution.is-compact .evolution-courbes { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.evolution.is-compact .evolution-table { font-size: 12px; }
+.evolution.is-compact .evolution-table th, .evolution.is-compact .evolution-table td { padding: 7px 6px; }
+.dossier-panneau .evolution { padding-top: 4px; }
+
+/* Tableau d'arbitrage : tendances par rapport à la campagne précédente */
+.evolution-cellule { white-space: nowrap; }
+.evolution-cellule small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12px; }
+.evolution-tendance { display: inline-flex; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 750; }
+.evolution-tendance.is-hausse { background: var(--brand-100); color: var(--brand-700); }
+.evolution-tendance.is-baisse { background: var(--danger-bg); color: var(--danger-strong); }
+.evolution-tendance.is-stable { background: #e6ebf2; color: #3c4b63; }
+.evolution-btn { white-space: nowrap; }
+.evolution-btn .ui-icon { width: 15px; height: 15px; }
+
+/* Panneau « Historique » (dialogue) */
+.evolution-dialog { width: min(760px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0 0 0 auto; padding: 0; border: 0; background: var(--surface, #fff); color: var(--ink); box-shadow: -20px 0 60px rgb(0 0 0 / .2); }
+.evolution-dialog::backdrop { background: rgb(0 20 10 / .35); }
+.evolution-dialog [data-evolution-contenu] { position: relative; min-height: 100%; padding: 28px; }
+.evolution-dialog [data-evolution-contenu]::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--flag-ribbon); }
+.evolution-panneau-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.evolution-panneau-tete h2 { margin: 2px 0 0; font-size: 20px; }
+.evolution-panneau-tete h2:focus, .evolution-panneau-tete h2:focus-visible { outline: none; }
+.evolution-dialog .evolution-table th, .evolution-dialog .evolution-table td { padding: 8px 7px; }
+.evolution-fermer { flex: none; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface, #fff); color: var(--ink-3); font-size: 22px; line-height: 1; cursor: pointer; }
+.evolution-fermer:hover { color: var(--ink); border-color: var(--ink-4); }
+.evolution-liens { margin: 14px 0 0; }
+.evolution-liens a { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; }
+.evolution-liens .ui-icon { width: 15px; height: 15px; }
+.evolution-chargement { margin: 20px 0; color: var(--ink-3); }
+@media (max-width: 640px) {
+    .evolution-dialog [data-evolution-contenu] { padding: 22px 16px; }
+}

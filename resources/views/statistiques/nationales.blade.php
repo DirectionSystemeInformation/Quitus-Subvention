@@ -18,6 +18,9 @@
     <x-page-heading title="Statistiques nationales" eyebrow="Campagne {{ $annee }}"
         description="Répartition de la subvention entre les fédérations, quitus délivrés et exécution financière des programmes." />
     @include('statistiques._filtres', ['route' => route('statistiques.nationales'), 'export' => route('statistiques.nationales.export')])
+    @if ($evolution)
+        @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Évolution de la '.($federationsListe[$filtres['federation']] ?? 'fédération'), 'sousTitre' => 'Dernières campagnes'])
+    @endif
 
     @if ($vue === 'graphiques')
     @include('tableau-de-bord._kpis', ['kpis' => $stats['kpis']])

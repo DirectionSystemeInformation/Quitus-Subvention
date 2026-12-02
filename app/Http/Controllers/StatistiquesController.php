@@ -63,6 +63,8 @@ class StatistiquesController extends Controller
             ->merge($federation->activities()->distinct()->pluck('year'))->map(fn ($a) => (int) $a)->unique()->sortDesc()->values()->all();
 
         return view('statistiques.federation', ['annee' => $annee, 'annees' => $annees, 'stats' => $stats, 'vue' => $vue, 'donnees' => $donnees,
+            // Ses campagnes successives, sans score ni rang (ils dépendent de la notation des autres fédérations).
+            'evolution' => \App\Support\EvolutionFederation::pour($federation, (int) (\App\Models\Campaign::max('annee_n1') ?? $annee), avecScore: false),
             'evolutions' => $vue === 'ensemble' ? Statistiques::evolutions($stats['kpis'], Statistiques::federation($federation, $annee - 1)['kpis']) : [],
             'comparaison' => $annee - 1]);
     }
@@ -101,6 +103,8 @@ class StatistiquesController extends Controller
             'evolutions' => $vue === 'ensemble' ? Statistiques::evolutions($stats['kpis'], $calcul($annee - 1)['kpis']) : [],
             'comparaison' => $annee - 1,
             'federationsListe' => \App\Models\User::where('role', 'federation')->where('status', 'active')->orderBy('federation_name')->pluck('federation_name', 'id'),
+            // Une fédération choisie dans le filtre : son évolution sur les dernières campagnes.
+            'evolution' => $filtres['federation'] ? \App\Support\EvolutionFederation::pour(\App\Models\User::findOrFail($filtres['federation']), $annee) : null,
         ]);
     }
 

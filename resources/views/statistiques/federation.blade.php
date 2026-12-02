@@ -18,6 +18,7 @@
         description="Vos activités justifiées, les montants validés par la DGF et les subventions reçues, campagne après campagne.">
     </x-page-heading>
     @include('statistiques._filtres', ['route' => route('statistiques.federation'), 'export' => route('statistiques.federation.export')])
+    @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Mes dernières campagnes', 'sousTitre' => 'Subvention, réalisation et exécution'])
 
     @if ($vue === 'graphiques')
     @include('tableau-de-bord._kpis', ['kpis' => $stats['kpis']])

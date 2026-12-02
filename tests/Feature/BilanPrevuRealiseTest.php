@@ -129,7 +129,7 @@ class BilanPrevuRealiseTest extends TestCase
 
         $this->actingAs($this->dshn)->get(route('campagnes.ponderation.federation', [$campagne, $allocation]))
             ->assertOk()
-            ->assertSeeInOrder(['Fiche <span>2026</span>', 'Rapport <span>2026</span>', 'Programme <span>2027</span>', 'Bilan <span>2026</span>'], false)
+            ->assertSeeInOrder(['title="Fiche 2026"', 'title="Rapport 2026"', 'title="Programme 2027"', 'title="Bilan 2026"', '>Historique<'], false)
             ->assertSeeInOrder(['Prévu / réalisé 2026', '1 / 3', '46,7 %',
                 'Championnat national', 'Validée', 'Prévu 300 000 FCFA · réalisé 280 000 FCFA', '−20 000 FCFA (−7 %)',
                 'Coupe du Faso', 'À justifier', 'Prévu 100 000 FCFA · réalisé –'])

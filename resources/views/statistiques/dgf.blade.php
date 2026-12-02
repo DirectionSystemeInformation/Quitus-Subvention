@@ -17,6 +17,9 @@
     <x-page-heading title="Statistiques DGF" eyebrow="Exercice {{ $annee }}"
         description="Exécution des programmes réaménagés : justifications transmises, examinées et validées, montants prévus et justifiés." />
     @include('statistiques._filtres', ['route' => route('dgf.statistiques'), 'export' => route('dgf.statistiques.export')])
+    @if ($evolution)
+        @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Évolution de la '.($federationsListe[$filtres['federation']] ?? 'fédération'), 'sousTitre' => 'Dernières campagnes'])
+    @endif
 
     @if ($stats['hors_delai'])
         <p class="stats-alerte"><x-ui-icon name="clock" /> {{ $stats['hors_delai'] }} justification{{ $stats['hors_delai'] > 1 ? 's ont été transmises' : ' a été transmise' }} après le délai de dépôt (réouverture de la DSHN).</p>

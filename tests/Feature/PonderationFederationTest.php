@@ -112,7 +112,7 @@ class PonderationFederationTest extends TestCase
         $this->actingAs($this->dshn)->get(route('campagnes.ponderation.federation', [$this->campagne, $this->judo]))
             ->assertOk()
             ->assertSee('Dossier de la fédération')
-            ->assertSeeInOrder(['Fiche <span>2026</span>', 'Rapport <span>2026</span>', 'Programme <span>2027</span>'], false)
+            ->assertSeeInOrder(['title="Fiche 2026"', 'title="Rapport 2026"', 'title="Programme 2027"'], false)
             // Fiche N-1 résumée.
             ->assertSeeInOrder(['Fiche de renseignement 2026', 'À vérifier', 'Fiche soumise à la DSHN le 20/11/2026',
                 'Taux de réalisation', '75 %', 'Autofinancement', '20 %', 'Ressources mobilisées', '30 000 000 FCFA', 'Médailles', '7'])

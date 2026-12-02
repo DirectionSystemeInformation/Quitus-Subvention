@@ -41,6 +41,7 @@ final class DossierCampagne
             'bilan' => BilanPrevuRealise::pour($federation, $annee - 1),
             'rubriques' => $grille->rubriques(),
             'pointsMax' => $grille->pointsMax(),
+            'evolution' => EvolutionFederation::pour($federation, $annee),
             'auteur' => Auth::user(),
         ];
     }

@@ -9,6 +9,7 @@ use App\Models\CampaignAllocation;
 use App\Models\User;
 use App\Support\Delais;
 use App\Support\EligibiliteCampagne;
+use App\Support\EvolutionFederation;
 use App\Support\PonderationGrille;
 use App\Support\PropositionPonderation;
 use App\Support\Quitus;
@@ -125,6 +126,24 @@ class CampaignController extends Controller
                 'allocation' => $allocation,
                 'sous_totaux' => $grille->sousTotauxParRubrique($allocation->criteres_scores ?? []),
             ]),
+            // Arbitrage : score et subvention finale de chaque fédération à la campagne précédente.
+            'precedente' => EvolutionFederation::precedente($campaign),
+        ]);
+    }
+
+    /**
+     * Évolution d'une fédération sur les dernières campagnes : panneau chargé à la demande
+     * depuis la campagne (arbitrage, récapitulatif), ou page complète sans JavaScript.
+     */
+    public function evolution(Request $request, Campaign $campaign, CampaignAllocation $allocation)
+    {
+        abort_unless($allocation->campaign_id === $campaign->id, 404);
+        $allocation->load('federation');
+
+        return view($request->ajax() ? 'evolution.panneau' : 'evolution.page', [
+            'campaign' => $campaign,
+            'allocation' => $allocation,
+            'evolution' => EvolutionFederation::pour($allocation->federation, (int) $campaign->annee_n1),
         ]);
     }
 
@@ -269,6 +288,7 @@ class CampaignController extends Controller
             'bilan' => \App\Support\BilanPrevuRealise::pour($federation, $campaign->annee_n1 - 1),
             // Aide à la pondération : une note proposée par critère, à partir du dossier.
             'propositions' => PropositionPonderation::pour($allocation, $grille->criteres()),
+            'evolution' => EvolutionFederation::pour($federation, (int) $campaign->annee_n1),
         ]);
     }
 

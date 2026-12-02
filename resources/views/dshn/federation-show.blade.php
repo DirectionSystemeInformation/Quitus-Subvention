@@ -118,6 +118,8 @@
         @endif
     </div>
 
+    @include('evolution.carte', ['evolution' => $evolution])
+
     {{-- Justification des activités : dépôt ouvert jusqu'au délai du quitus ; après,
          la DSHN ou l'administration peut le rouvrir pour un programme. --}}
     <section class="card ouv-card" id="justification" aria-labelledby="justificationTitre">
