@@ -30,7 +30,8 @@ Route::get('/', function () {
         return redirect()->route(portail_accueil(AuthFacade::user()));
     }
 
-    return view('landing');
+    // Calendrier de dépôt : l'accueil reste disponible même si la base ne répond pas.
+    return view('landing', ['calendrier' => rescue(fn () => \App\Support\CalendrierDepot::accueil(), [])]);
 })->name('home');
 
 // Choix du portail après connexion : Quitus (subventions) ou Suivi des talents.

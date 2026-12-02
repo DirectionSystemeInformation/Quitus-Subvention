@@ -40,10 +40,9 @@
         .landing-nav-actions { display: flex; gap: 10px; }
 
         /* Hero */
-        .landing-hero { position: relative; overflow: hidden; min-height: min(640px, 82vh); display: flex; align-items: center; padding: 80px clamp(20px, 5vw, 64px); background: var(--brand-900); }
-        .landing-hero-slide { position: absolute; inset: 0; background-image: linear-gradient(95deg, rgb(0 33 15 / .96) 0%, rgb(0 48 25 / .84) 45%, rgb(0 48 25 / .3) 100%), var(--slide-image); background-size: cover; background-position: center; opacity: 0; transition: opacity 1.5s ease-in-out; }
+        .landing-hero { position: relative; overflow: hidden; min-height: min(660px, 84vh); display: flex; align-items: center; padding: 80px clamp(20px, 5vw, 64px) 130px; background: var(--brand-900); }
+        .landing-hero-slide { position: absolute; inset: 0; background-image: linear-gradient(95deg, rgb(0 28 13 / .95) 0%, rgb(0 40 20 / .84) 38%, rgb(0 48 25 / .38) 70%, rgb(0 48 25 / .12) 100%), linear-gradient(0deg, rgb(0 24 11 / .55) 0%, transparent 40%), var(--slide-image); background-size: cover; background-position: center; opacity: 0; transition: opacity 1.5s ease-in-out; }
         .landing-hero-slide.active { opacity: 1; }
-        .landing-hero::before { content: ''; position: absolute; z-index: 1; right: 6%; top: 50%; width: min(34vw, 420px); aspect-ratio: 1; background: var(--flag-star) center / contain no-repeat; opacity: .12; transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
         .landing-hero::after { content: ''; position: absolute; z-index: 1; inset: auto 0 0; height: 8px; background: var(--flag-ribbon); }
         .landing-hero-content { position: relative; z-index: 1; width: 100%; max-width: 1180px; margin: 0 auto; }
         .landing-hero-content > div { max-width: 640px; }
@@ -81,16 +80,51 @@
 
         .landing-footer { padding: 28px clamp(20px, 5vw, 64px); border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-3); font-size: 14px; text-align: center; }
 
+        /* Seconde plateforme ouverte par le même compte */
+        .landing-hero .landing-talents { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin: 28px 0 0; padding: 8px 14px 8px 8px; border: 1px solid rgb(255 255 255 / .2); border-radius: var(--radius-full); background: rgb(255 255 255 / .1); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: rgb(236 244 240 / .9); font-size: 14px; }
+        .landing-talents strong { color: #fff; }
+        .landing-talents-icone { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--flag-band); }
+
+        /* Calendrier de dépôt, à cheval sur le bas de l'accueil (page « Délais et sessions ») */
+        .landing-calendrier { position: relative; z-index: 3; max-width: 1180px; margin: -64px auto 0; padding: 22px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 24px 50px -26px rgb(0 48 25 / .35); }
+        .landing-calendrier-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 14px; }
+        .landing-calendrier-tete h2 { margin: 0; font-size: 18px; font-weight: 750; color: var(--ink); }
+        .landing-calendrier-tete p { margin: 0; color: var(--ink-3); font-size: 13px; }
+        .landing-calendrier ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+        .landing-echeance { padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--surface-2); }
+        .landing-echeance-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .landing-echeance strong { color: var(--ink); font-size: 15px; }
+        .landing-echeance p { margin: 0; color: var(--ink-2); font-size: 14px; }
+        .landing-echeance small { display: block; margin-top: 2px; color: var(--ink-3); font-size: 12.5px; }
+        .landing-puce { flex: none; padding: 2px 9px; border-radius: var(--radius-full); font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+        .landing-puce.is-ouvert { background: var(--brand-100); color: var(--brand-700); }
+        .landing-puce.is-a-venir, .landing-puce.is-annonce { background: #e6ebf2; color: #3c4b63; }
+        .landing-puce.is-ferme { background: var(--danger-bg); color: var(--danger-strong); }
+        .landing-puce.is-regle { background: var(--gold-100); color: #6f5200; }
+        .landing-jauge { height: 6px; margin-top: 10px; overflow: hidden; border-radius: var(--radius-full); background: #e3ebe6; }
+        .landing-jauge span { display: block; height: 100%; border-radius: inherit; background: var(--brand-600); }
+
+        /* Parcours : qui agit à chaque étape */
+        .landing-acteurs { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; padding: 0; list-style: none; }
+        .landing-acteur { padding: 2px 9px; border-radius: var(--radius-full); font-size: 11.5px; font-weight: 700; }
+        .landing-acteur.is-federation { background: var(--brand-100); color: var(--brand-700); }
+        .landing-acteur.is-ministere { background: #e6ebf2; color: #3c4b63; }
+        .landing-acteurs-legende { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 16px 0 0; color: var(--ink-3); font-size: 13px; }
+        .landing-acteurs-legende span { display: inline-flex; align-items: center; gap: 6px; }
+
         @media (max-width: 900px) {
+            .landing-calendrier ul { grid-template-columns: minmax(0, 1fr); }
             .landing-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .landing-cta { flex-direction: column; align-items: flex-start; padding: 28px; }
         }
         @media (max-width: 600px) {
-            .landing-hero::before { width: 60vw; right: -12vw; opacity: .1; }
+            /* Texte sur toute la largeur : voile plus uniforme pour rester lisible. */
+            .landing-hero-slide { background-image: linear-gradient(180deg, rgb(0 28 13 / .9) 0%, rgb(0 40 20 / .82) 55%, rgb(0 24 11 / .92) 100%), var(--slide-image); }
+            .landing-calendrier { margin: -36px 16px 0; padding: 18px 16px; border-radius: 16px; }
             .landing-nav { position: static; }
             .landing-brand small { display: none; }
             .landing-nav-actions .l-btn-primary { display: none; }
-            .landing-hero { min-height: 0; padding: 56px 20px 64px; }
+            .landing-hero { min-height: 0; padding: 56px 20px 84px; }
             .landing-hero p { font-size: 16.5px; }
             .landing-hero-actions .l-btn { width: 100%; }
             .landing-steps { grid-template-columns: minmax(0, 1fr); }
@@ -139,9 +173,35 @@
                         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Justificatifs vérifiés par la DGF</li>
                         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Suivi en temps réel</li>
                     </ul>
+                    <p class="landing-talents">
+                        <span class="landing-talents-icone" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24"><polygon fill="#fcd116" points="12,2 15,9 22,9.3 16.6,14 18.5,21 12,17 5.5,21 7.4,14 2,9.3 9,9"/></svg></span>
+                        <span>Le même compte ouvre aussi le <strong>Suivi des talents sportifs</strong></span>
+                    </p>
                 </div>
             </div>
         </section>
+
+        {{-- Calendrier de dépôt : sessions fixées par la DSHN (page « Délais et sessions »). --}}
+        @if ($calendrier)
+        <section class="landing-calendrier" aria-labelledby="calendrierTitre">
+            <div class="landing-calendrier-tete">
+                <h2 id="calendrierTitre">Calendrier de dépôt</h2>
+                <p>Fixé par la Direction du Sport de Haut Niveau · au {{ \App\Support\CalendrierDepot::date(today()) }}</p>
+            </div>
+            <ul>
+                @foreach ($calendrier as $echeance)
+                    <li class="landing-echeance">
+                        <div class="landing-echeance-haut"><strong>{{ $echeance['titre'] }}</strong><span class="landing-puce is-{{ $echeance['etat'] }}">{{ $echeance['puce'] }}</span></div>
+                        <p>{{ $echeance['texte'] }}</p>
+                        @if ($echeance['detail'])<small>{{ $echeance['detail'] }}</small>@endif
+                        @if ($echeance['progression'] !== null)
+                            <div class="landing-jauge" role="img" aria-label="Session écoulée à {{ $echeance['progression'] }} %"><span style="width: {{ max(2, $echeance['progression']) }}%"></span></div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+        @endif
 
         <section class="landing-section" aria-labelledby="parcoursTitle">
             <div class="landing-section-head">
@@ -154,34 +214,44 @@
                 <li class="landing-step">
                     <div class="landing-step-number" aria-hidden="true">1</div>
                     <h3>Créez votre compte</h3>
+                    <ul class="landing-acteurs" aria-label="Acteurs de cette étape"><li class="landing-acteur is-federation">Fédération</li><li class="landing-acteur is-ministere">DSHN</li></ul>
                     <p>Renseignez les informations de votre fédération. La Direction du Sport de Haut Niveau (DSHN) vérifie votre demande avant d'activer votre accès.</p>
                 </li>
                 <li class="landing-step">
                     <div class="landing-step-number" aria-hidden="true">2</div>
                     <h3>Déclarez vos activités</h3>
+                    <ul class="landing-acteurs" aria-label="Acteurs de cette étape"><li class="landing-acteur is-federation">Fédération</li><li class="landing-acteur is-ministere">DGF</li></ul>
                     <p>Ajoutez vos activités réalisées et leurs justificatifs. Après validation par la DGF, votre rapport d'activité est constitué automatiquement.</p>
                 </li>
                 <li class="landing-step">
                     <div class="landing-step-number" aria-hidden="true">3</div>
                     <h3>Préparez votre programme</h3>
+                    <ul class="landing-acteurs" aria-label="Acteurs de cette étape"><li class="landing-acteur is-federation">Fédération</li><li class="landing-acteur is-ministere">DSHN</li></ul>
                     <p>Renseignez les activités prévues et leur budget, puis soumettez votre programme budgétisé à la DSHN.</p>
                 </li>
                 <li class="landing-step">
                     <div class="landing-step-number" aria-hidden="true">4</div>
                     <h3>Suivez l'instruction et l'arbitrage</h3>
+                    <ul class="landing-acteurs" aria-label="Acteurs de cette étape"><li class="landing-acteur is-ministere">DSHN</li><li class="landing-acteur is-ministere">DG</li><li class="landing-acteur is-ministere">Comité d’arbitrage</li><li class="landing-acteur is-ministere">Ministre</li></ul>
                     <p>Consultez l'avancement de votre dossier et les éventuelles corrections demandées pendant son examen.</p>
                 </li>
                 <li class="landing-step">
                     <div class="landing-step-number" aria-hidden="true">5</div>
                     <h3>Réaménagez votre programme</h3>
+                    <ul class="landing-acteurs" aria-label="Acteurs de cette étape"><li class="landing-acteur is-federation">Fédération</li><li class="landing-acteur is-ministere">DSHN</li></ul>
                     <p>Après l'arbitrage, adaptez votre programme au montant alloué et soumettez-le pour validation.</p>
                 </li>
                 <li class="landing-step">
                     <div class="landing-step-number" aria-hidden="true">6</div>
                     <h3>Téléchargez votre quitus</h3>
+                    <ul class="landing-acteurs" aria-label="Acteurs de cette étape"><li class="landing-acteur is-ministere">DSHN</li><li class="landing-acteur is-federation">Fédération</li></ul>
                     <p>Une fois le quitus délivré, retrouvez-le dans votre espace fédération pour le télécharger.</p>
                 </li>
             </ol>
+            <p class="landing-acteurs-legende">
+                <span><span class="landing-acteur is-federation">Fédération</span> ce que vous faites</span>
+                <span><span class="landing-acteur is-ministere">DSHN, DGF…</span> ce que fait le Ministère</span>
+            </p>
         </section>
 
         <div class="landing-cta-wrap">
