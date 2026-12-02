@@ -23,7 +23,7 @@
         <span>Quitus</span>
     </nav>
 
-    <x-page-heading :title="$federation->federation_name" :eyebrow="'Quitus de la saison '.$campaign->annee_n1" description="Quitus pour le retrait de la subvention accordée, établi sur le modèle officiel à partir du programme réaménagé validé.">
+    <x-page-heading :title="$federation->federation_name" :eyebrow="'Quitus · campagne '.$campaign->annee_n1" description="Quitus pour le retrait de la subvention accordée, établi sur le modèle officiel à partir du programme réaménagé validé.">
         @if ($delivre)
             <span class="status-badge status-gain">Délivré le {{ $allocation->quitus_delivered_at->format('d/m/Y') }}</span>
             <a href="{{ route('campagnes.quitus.download', [$campaign, $federation]) }}" class="btn info"><x-ui-icon name="download" /> Télécharger le quitus</a>

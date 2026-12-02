@@ -9,6 +9,7 @@ use App\Support\Avis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ReportController extends Controller
@@ -80,7 +81,7 @@ class ReportController extends Controller
 
         abort_unless(Storage::disk('local')->exists($report->file_path), 404, 'Le fichier demandé est introuvable.');
 
-        ActivityLog::tracer('downloaded', "a téléchargé la pièce jointe du {$report->typeLabel()} ({$report->year}) de {$report->user?->federation_name}", $report, $report->user?->federation_name);
+        ActivityLog::tracer('downloaded', "a téléchargé la pièce jointe du ".Str::lcfirst($report->typeLabel())." ({$report->year}) de {$report->user?->federation_name}", $report, $report->user?->federation_name);
 
         return Storage::disk('local')->download($report->file_path, $report->original_filename);
     }
@@ -98,7 +99,7 @@ class ReportController extends Controller
 
         ActivityLog::record(
             'validated',
-            "a validé le {$report->typeLabel()} ({$report->year}) de {$report->user->federation_name}",
+            "a validé le ".Str::lcfirst($report->typeLabel())." ({$report->year}) de {$report->user->federation_name}",
             $report->id,
             $report->user->federation_name,
             sujet: $report
@@ -164,7 +165,7 @@ class ReportController extends Controller
 
         ActivityLog::record(
             'rejected',
-            "a rejeté le {$report->typeLabel()} ({$report->year}) de {$report->user->federation_name} (motif : {$motif})"
+            "a rejeté le ".Str::lcfirst($report->typeLabel())." ({$report->year}) de {$report->user->federation_name} (motif : {$motif})"
                 .($nombre ? " ; {$nombre} ligne".($nombre > 1 ? 's' : '').' à corriger' : ''),
             $report->id,
             $report->user->federation_name,

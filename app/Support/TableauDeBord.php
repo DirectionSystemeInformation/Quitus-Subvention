@@ -98,7 +98,7 @@ final class TableauDeBord
         $kpis = [
             ['Activités '.$rapportYear.' validées', $valides->count(), 'bi-check2-circle', 'green', route('activities.index', ['annee' => $rapportYear, 'statut' => 'valide'])],
             ['Montant validé '.$rapportYear, self::fcfaCourt((float) $valides->sum('montant')), 'bi-cash-coin', 'violet', null],
-            ['En contrôle à la DGF', (int) $parStatut->get('soumis', 0), 'bi-hourglass-split', 'blue', route('activities.index', ['annee' => $rapportYear, 'statut' => 'en_examen'])],
+            ['En contrôle DGF', (int) $parStatut->get('soumis', 0), 'bi-hourglass-split', 'blue', route('activities.index', ['annee' => $rapportYear, 'statut' => 'en_examen'])],
             ['Activités à compléter', (int) $parStatut->get('brouillon', 0) + (int) $parStatut->get('rejete', 0), 'bi-pencil-square', 'red', route('activities.index', ['annee' => $rapportYear, 'statut' => 'a_faire'])],
             ['Documents validés', $federation->reports()->where('status', 'valide')->count(), 'bi-patch-check', 'green', route('documents.index')],
             [$derniere ? 'Subvention '.$derniere->campaign->annee_n1 : 'Subvention', $derniere ? self::fcfaCourt((float) $derniere->montant_final) : '-', 'bi-bank', 'gold', null],

@@ -73,7 +73,7 @@
             <thead>
                 <tr>
                     <th data-sort="text">Nom</th>
-                    <th data-sort="text">Email</th>
+                    <th data-sort="text">E-mail</th>
                     <th data-sort="text">Rôle</th>
                     <th>Nouveau mot de passe</th>
                     <th>Confirmer</th>
@@ -92,7 +92,7 @@
                                 @endforeach
                             </select>
                         </td>
-                        <td class="password-cell"><input type="password" name="password" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Optionnel" aria-label="Nouveau mot de passe de {{ $user->name }} (optionnel)"></td>
+                        <td class="password-cell"><input type="password" name="password" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Facultatif" aria-label="Nouveau mot de passe de {{ $user->name }} (optionnel)"></td>
                         <td class="password-cell"><input type="password" name="password_confirmation" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Confirmer"></td>
                         <td>
                             <div style="display:flex; gap:6px;">

@@ -168,7 +168,7 @@ class FederationDossier
             $state = [
                 'title' => $campaign && $campaign->etape > 3 ? 'Votre participation à la campagne reste à confirmer' : 'Vos documents sont validés',
                 'detail' => $campaign && $campaign->etape > 3
-                    ? 'Aucune allocation n’est enregistrée pour votre fédération dans cette campagne. La DSHN doit confirmer votre participation à la suite du circuit.'
+                    ? 'Votre fédération ne figure pas encore parmi les fédérations retenues pour cette campagne. La DSHN doit confirmer votre participation à la suite du circuit.'
                     : ($campaign ? 'Votre dossier est prêt pour son intégration au circuit de répartition par la DSHN.' : 'La campagne n’est pas encore ouverte. Votre dossier sera suivi ici dès son ouverture.'),
                 'action' => 'Consulter mes documents', 'url' => $documentsUrl, 'step' => 3, 'tone' => 'waiting',
             ];

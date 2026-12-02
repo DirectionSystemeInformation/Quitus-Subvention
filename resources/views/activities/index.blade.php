@@ -130,7 +130,7 @@
                 <x-ui-icon name="file" />
                 <div>
                     <strong>Aucune activité à justifier pour le moment</strong>
-                    <p>Les activités à justifier sont celles de votre programme réaménagé. Elles apparaîtront ici dès que la DSHN aura validé ce programme et délivré votre quitus ; vous aurez jusqu’au délai fixé sur le quitus pour les justifier.</p>
+                    <p>Les activités à justifier sont celles de votre programme réaménagé. Elles apparaîtront ici dès que la DSHN aura validé ce programme et délivré votre quitus ; les pièces de chaque activité seront à déposer dans le délai indiqué sur le quitus, compté à partir de sa fin réelle.</p>
                 </div>
             </div>
         @endforelse

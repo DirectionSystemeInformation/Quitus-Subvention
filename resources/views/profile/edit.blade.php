@@ -71,7 +71,7 @@
                 @endif
 
                 <div class="form-group" style="margin-bottom: 24px;">
-                    <label class="form-label">Email</label>
+                    <label class="form-label">E-mail</label>
                     <input type="email" name="email" class="form-input" value="{{ old('email', $user->email) }}" required>
                     @error('email')
                         <p class="field-error">{{ $message }}</p>

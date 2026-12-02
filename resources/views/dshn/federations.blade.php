@@ -50,7 +50,7 @@
                         <th style="width:32px;"><input type="checkbox" id="selectAllPending"></th>
                         <th>Fédération</th>
                         <th>N° arrêté</th>
-                        <th>Email</th>
+                        <th>E-mail</th>
                         <th>Demandée le</th>
                         <th></th>
                     </tr>
@@ -99,7 +99,7 @@
                 <tr>
                     <th data-sort="text">Fédération</th>
                     <th data-sort="text">N° arrêté</th>
-                    <th data-sort="text">Email</th>
+                    <th data-sort="text">E-mail</th>
                     <th data-sort="text">Statut</th>
                     <th data-sort="number">Documents déposés</th>
                     @if (auth()->user()->isDshn())
@@ -171,7 +171,7 @@
                         <input type="date" name="arrete_date" id="editFedArreteDate" class="form-input" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Email</label>
+                        <label class="form-label">E-mail</label>
                         <input type="email" name="email" id="editFedEmail" class="form-input" required>
                     </div>
                     <div class="form-group">
@@ -183,7 +183,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Nouveau mot de passe (optionnel)</label>
+                        <label class="form-label">Nouveau mot de passe (facultatif)</label>
                         <input type="password" name="password" class="form-input">
                     </div>
                     <div class="form-group">

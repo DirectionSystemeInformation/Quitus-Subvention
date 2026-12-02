@@ -67,7 +67,7 @@ class AuthController extends Controller
 
         if ($user->role === 'federation' && $user->status === 'pending') {
             throw ValidationException::withMessages([
-                'identifiant' => "Votre compte est en attente de validation par la DSHN. Vous serez notifié une fois votre compte activé.",
+                'identifiant' => "Votre compte est en attente de validation par la DSHN : vous pourrez vous connecter dès qu’il sera activé.",
             ]);
         }
 

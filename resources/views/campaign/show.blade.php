@@ -24,7 +24,7 @@
     @php $presentation = \App\Support\CampaignPresentation::forUser($campaign, $user); @endphp
     <div class="campaign-workspace">
     <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="{{ route('campagnes.index') }}">← Campagnes</a><span class="breadcrumb-separator">/</span><span>{{ $campaign->annee_n1 }}</span></nav>
-    <x-page-heading :title="'Campagne '.$campaign->annee_n1" eyebrow="Répartition des subventions" :description="'Rapport '.($campaign->annee_n1 - 1).' · Programmes '.$campaign->annee_n1">
+    <x-page-heading :title="'Campagne '.$campaign->annee_n1" eyebrow="Répartition des subventions" :description="'Rapports d’activité '.($campaign->annee_n1 - 1).' · Programmes budgétisés '.$campaign->annee_n1">
         <span class="status-badge {{ $presentation['complete'] ? 'status-gain' : 'status-neutral' }}">{{ $presentation['complete'] ? 'Terminée' : 'En cours' }}</span>
     </x-page-heading>
     <x-campaign-progress :campaign="$campaign" />
@@ -141,7 +141,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('campagnes.ponderation.confirm', $campaign) }}" data-campaign-advance data-confirm="{{ $completes < $campaign->allocations->count() ? ($campaign->allocations->count() - $completes).' fédération(s) n’ont pas tous leurs critères renseignés : les critères vides comptent 0. ' : '' }}Confirmer les scores enregistrés et calculer les catégories ?" class="btn-group" style="margin-top: 12px;">
+                <form method="POST" action="{{ route('campagnes.ponderation.confirm', $campaign) }}" data-campaign-advance data-confirm="{{ $completes < $campaign->allocations->count() ? (($n = $campaign->allocations->count() - $completes) > 1 ? $n.' fédérations n’ont pas tous leurs critères renseignés' : '1 fédération n’a pas tous ses critères renseignés').' : les critères vides comptent 0. ' : '' }}Confirmer les scores enregistrés et calculer les catégories ?" class="btn-group" style="margin-top: 12px;">
                     @csrf
                     <button type="submit" class="btn primary">Valider la pondération et calculer les catégories</button>
                 </form>
@@ -167,7 +167,7 @@
                 <button type="button" class="btn info js-open-modal" data-modal="ponderationGrilleModal"><x-ui-icon name="file" /> Pondération par activité par fédération</button>
                 <button type="button" class="btn info js-open-modal" data-modal="ponderationRecapModal"><x-ui-icon name="file" /> Récapitulatif par rubrique par fédération</button>
                 @if ($repartitionEnregistree)
-                    <button type="button" class="btn info js-open-modal" data-modal="classementModal"><x-ui-icon name="file" /> Classement et montant proposé par fédérations</button>
+                    <button type="button" class="btn info js-open-modal" data-modal="classementModal"><x-ui-icon name="file" /> Classement et montant proposé par fédération</button>
                 @endif
                 @if ($repartitionValideeMinistre)
                     <button type="button" class="btn info js-open-modal" data-modal="repartitionDefinitiveModal"><x-ui-icon name="file" /> Répartition définitive par fédération</button>
@@ -220,7 +220,7 @@
                 </div>
             </form>
             <form method="POST" action="{{ route('campagnes.submit-dg', $campaign) }}" data-campaign-advance class="btn-group" style="margin-top: 12px;"
-                data-confirm="Soumettre la répartition au Directeur Général ? Cette action est irréversible sans son avis.">
+                data-confirm="Soumettre la répartition au Directeur Général ? Elle ne pourra plus être modifiée tant qu’il ne l’aura pas examinée.">
                 @csrf
                 <button type="submit" class="btn">Soumettre au Directeur Général</button>
             </form>
@@ -470,7 +470,7 @@
             <div class="modal-overlay js-table-modal" id="classementModal" role="dialog" aria-modal="true" aria-labelledby="classementTitre">
                 <div class="modal-box modal-box-large">
                     <div class="modal-head">
-                        <h3 id="classementTitre">Classement et montant proposé par fédérations</h3>
+                        <h3 id="classementTitre">Classement et montant proposé par fédération</h3>
                         <div class="modal-head-actions">
                             <a href="{{ route('campagnes.classement.export', $campaign) }}" class="btn btn-sm info"><x-ui-icon name="download" /> Télécharger en Excel</a>
                             <button type="button" class="btn btn-sm js-close-modal">Fermer</button>

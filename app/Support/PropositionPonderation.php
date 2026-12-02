@@ -51,7 +51,7 @@ final class PropositionPonderation
         'part_partenaires' => ['nature' => 'calcul', 'mesure' => 'pourcentage', 'libelle' => 'Part des partenaires dans le financement (fiche N-1)', 'paliers' => [[1, 0.2], [15, 0.6], [30, 1]]],
         'part_fonds_propres' => ['nature' => 'calcul', 'mesure' => 'pourcentage', 'libelle' => 'Part des fonds propres dans le financement (fiche N-1)', 'paliers' => [[1, 0.2], [10, 0.6], [20, 1]]],
         'justifications_delai' => ['nature' => 'calcul', 'mesure' => 'taux', 'libelle' => 'Justifications N-1 transmises dans le délai'],
-        'arrete' => ['nature' => 'indice', 'mesure' => 'niveau', 'libelle' => 'Arrêté d’agrément renseigné sur le compte', 'niveaux' => [1 => ['Renseigné', 1]]],
+        'arrete' => ['nature' => 'indice', 'mesure' => 'niveau', 'libelle' => 'Arrêté de validation renseigné sur le compte', 'niveaux' => [1 => ['Renseigné', 1]]],
         'part_femmes' => ['nature' => 'indice', 'mesure' => 'info', 'libelle' => 'Place des femmes (cadres formés, passages de grade)'],
         'activites_nationales' => ['nature' => 'indice', 'mesure' => 'info', 'libelle' => 'Activités nationales réalisées (fiche et rapport N-1)'],
         'reprise' => ['nature' => 'reprise', 'mesure' => 'reprise', 'libelle' => 'Note de la campagne précédente'],
@@ -397,7 +397,7 @@ final class PropositionPonderation
 
         return $numero
             ? ['valeur' => 1, 'texte' => 'Arrêté n° '.$numero.($this->federation->arrete_date ? ' du '.$this->federation->arrete_date->format('d/m/Y') : '').' renseigné sur le compte : vérifiez les statuts']
-            : ['valeur' => 0, 'texte' => 'Arrêté d’agrément non renseigné sur le compte'];
+            : ['valeur' => 0, 'texte' => 'Arrêté de validation non renseigné sur le compte'];
     }
 
     private function donneePartFemmes(): array

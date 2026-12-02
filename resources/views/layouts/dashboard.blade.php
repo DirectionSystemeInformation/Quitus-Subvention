@@ -70,7 +70,7 @@
                 @yield('content')
 
                 <footer class="copyright">
-                    <x-flag :width="21" label="" /> &copy; {{ date('Y') }} Ministère des Sports, de la Jeunesse et de l'Emploi : Direction du Sport de Haut Niveau
+                    <x-flag :width="21" label="" /> &copy; {{ date('Y') }} Ministère des Sports, de la Jeunesse et de l'Emploi · Direction du Sport de Haut Niveau
                 </footer>
             </div>
         </main>
@@ -96,7 +96,7 @@
                 @csrf
                 <div class="form-group">
                     <label class="form-label" for="rejectReasonInput">Motif du rejet</label>
-                    <textarea name="rejection_reason" id="rejectReasonInput" class="form-input" rows="3" required placeholder="Expliquez pourquoi ce document est rejeté..."></textarea>
+                    <textarea name="rejection_reason" id="rejectReasonInput" class="form-input" rows="3" required placeholder="Expliquez le motif du rejet…"></textarea>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn" id="rejectReasonCancel">Annuler</button>

@@ -165,8 +165,8 @@
 
     <table class="summary-table">
         <tr>
-            <td><strong>{{ $report->budgetLines->count() }}</strong>ligne(s)</td>
-            <td><strong>{{ $axeGroups->count() }}</strong>axe(s)</td>
+            <td><strong>{{ $report->budgetLines->count() }}</strong>ligne{{ $report->budgetLines->count() > 1 ? 's' : '' }}</td>
+            <td><strong>{{ $axeGroups->count() }}</strong>axe{{ $axeGroups->count() > 1 ? 's' : '' }}</td>
             <td><strong>{{ number_format((float) $totalMontant, 0, ',', ' ') }} FCFA</strong>Montant total</td>
         </tr>
     </table>
@@ -217,7 +217,7 @@
     </table>
 
     <div class="footer">
-        Ministère des Sports, de la Jeunesse et de l'Emploi : Direction du Sport de Haut Niveau : Document généré électroniquement le {{ now()->locale('fr')->translatedFormat('d F Y') }}
+        Ministère des Sports, de la Jeunesse et de l'Emploi · Direction du Sport de Haut Niveau · Document généré électroniquement le {{ now()->locale('fr')->translatedFormat('d F Y') }}
     </div>
 </body>
 </html>

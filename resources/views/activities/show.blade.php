@@ -40,7 +40,7 @@
         $statut === 'soumis' && $sansPiece => ['ton' => 'warning', 'titre' => 'Ajoutez un justificatif',
             'texte' => 'L’activité est soumise, mais la DGF ne peut pas l’examiner sans au moins une pièce justificative.'],
         $statut === 'soumis' => ['ton' => 'info', 'titre' => 'En cours d’examen par la DGF',
-            'texte' => 'Soumise le '.$jour($activity->submitted_at).'. Aucune action n’est requise ; vous serez fixé à la validation. Vous pouvez encore ajouter des pièces.'],
+            'texte' => 'Soumise le '.$jour($activity->submitted_at).'. Aucune action n’est requise : la DGF vous préviendra de sa décision. Vous pouvez encore ajouter des pièces.'],
         $sansPiece => ['ton' => 'neutral', 'titre' => 'Brouillon : ajoutez vos justificatifs puis soumettez',
             'texte' => 'La DGF ne pourra valider l’activité qu’avec au moins une pièce justificative (PDF, photo…).'],
         default => ['ton' => 'primary', 'titre' => 'Prête à être soumise',

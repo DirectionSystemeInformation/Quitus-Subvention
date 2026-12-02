@@ -8,7 +8,7 @@
     @php $nextItem = $actionItems->first(); @endphp
     @if ($nextItem)
         <section class="platform-feature" aria-labelledby="priorityTitle">
-            <div><p class="platform-eyebrow">Le dossier en attente depuis le plus longtemps</p><h2 id="priorityTitle">{{ $nextItem['federation'] }}</h2><p>{{ $nextItem['type'] }} · En attente depuis {{ (int) $nextItem['since']->diffInDays(now()) }} jour(s).</p></div>
+            <div><p class="platform-eyebrow">Le dossier en attente depuis le plus longtemps</p><h2 id="priorityTitle">{{ $nextItem['federation'] }}</h2><p>{{ $nextItem['type'] }} · En attente depuis {{ $attente = (int) $nextItem['since']->diffInDays(now()) }} jour{{ $attente > 1 ? 's' : '' }}.</p></div>
             <a class="btn" href="{{ $nextItem['url'] }}">Examiner le dossier <x-ui-icon name="arrow" /></a>
         </section>
     @endif
@@ -51,7 +51,7 @@
                     <div class="dash-campaign {{ $c['campagne']->statut === 'termine' ? 'is-done' : '' }}">
                         <div class="dash-campaign-top"><a href="{{ route('campagnes.show', $c['campagne']) }}">Campagne {{ $c['campagne']->annee_n1 }}</a><span>{{ $c['campagne']->statut === 'termine' ? 'Terminée' : 'Étape '.$c['campagne']->etape.' : '.$c['campagne']->etapeLabel() }}</span></div>
                         <div class="dash-progress" role="progressbar" aria-valuenow="{{ $c['progression'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement de la campagne {{ $c['campagne']->annee_n1 }}"><span style="width: {{ max(4, $c['progression']) }}%"></span></div>
-                        <div class="dash-campaign-meta"><span><strong>{{ $c['campagne']->allocations_count }}</strong> fédération(s)</span>@if ($c['montant'] > 0)<span><strong>{{ TableauDeBord::fcfaCourt($c['montant']) }}</strong> alloués</span>@endif @if ($c['campagne']->etape >= 11)<span><strong>{{ $c['quitus'] }}</strong> quitus délivré(s)</span>@endif</div>
+                        <div class="dash-campaign-meta"><span><strong>{{ $c['campagne']->allocations_count }}</strong> fédération{{ $c['campagne']->allocations_count > 1 ? 's' : '' }}</span>@if ($c['montant'] > 0)<span><strong>{{ TableauDeBord::fcfaCourt($c['montant']) }}</strong> alloués</span>@endif @if ($c['campagne']->etape >= 11)<span><strong>{{ $c['quitus'] }}</strong> quitus délivré{{ $c['quitus'] > 1 ? 's' : '' }}</span>@endif</div>
                     </div>
                 @empty
                     <div class="dash-empty"><i class="bi bi-flag" aria-hidden="true"></i>Aucune campagne créée.</div>

@@ -24,7 +24,7 @@
                     <th class="cl-montant">Montant final</th>
                 @endif
                 @if ($avecSurcharge)
-                    <th class="cl-override">Surcharge manuelle (optionnel)</th>
+                    <th class="cl-override">Surcharge manuelle (facultatif)</th>
                 @endif
             </tr>
         </thead>

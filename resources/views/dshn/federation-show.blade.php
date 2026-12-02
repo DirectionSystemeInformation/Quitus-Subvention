@@ -202,7 +202,7 @@
         {{-- Programmes hors exercice : seule l'administration peut rouvrir une autre année. --}}
         <section class="card ouv-card" id="ouvertures" aria-labelledby="ouverturesTitre">
             <div class="card-header">
-                <h2 class="card-title" id="ouverturesTitre">Saisie hors exercice</h2>
+                <h2 class="card-title" id="ouverturesTitre">Saisie hors session</h2>
             </div>
             <p class="ouv-intro">Les programmes budgétisé et réaménagé ne se saisissent que pendant leurs sessions de dépôt (<a href="{{ role_route('delais.index') }}">Délais et sessions</a>). Vous pouvez rouvrir exceptionnellement une année pour une fédération, pour un programme précis.</p>
 
@@ -278,7 +278,7 @@
                     <input type="date" id="fedArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date', optional($federation->arrete_date)->format('Y-m-d')) }}" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Email</label>
+                    <label class="form-label">E-mail</label>
                     <input type="email" name="email" class="form-input" value="{{ $federation->email }}" required>
                 </div>
                 <div class="form-group">
@@ -290,7 +290,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Nouveau mot de passe (optionnel)</label>
+                    <label class="form-label">Nouveau mot de passe (facultatif)</label>
                     <input type="password" name="password" class="form-input">
                 </div>
                 <div class="form-group">

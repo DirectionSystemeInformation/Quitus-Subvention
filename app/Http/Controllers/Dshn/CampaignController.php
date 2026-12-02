@@ -155,13 +155,13 @@ class CampaignController extends Controller
 
         ActivityLog::record(
             'updated',
-            "a lancé la pondération de la campagne {$campaign->annee_n1} ({$federations->count()} fédération(s) retenue(s))",
+            "a lancé la pondération de la campagne {$campaign->annee_n1} ({$federations->count()} fédération".($federations->count() > 1 ? 's retenues' : ' retenue').")",
             $campaign->id,
             (string) $campaign->annee_n1,
             sujet: $campaign
         );
 
-        return back()->with('status', $federations->count().' fédération(s) retenue(s) : pondération ouverte.');
+        return back()->with('status', $federations->count().($federations->count() > 1 ? ' fédérations retenues' : ' fédération retenue').' : pondération ouverte.');
     }
 
     public function updatePonderation(Request $request, Campaign $campaign)
@@ -559,7 +559,7 @@ class CampaignController extends Controller
 
         $derniereColonne = $avecMontantsFinaux ? 'H' : 'F';
 
-        $feuille->setCellValue('A1', ($avecMontantsFinaux ? 'Répartition définitive par fédération' : 'Classement et montant proposé par fédérations').' : Campagne '.$campaign->annee_n1);
+        $feuille->setCellValue('A1', ($avecMontantsFinaux ? 'Répartition définitive par fédération' : 'Classement et montant proposé par fédération').' : Campagne '.$campaign->annee_n1);
         $feuille->mergeCells('A1:'.$derniereColonne.'1');
         $feuille->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $feuille->getStyle('A1')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);

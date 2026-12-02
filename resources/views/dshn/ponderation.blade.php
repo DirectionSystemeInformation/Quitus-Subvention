@@ -53,7 +53,7 @@
         <aside class="gp-context">
             <x-ui-icon name="lock" />
             <div>
-                <p><strong>Grille en vigueur.</strong> Chaque campagne la fige au lancement de sa pondération : vos modifications s’appliqueront aux campagnes suivantes.</p>
+                <p><strong>Grille en vigueur.</strong> Chaque campagne fige ses critères et ses paliers au lancement de sa pondération : vos modifications s’appliqueront aux campagnes suivantes. Les règles de proposition des notes, elles, s’appliquent aussitôt.</p>
                 <p class="gp-context-meta">
                     @if ($campagnesFigees->isNotEmpty())
                         <span>Déjà figée pour {{ $campagnesFigees->count() > 1 ? 'les campagnes' : 'la campagne' }} {{ $campagnesFigees->join(', ', ' et ') }}</span>

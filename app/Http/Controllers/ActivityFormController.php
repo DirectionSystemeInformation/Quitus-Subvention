@@ -19,7 +19,7 @@ class ActivityFormController extends Controller
     private const TITLES = [
         'programme_budgetise' => "Programme d'activités budgétisé",
         'rapport_activite' => "Rapport d'activité",
-        'programme_reamenage' => "Programme d'activités budgétisé réaménagé",
+        'programme_reamenage' => "Programme d'activités réaménagé",
     ];
 
     // Libellés courts, utilisés dans les onglets et le titre de la carte de
@@ -350,7 +350,7 @@ class ActivityFormController extends Controller
 
         $lignes = $report['report']->budgetLines()->count();
         ActivityLog::tracer($data['action'] === 'draft' ? 'updated' : 'created',
-            ($data['action'] === 'draft' ? 'a enregistré en brouillon' : 'a soumis à la DSHN').' le '.mb_strtolower(self::TITLES[$type]).' '.$data['year']." ({$lignes} ligne(s))",
+            ($data['action'] === 'draft' ? 'a enregistré en brouillon' : 'a soumis à la DSHN').' le '.mb_strtolower(self::TITLES[$type]).' '.$data['year']." ({$lignes} ligne".($lignes > 1 ? 's' : '').")",
             $report['report'], Auth::user()->federation_name);
 
         if ($data['action'] === 'draft') {

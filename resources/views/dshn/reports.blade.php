@@ -19,7 +19,7 @@
             <div class="form-group"><label class="form-label" for="reportYear">Exercice</label><select id="reportYear" name="annee" class="form-select"><option value="">Tous les exercices</option>@foreach ($years as $year)<option value="{{ $year }}" @selected((string) request('annee') === (string) $year)>{{ $year }}</option>@endforeach</select></div>
             <div class="filter-actions"><button class="btn primary" type="submit">Filtrer</button>@if (request('q') || request('type') || request('annee'))<a class="btn" href="{{ role_route($rubrique['route'], ['statut' => $status]) }}">Effacer</a>@endif</div>
         </form>
-        <p class="queue-result-line"><strong>{{ $reports->total() }}</strong> document(s) trouvé(s) @if ($reports->total()) · {{ $reports->firstItem() }}–{{ $reports->lastItem() }} affichés @endif</p>
+        <p class="queue-result-line"><strong>{{ $reports->total() }}</strong> document{{ $reports->total() > 1 ? 's trouvés' : ' trouvé' }} @if ($reports->total()) · {{ $reports->firstItem() }}–{{ $reports->lastItem() }} affichés @endif</p>
         @if ($reports->isEmpty())
             <x-empty-state icon="search" title="Aucun document dans cette sélection." description="Essayez un autre statut ou retirez un filtre pour élargir la recherche." />
         @else
