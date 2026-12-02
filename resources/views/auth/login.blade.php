@@ -21,56 +21,41 @@
 
     <!-- Left Side - Branding -->
     <div class="auth-branding">
-        {{-- Photos de toutes les disciplines, en fondu (dossier public/img/fond). --}}
-        <div class="auth-fonds" aria-hidden="true">
-            @foreach (images_de_fond() as $image)
-                <div @class(['auth-fond', 'is-active' => $loop->first]) style="--fond: url('{{ $image }}');"></div>
-            @endforeach
-        </div>
+        @include('auth.partials.fonds')
         <div class="branding-content">
             <img src="{{ asset('img/armoiries.png') }}" alt="Armoiries du Burkina Faso" class="branding-logo branding-crest">
             <p class="branding-country"><x-flag :width="27" label="" />Burkina Faso</p>
             <h2 class="branding-title branding-title-ministry">Ministère des Sports, de la Jeunesse et de l'Emploi</h2>
-            <p class="branding-subtitle">Quitus de subvention : votre espace pour déclarer vos activités, préparer votre programme et suivre votre dossier.</p>
+            <p class="branding-subtitle">Un seul compte pour les deux plateformes du Ministère : vous choisissez votre portail juste après la connexion.</p>
 
-            <div class="branding-features">
-                <div class="branding-feature">
-                    <div class="feature-icon">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        </svg>
-                    </div>
-                    Compte validé par la Direction du Sport de Haut Niveau
-                </div>
-                <div class="branding-feature">
-                    <div class="feature-icon">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
-                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
-                            <polyline points="14 2 14 8 20 8"/>
-                        </svg>
-                    </div>
-                    Rapport constitué après validation de vos activités par la DGF
-                </div>
-                <div class="branding-feature">
-                    <div class="feature-icon">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <polyline points="12 6 12 12 16 14"/>
-                        </svg>
-                    </div>
-                    Suivi du programme budgétisé jusqu'au quitus
-                </div>
-            </div>
+            <ul class="branding-portails" aria-label="Plateformes accessibles avec votre compte">
+                <li class="branding-portail">
+                    <span class="branding-portail-icone" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                    </span>
+                    <span><strong>Quitus de subvention</strong>Rapports et programmes d’activités, campagnes de répartition, délivrance du quitus.</span>
+                </li>
+                <li class="branding-portail">
+                    <span class="branding-portail-icone is-talents" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24"><polygon fill="#fcd116" points="12,2 15,9 22,9.3 16.6,14 18.5,21 12,17 5.5,21 7.4,14 2,9.3 9,9"/></svg>
+                    </span>
+                    <span><strong>Suivi des talents sportifs</strong>Athlètes, licences, performances, suivi médical, bourses et reconversion.</span>
+                </li>
+            </ul>
+            <p class="branding-confiance">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Comptes des fédérations validés par la DSHN · accès sécurisés et tracés
+            </p>
         </div>
     </div>
 
     <!-- Right Side - Form -->
     <div class="auth-form-container">
+        <a href="{{ url('/') }}" class="auth-home-link">← Retour à l'accueil</a>
         <div class="auth-form-wrapper">
-            <a href="{{ url('/') }}" class="auth-home-link">← Retour à l'accueil</a>
             <div class="form-header">
-                <h1>Bienvenue</h1>
-                <p>Connectez-vous ou créez le compte de votre fédération</p>
+                <h1>Connexion</h1>
+                <p>Fédérations et agents du Ministère : accédez à votre espace.</p>
             </div>
 
             @if (session('status'))
@@ -97,7 +82,6 @@
             <!-- Login Form -->
             <form class="auth-form {{ $registerHasErrors ? '' : 'active' }}" id="loginForm" method="POST" action="{{ route('login') }}">
                 @csrf
-                <p class="auth-required-hint">Les deux champs sont obligatoires.</p>
                 <div class="form-group">
                     <label for="loginIdentifier" class="form-label">E-mail ou numéro d'arrêté</label>
                     <div class="form-input-wrapper">
@@ -105,7 +89,7 @@
                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                             <polyline points="22,6 12,13 2,6"/>
                         </svg>
-                        <input type="text" id="loginIdentifier" name="identifiant" class="form-input" placeholder="votre@email.com ou numéro d'arrêté" value="{{ old('identifiant') }}" autocomplete="username" autocapitalize="none" spellcheck="false" @if ($errors->has('identifiant')) aria-invalid="true" aria-describedby="loginIdentifierError" @endif required>
+                        <input type="text" id="loginIdentifier" name="identifiant" class="form-input" placeholder="E-mail ou n° d'arrêté" value="{{ old('identifiant') }}" autocomplete="username" autocapitalize="none" spellcheck="false" @if ($errors->has('identifiant')) aria-invalid="true" aria-describedby="loginIdentifierError" @endif required>
                     </div>
                     @error('identifiant')
                         <p id="loginIdentifierError" class="field-error">{{ $message }}</p>
@@ -141,9 +125,9 @@
                 </div>
 
                 <button type="submit" class="submit-btn">Se connecter</button>
-
-                <p class="form-footer">
-                    Pas encore de compte ? <a href="#" id="switchToRegister">Créer un compte fédération</a>
+                <p class="auth-securite">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                    Connexion sécurisée · ne partagez jamais votre mot de passe
                 </p>
             </form>
 
@@ -248,31 +232,15 @@
 
                 </fieldset>
                 <button type="submit" class="submit-btn">Créer le compte fédération</button>
-
-                <p class="form-footer">
-                    Déjà un compte ? <a href="#" id="switchToLogin">Se connecter</a>
-                </p>
             </form>
         </div>
 
         <p class="copyright">
-            &copy; {{ date('Y') }} Ministère des Sports, de la Jeunesse et de l'Emploi
+            &copy; {{ date('Y') }} Ministère des Sports, de la Jeunesse et de l'Emploi · Direction du Sport de Haut Niveau
         </p>
     </div>
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
-    <script @nonce>
-        (function () {
-            const fonds = document.querySelectorAll('.auth-fond');
-            let actuel = 0;
-            if (fonds.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                setInterval(function () {
-                    fonds[actuel].classList.remove('is-active');
-                    actuel = (actuel + 1) % fonds.length;
-                    fonds[actuel].classList.add('is-active');
-                }, 6000);
-            }
-        })();
-    </script>
+    <script src="{{ asset_versionne('js/auth-fonds.js') }}"></script>
 </body>
 </html>

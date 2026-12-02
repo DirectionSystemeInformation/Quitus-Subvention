@@ -15,11 +15,12 @@
 </head>
 <body class="auth-page">
     <div class="auth-branding">
+        @include('auth.partials.fonds')
         <div class="branding-content">
             <img src="{{ asset('img/armoiries.png') }}" alt="Armoiries du Burkina Faso" class="branding-logo branding-crest">
             <p class="branding-country"><x-flag :width="27" label="" />Burkina Faso</p>
             <h2 class="branding-title branding-title-ministry">Ministère des Sports, de la Jeunesse et de l'Emploi</h2>
-            <p class="branding-subtitle">Quitus de subvention : votre espace pour déclarer vos activités, préparer votre programme et suivre votre dossier.</p>
+            <p class="branding-subtitle">Un seul compte pour les deux plateformes du Ministère : Quitus de subvention et Suivi des talents sportifs.</p>
         </div>
     </div>
 
@@ -66,5 +67,6 @@
     </div>
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
+    <script src="{{ asset_versionne('js/auth-fonds.js') }}"></script>
 </body>
 </html>
