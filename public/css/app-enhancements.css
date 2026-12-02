@@ -1769,3 +1769,10 @@
 .ponderation-grille .pg-categorie-row td.cat-b { background: #FFFF00; }
 .ponderation-grille .pg-categorie-row td.cat-c { background: #00B0F0; }
 .ponderation-grille .pg-categorie-row td.cat-d { background: #FFC7CE; color: #9C0006; }
+
+/* Pièces jointes allégées : état de l'allègement et fichier refusé avant l'envoi */
+.file-preview-item { flex-wrap: wrap; }
+.file-preview-gain { color: var(--brand-700, #00602f); font-weight: 600; }
+.file-preview-item.is-compression .file-preview-size { color: var(--ink-3, #5f6b65); font-style: italic; }
+.file-preview-item.is-erreur { border-color: var(--danger-line, #f3c2c2); background: var(--danger-bg, #fdeeee); }
+.file-preview-message { flex-basis: 100%; margin-top: 4px; color: var(--danger-strong, #a11d1d); font-size: 12.5px; }

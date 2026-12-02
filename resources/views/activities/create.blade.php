@@ -75,7 +75,7 @@
                 <label for="piecesInput" class="dropzone">
                     <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 3v12M7 8l5-5 5 5"/></svg>
                     <span class="dropzone-text"><strong>Ajouter des justificatifs</strong></span>
-                    <span class="dropzone-hint" id="piecesHint">Parcourir ou glisser vos fichiers · PDF, JPG, PNG · 5 Mo par fichier</span>
+                    <span class="dropzone-hint" id="piecesHint">Parcourir ou glisser vos fichiers · PDF, JPG, PNG · 5 Mo par fichier · photos allégées automatiquement</span>
                     <input type="file" name="pieces[]" id="piecesInput" class="js-file-input" data-preview-target="piecesPreview" multiple accept=".pdf,.jpg,.jpeg,.png" aria-label="Ajouter des justificatifs" aria-describedby="piecesHint">
                 </label>
                 <div class="file-preview-list" id="piecesPreview" aria-live="polite"></div>

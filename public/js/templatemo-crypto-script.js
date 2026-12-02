@@ -783,48 +783,124 @@ https://templatemo.com/tm-609-crypto-vault
 
     /* ========================================
        File Upload Preview (name, size, remove)
+       + pièces jointes allégées : les photos et scans (JPG, PNG) lourds sont
+       redimensionnés et compressés dans le navigateur avant l'envoi ; un
+       fichier encore trop lourd est signalé tout de suite, sans être envoyé.
     ======================================== */
+    const LIMITE_PIECE = 5 * 1024 * 1024;      // limite du serveur : 5 Mo par fichier
+    const SEUIL_COMPRESSION = 800 * 1024;      // en dessous, une image reste telle quelle
+    const COTE_MAX = 2000;                     // plus grand côté après réduction (lisible pour une facture)
+
+    function humanSize(bytes) {
+        if (bytes < 1024) return bytes + ' o';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' Ko';
+        return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo';
+    }
+
+    function estImage(file) {
+        return /^image\/(jpeg|png)$/i.test(file.type) || /\.(jpe?g|png)$/i.test(file.name);
+    }
+
+    function chargerImage(file) {
+        if (window.createImageBitmap) {
+            return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); });
+        }
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image illisible')); };
+            img.src = url;
+        });
+    }
+
+    function versJpeg(image, cote, qualite) {
+        const largeur = image.width, hauteur = image.height;
+        const echelle = Math.min(1, cote / Math.max(largeur, hauteur));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(largeur * echelle));
+        canvas.height = Math.max(1, Math.round(hauteur * echelle));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; // fond blanc : un PNG transparent reste lisible en JPEG
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', qualite); });
+    }
+
+    /** Photo ou scan allégé ; le fichier d'origine s'il ne gagne rien. */
+    function compresserPiece(file) {
+        return chargerImage(file).then(function (image) {
+            const grande = Math.max(image.width, image.height) > COTE_MAX;
+            if (file.size <= SEUIL_COMPRESSION && !grande) return file;
+            return versJpeg(image, COTE_MAX, 0.82).then(function (blob) {
+                return blob && blob.size > LIMITE_PIECE ? versJpeg(image, 1600, 0.7) : blob;
+            }).then(function (blob) {
+                if (!blob || blob.size >= file.size) return file;
+                const nom = file.name.replace(/\.(jpe?g|png)$/i, '') + '.jpg';
+                return new File([blob], nom, { type: 'image/jpeg', lastModified: file.lastModified });
+            });
+        }).catch(function () { return file; });
+    }
+
     function initFilePreview() {
         document.querySelectorAll('input[type="file"].js-file-input').forEach(function (input) {
             const previewId = input.dataset.previewTarget || (input.id + 'Preview');
             const preview = document.getElementById(previewId);
             if (!preview) return;
 
-            let files = [];
-
-            function humanSize(bytes) {
-                if (bytes < 1024) return bytes + ' o';
-                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' Ko';
-                return (bytes / (1024 * 1024)).toFixed(1) + ' Mo';
-            }
+            // Une entrée par fichier choisi : { origine, file, statut: 'pret' | 'compression' | 'erreur', message }
+            let entrees = [];
+            const form = input.form;
+            const boutons = form ? Array.prototype.slice.call(form.querySelectorAll('button[type="submit"], input[type="submit"]')) : [];
 
             function syncInput() {
                 const dt = new DataTransfer();
-                files.forEach(function (file) { dt.items.add(file); });
+                entrees.forEach(function (e) { if (e.statut === 'pret') dt.items.add(e.file); });
                 input.files = dt.files;
+                // Pas d'envoi tant qu'une compression est en cours.
+                const enCours = entrees.some(function (e) { return e.statut === 'compression'; });
+                boutons.forEach(function (bouton) {
+                    if (enCours) {
+                        if (!bouton.disabled) { bouton.disabled = true; bouton.dataset.compressionBloque = '1'; }
+                    } else if (bouton.dataset.compressionBloque) {
+                        bouton.disabled = false; delete bouton.dataset.compressionBloque;
+                    }
+                });
             }
 
             function render() {
                 preview.innerHTML = '';
-                files.forEach(function (file, index) {
+                entrees.forEach(function (entree, index) {
                     const item = document.createElement('div');
-                    item.className = 'file-preview-item';
+                    item.className = 'file-preview-item' + (entree.statut === 'erreur' ? ' is-erreur' : '') + (entree.statut === 'compression' ? ' is-compression' : '');
 
                     const name = document.createElement('span');
                     name.className = 'file-preview-name';
-                    name.textContent = file.name;
+                    name.textContent = entree.file.name;
 
                     const size = document.createElement('span');
                     size.className = 'file-preview-size';
-                    size.textContent = humanSize(file.size);
+                    if (entree.statut === 'compression') {
+                        size.textContent = 'Allègement… ' + humanSize(entree.origine.size);
+                    } else if (entree.statut === 'erreur') {
+                        size.textContent = humanSize(entree.file.size);
+                    } else if (entree.file !== entree.origine) {
+                        size.innerHTML = '';
+                        const gain = document.createElement('span');
+                        gain.className = 'file-preview-gain';
+                        gain.textContent = humanSize(entree.file.size) + ' (allégé, au lieu de ' + humanSize(entree.origine.size) + ')';
+                        size.appendChild(gain);
+                    } else {
+                        size.textContent = humanSize(entree.file.size);
+                    }
 
                     const removeBtn = document.createElement('button');
                     removeBtn.type = 'button';
                     removeBtn.className = 'file-preview-remove';
-                    removeBtn.setAttribute('aria-label', 'Retirer ce fichier');
+                    removeBtn.setAttribute('aria-label', 'Retirer ' + entree.file.name);
                     removeBtn.innerHTML = '&times;';
                     removeBtn.addEventListener('click', function () {
-                        files.splice(index, 1);
+                        entrees.splice(index, 1);
                         syncInput();
                         render();
                     });
@@ -832,17 +908,47 @@ https://templatemo.com/tm-609-crypto-vault
                     item.appendChild(name);
                     item.appendChild(size);
                     item.appendChild(removeBtn);
+                    if (entree.message) {
+                        const message = document.createElement('span');
+                        message.className = 'file-preview-message';
+                        message.textContent = entree.message;
+                        item.appendChild(message);
+                    }
                     preview.appendChild(item);
                 });
             }
 
+            function verifierTaille(entree) {
+                if (entree.file.size > LIMITE_PIECE) {
+                    entree.statut = 'erreur';
+                    entree.message = estImage(entree.origine)
+                        ? 'Image trop lourde même allégée (limite : 5 Mo). Photographiez la pièce en plus faible résolution.'
+                        : 'Fichier trop lourd (limite : 5 Mo) : il ne sera pas envoyé. Réenregistrez le PDF en qualité standard ou joignez des photos des pages.';
+                } else {
+                    entree.statut = 'pret';
+                }
+            }
+
             input.addEventListener('change', function () {
                 Array.prototype.slice.call(input.files).forEach(function (file) {
-                    const isDuplicate = files.some(function (f) {
-                        return f.name === file.name && f.size === file.size && f.lastModified === file.lastModified;
+                    // Les fichiers déjà retenus réapparaissent dans input.files : on les ignore.
+                    const dejaLa = entrees.some(function (e) {
+                        return e.file === file || (e.origine.name === file.name && e.origine.size === file.size && e.origine.lastModified === file.lastModified);
                     });
-                    if (!isDuplicate) {
-                        files.push(file);
+                    if (dejaLa) return;
+
+                    const entree = { origine: file, file: file, statut: 'pret', message: '' };
+                    entrees.push(entree);
+                    if (estImage(file) && (file.size > SEUIL_COMPRESSION || file.size > LIMITE_PIECE)) {
+                        entree.statut = 'compression';
+                        compresserPiece(file).then(function (allege) {
+                            entree.file = allege;
+                            verifierTaille(entree);
+                            syncInput();
+                            render();
+                        });
+                    } else {
+                        verifierTaille(entree);
                     }
                 });
                 syncInput();
