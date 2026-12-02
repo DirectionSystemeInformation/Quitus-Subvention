@@ -76,7 +76,8 @@ final class Avis
             ucfirst($libelle).' '.$report->year.($valide ? ' validé' : ' rejeté'),
             $valide
                 ? "La DSHN a validé votre {$libelle} {$report->year}."
-                : "La DSHN a rejeté votre {$libelle} {$report->year}. Motif : {$report->rejection_reason}",
+                : "La DSHN a renvoyé votre {$libelle} {$report->year} pour correction. Motif : {$report->rejection_reason}"
+                    .(($n = $report->lignesACorriger()->count()) ? " {$n} ligne".($n > 1 ? 's' : '').' signalée'.($n > 1 ? 's' : '').'.' : ''),
             route('activity-form.show', $report),
             $valide ? 'succes' : 'alerte',
         ));

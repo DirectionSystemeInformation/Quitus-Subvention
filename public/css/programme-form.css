@@ -723,3 +723,34 @@
         font-size: 16px;
     }
 }
+
+/* Corrections ciblées : lignes signalées par la DSHN au dernier renvoi */
+.pf-page .pf-corrections ol { margin: 6px 0 0; padding-left: 20px; }
+.pf-page .pf-corrections li + li { margin-top: 4px; }
+.pf-page .pf-corrections a { color: inherit; font-weight: 650; }
+.pf-page .pf-line.has-correction {
+    grid-template-areas:
+        "num des mon del"
+        ".   cor cor ."
+        ".   det det .";
+    margin: 6px -10px;
+    padding: 10px;
+    border: 1px solid var(--danger-line);
+    border-radius: 10px;
+    background: var(--danger-bg);
+    scroll-margin-top: calc(var(--topbar-h, 64px) + 24px);
+}
+.pf-page .pf-line.has-correction:target { box-shadow: 0 0 0 3px rgb(220 38 38 / .18); }
+.pf-page .pf-correction { grid-area: cor; margin: 0; color: var(--danger-strong); font-size: 13px; line-height: 1.45; }
+
+@media (max-width: 700px) {
+    .pf-page .pf-line.has-correction {
+        grid-template-areas:
+            "des des del"
+            "cor cor ."
+            "mon mon ."
+            "det det .";
+        margin: 6px -6px;
+        padding: 8px;
+    }
+}

@@ -1520,3 +1520,33 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
     .prop-banniere .prop-total { text-align: left; }
     .prop-legende { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   Corrections ciblées d'un document (programmes)
+   ========================================================================== */
+.record-rejection h2 small { font-size: 12.5px; font-weight: 500; opacity: .8; }
+.record-rejection h3 { margin: 12px 0 6px; color: inherit; font-size: 14px; }
+.record-rejection.is-verification { border-color: var(--warning-line); border-left-color: var(--warning); background: var(--warning-bg); color: var(--ink-2); }
+.record-corrections { display: grid; gap: 6px; margin: 0; padding-left: 20px; font-size: 13.5px; }
+.record-corrections a { color: inherit; font-weight: 650; }
+.record-corrections-texte { display: block; color: var(--ink-2); }
+.pb-table tr.is-a-corriger td { background: var(--danger-bg); }
+.record-rejection.is-verification ~ .platform-record-grid .pb-table tr.is-a-corriger td { background: var(--warning-bg); }
+.pb-table tr.is-a-corriger td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.record-rejection.is-verification ~ .platform-record-grid .pb-table tr.is-a-corriger td:first-child { box-shadow: inset 3px 0 0 var(--warning); }
+.pb-table tr[id] { scroll-margin-top: calc(var(--topbar-h, 64px) + 24px); }
+.ligne-correction { display: block; margin-top: 4px; color: var(--danger-strong); font-size: 12.5px; font-weight: 500; }
+.record-rejection.is-verification ~ .platform-record-grid .ligne-correction { color: #8a5300; }
+.pb-table .ligne-signaler { width: 1%; white-space: nowrap; text-align: center; }
+.ligne-signaler-case { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--ink-2); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.ligne-signaler-case input { width: 16px; height: 16px; accent-color: var(--danger); }
+.pb-table tr.is-signalee td { background: var(--danger-bg); }
+.pb-table tr.ligne-correction-saisie td { padding-top: 0; background: var(--danger-bg); }
+.ligne-correction-saisie label { display: block; margin: 0 0 4px; color: var(--danger-strong); font-size: 12.5px; font-weight: 650; }
+.ligne-correction-saisie textarea { width: 100%; min-height: 44px; padding: 6px 8px; border: 1px solid var(--danger-line); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; resize: vertical; }
+.record-rejet { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.record-rejet h3 { margin: 0; color: var(--ink); font-size: 15px; }
+.record-rejet p { margin: 0; color: var(--ink-3); font-size: 13px; }
+.record-rejet label { margin: 0; color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.record-rejet textarea { width: 100%; min-height: 70px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13.5px; resize: vertical; }
+.record-rejet-compte { color: var(--danger-strong) !important; font-weight: 650; }

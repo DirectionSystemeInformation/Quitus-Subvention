@@ -1,6 +1,7 @@
 @extends('layouts.dashboard', ['active' => $report->type === 'rapport_activite' ? 'reports' : 'programmes'])
 @section('title', $title)
 @push('styles')<link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">@endpush
+@push('scripts')<script src="{{ asset_versionne('js/corrections-document.js') }}"></script>@endpush
 @section('content')
     <nav class="breadcrumb" aria-label="Fil d’Ariane">
         @php $rubrique = \App\Http\Controllers\Dshn\ReportController::SECTIONS[\App\Http\Controllers\Dshn\ReportController::sectionDuType($report->type)]; @endphp
@@ -15,8 +16,26 @@
         <x-status-badge :status="$report->status" />
     </x-page-heading>
     <nav class="record-section-nav" aria-label="Dans ce document"><a href="#recordContent">Contenu du document</a>@if ($bilan)<a href="#recordBilan">Prévu / réalisé</a>@endif<a href="#recordRelated">Documents du dossier</a><a href="#recordDecision">{{ auth()->user()->isDshn() ? 'Décision et suivi' : 'Statut et suivi' }}</a></nav>
-    @if ($report->status === 'rejete' && $report->rejection_reason)
-        <section class="record-rejection"><h2>Motif du rejet</h2><p>{{ $report->rejection_reason }}</p></section>
+    @php
+        // Corrections ciblées : lignes signalées au dernier renvoi (programmes) ; signalement par la DSHN à l'examen.
+        $corrections = $report->corrigeableParLigne() ? $report->lignesACorriger() : collect();
+        $montrerCorrections = in_array($report->status, ['rejete', 'soumis', 'brouillon'], true) && $corrections->isNotEmpty();
+        $signalement = auth()->user()->isDshn() && $report->status === 'soumis' && $report->corrigeableParLigne();
+        $fcfaLigne = fn ($montant) => $montant !== null ? number_format((float) $montant, 0, ',', ' ').' FCFA' : null;
+    @endphp
+    @if (($report->status === 'rejete' && $report->rejection_reason) || ($report->status === 'soumis' && $report->corrections))
+        <section @class(['record-rejection', 'is-verification' => $report->status === 'soumis'])>
+            <h2>{{ $report->status === 'soumis' ? 'Corrections demandées au précédent examen' : 'Motif du renvoi' }}@if (! empty($report->corrections['demandees_le'])) <small>· {{ \Illuminate\Support\Carbon::parse($report->corrections['demandees_le'])->format('d/m/Y') }}</small>@endif</h2>
+            <p>{{ $report->status === 'soumis' ? $report->motifCorrections() : $report->rejection_reason }}</p>
+            @if ($corrections->isNotEmpty())
+                <h3>{{ $corrections->count() }} ligne{{ $corrections->count() > 1 ? 's' : '' }} {{ $report->status === 'soumis' ? 'signalée'.($corrections->count() > 1 ? 's' : '').' : vérifiez leur correction' : 'à corriger' }}</h3>
+                <ol class="record-corrections">
+                    @foreach ($corrections as $c)
+                        <li><a href="#{{ \App\Models\Report::ancreLigne($c['cle']) }}">{{ $c['sous_axe'] }} n° {{ $c['numero'] }} · {{ $c['designation'] ?: 'Sans désignation' }}@if ($fcfaLigne($c['montant'])) · {{ $fcfaLigne($c['montant']) }}@endif</a><span class="record-corrections-texte">{{ $c['commentaire'] }}</span></li>
+                    @endforeach
+                </ol>
+            @endif
+        </section>
     @endif
     <div class="platform-record-grid">
         <div class="platform-record-content">
@@ -31,9 +50,28 @@
                             <h2 class="axe-heading">Axe {{ $axeGroup['number'] ?? $axeGroup['axe'] }}@if ($axeGroup['label_parts']['description']) : {{ $axeGroup['label_parts']['description'] }}@endif</h2>
                             @foreach ($axeGroup['sous_axes'] as $sousAxe)
                                 <h3 class="sousaxe-heading">{{ $sousAxe['sous_axe_code'] }} : {{ $sousAxe['sous_axe_label'] }}</h3>
-                                <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau : défilement horizontal disponible"><table class="pb-table"><thead><tr><th scope="col">Activité</th><th scope="col">Montant (FCFA)</th><th scope="col">Partenaires (FCFA)</th><th scope="col">Période</th><th scope="col">Observations</th></tr></thead><tbody>
+                                <div class="table-responsive" tabindex="0" role="region" aria-label="Tableau : défilement horizontal disponible"><table class="pb-table"><thead><tr><th scope="col">Activité</th><th scope="col">Montant (FCFA)</th><th scope="col">Partenaires (FCFA)</th><th scope="col">Période</th><th scope="col">Observations</th>@if ($signalement)<th scope="col" class="ligne-signaler">À corriger</th>@endif</tr></thead><tbody>
                                     @foreach ($sousAxe['lines'] as $line)
-                                        <tr><td>{{ $line->designation ?: 'Non renseignée' }}</td><td>{{ $line->montant !== null ? number_format((float) $line->montant, 0, ',', ' ') : '-' }}</td><td>{{ is_numeric($line->contribution_partenaires) ? number_format((float) $line->contribution_partenaires, 0, ',', ' ') : ($line->contribution_partenaires ?: '-') }}</td><td>{{ $line->periode() ?? '-' }}</td><td>{{ $line->observations ?: '-' }}</td></tr>
+                                        @php
+                                            $cle = \App\Models\Report::cleLigne($line);
+                                            $correction = $montrerCorrections ? $corrections->get($cle) : null;
+                                            $signalee = (bool) old('corrections.'.$line->id.'.signalee');
+                                        @endphp
+                                        <tr @class(['is-a-corriger' => $correction, 'is-signalee' => $signalee]) id="{{ \App\Models\Report::ancreLigne($cle) }}" @if ($signalement) data-correction-ligne @endif>
+                                            <td>{{ $line->designation ?: 'Non renseignée' }}@if ($correction)<span class="ligne-correction"><strong>{{ $report->status === 'soumis' ? 'Correction demandée' : 'À corriger' }} :</strong> {{ $correction['commentaire'] }}</span>@endif</td>
+                                            <td>{{ $line->montant !== null ? number_format((float) $line->montant, 0, ',', ' ') : '-' }}</td><td>{{ is_numeric($line->contribution_partenaires) ? number_format((float) $line->contribution_partenaires, 0, ',', ' ') : ($line->contribution_partenaires ?: '-') }}</td><td>{{ $line->periode() ?? '-' }}</td><td>{{ $line->observations ?: '-' }}</td>
+                                            @if ($signalement)
+                                                <td class="ligne-signaler"><label class="ligne-signaler-case"><input type="checkbox" form="rejetForm" name="corrections[{{ $line->id }}][signalee]" value="1" data-correction-case aria-controls="correction-{{ $line->id }}" @checked($signalee)> <span>Signaler</span></label></td>
+                                            @endif
+                                        </tr>
+                                        @if ($signalement)
+                                            <tr class="ligne-correction-saisie" id="correction-{{ $line->id }}" data-correction-saisie @unless ($signalee) hidden @endunless>
+                                                <td colspan="6">
+                                                    <label for="correction-texte-{{ $line->id }}">Correction attendue pour « {{ $line->designation ?: 'ligne '.$line->numero_ligne }} »</label>
+                                                    <textarea id="correction-texte-{{ $line->id }}" form="rejetForm" name="corrections[{{ $line->id }}][commentaire]" rows="2" maxlength="300" placeholder="Ex. : montant à justifier, période à préciser, activité à rattacher à un autre sous-axe…">{{ old('corrections.'.$line->id.'.commentaire') }}</textarea>
+                                                </td>
+                                            </tr>
+                                        @endif
                                     @endforeach
                                 </tbody></table></div>
                             @endforeach
@@ -66,7 +104,19 @@
                 @elseif (auth()->user()->isDshn())
                     <p>Examinez les activités, les montants et les observations avant de prendre votre décision.</p>
                     <form method="POST" action="{{ role_route('reports.validate', $report) }}" data-confirm="Valider ce document pour la campagne {{ $campaignYear }} ? La fédération pourra télécharger sa version validée.">@csrf<button type="submit" class="btn primary">Valider le document</button></form>
-                    @if ($report->status === 'soumis')<button type="button" class="btn danger js-reject-reason" data-action="{{ role_route('reports.reject', $report) }}">Rejeter avec un motif</button>@endif
+                    @if ($report->status === 'soumis')
+                        <form method="POST" action="{{ role_route('reports.reject', $report) }}" id="rejetForm" class="record-rejet" data-rejet data-confirm="Renvoyer ce document à la fédération pour correction ?">
+                            @csrf
+                            <h3>Renvoyer pour correction</h3>
+                            @if ($signalement)
+                                <p>Cochez « Signaler » sur les lignes à reprendre et précisez pour chacune la correction attendue.</p>
+                                <p class="record-rejet-compte" data-rejet-compte role="status">Aucune ligne signalée</p>
+                            @endif
+                            <label for="rejetMotif">{{ $signalement ? 'Motif général (facultatif si des lignes sont signalées)' : 'Motif du renvoi' }}</label>
+                            <textarea id="rejetMotif" name="rejection_reason" rows="3" maxlength="500" @unless ($signalement) required @endunless>{{ old('rejection_reason') }}</textarea>
+                            <button type="submit" class="btn danger">Renvoyer à la fédération</button>
+                        </form>
+                    @endif
                 @else
                     <p>{{ $report->status === 'brouillon' ? 'Ce brouillon reste dans votre espace tant que vous ne le transmettez pas.' : ($report->status === 'rejete' ? 'Consultez le motif, corrigez votre document puis transmettez-le à nouveau.' : 'Votre document est transmis. La DSHN doit maintenant l’examiner.') }}</p>
                     @if ($type === 'rapport_activite')

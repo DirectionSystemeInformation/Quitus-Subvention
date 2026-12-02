@@ -41,8 +41,24 @@
             </div>
         @endforeach
 
-        @if ($report?->status === 'rejete' && $report->rejection_reason)
-            <div class="notice notice-error"><strong>Corrections demandées par la DSHN</strong><p>{{ $report->rejection_reason }}</p></div>
+        @php
+            // Corrections ciblées du dernier renvoi : gardées pendant la correction (même après un brouillon).
+            $corrections = $report && in_array($report->status, ['rejete', 'brouillon'], true) ? $report->lignesACorriger() : collect();
+            $motifRenvoi = $report?->status === 'rejete' ? $report->rejection_reason : ($report?->status === 'brouillon' && $report->corrections ? $report->motifCorrections() : null);
+        @endphp
+        @if ($motifRenvoi || $corrections->isNotEmpty())
+            <div class="notice notice-error pf-corrections" role="region" aria-label="Corrections demandées par la DSHN">
+                <strong>Corrections demandées par la DSHN</strong>
+                @if ($motifRenvoi)<p>{{ $motifRenvoi }}</p>@endif
+                @if ($corrections->isNotEmpty())
+                    <p>{{ $corrections->count() }} ligne{{ $corrections->count() > 1 ? 's' : '' }} signalée{{ $corrections->count() > 1 ? 's' : '' }}, surlignée{{ $corrections->count() > 1 ? 's' : '' }} dans le formulaire :</p>
+                    <ol>
+                        @foreach ($corrections as $c)
+                            <li><a href="#{{ \App\Models\Report::ancreLigne($c['cle']) }}">{{ $c['sous_axe'] }} n° {{ $c['numero'] }} · {{ $c['designation'] ?: 'Sans désignation' }}</a> : {{ $c['commentaire'] }}</li>
+                        @endforeach
+                    </ol>
+                @endif
+            </div>
         @endif
         @if ($report?->status === 'soumis')
             <div class="notice notice-success">Ce programme est déjà soumis. Vous pouvez soumettre une version corrigée ; il ne peut plus redevenir un brouillon.</div>
@@ -103,7 +119,7 @@
                                 </div>
                                 <div class="pf-lines" data-lines>
                                     @foreach ($rows as $index => $row)
-                                        @include('activity-form.partials.programme-line', ['index' => $index, 'row' => is_array($row) ? $row : []])
+                                        @include('activity-form.partials.programme-line', ['index' => $index, 'row' => is_array($row) ? $row : [], 'correction' => $corrections->get($code.'|'.$index)])
                                     @endforeach
                                 </div>
                                 <template>@include('activity-form.partials.programme-line', ['index' => '__INDEX__', 'row' => []])</template>

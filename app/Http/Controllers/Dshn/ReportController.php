@@ -9,6 +9,7 @@ use App\Support\Avis;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class ReportController extends Controller
 {
@@ -90,6 +91,7 @@ class ReportController extends Controller
         $report->update([
             'status' => 'valide',
             'rejection_reason' => null,
+            'corrections' => null,
             'validated_by' => Auth::id(),
             'validated_at' => now(),
         ]);
@@ -112,21 +114,66 @@ class ReportController extends Controller
         abort_if($report->status === 'brouillon', 403);
         abort_unless($report->status === 'soumis', 404);
         $data = $request->validate([
-            'rejection_reason' => ['required', 'string', 'max:500'],
-        ]);
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+            // Programmes : lignes signalées, chacune avec la correction attendue.
+            'corrections' => ['nullable', 'array'],
+            'corrections.*.signalee' => ['nullable', 'boolean'],
+            'corrections.*.commentaire' => ['nullable', 'string', 'max:300'],
+        ], [], ['rejection_reason' => 'motif', 'corrections.*.commentaire' => 'correction attendue']);
 
-        $report->update(['status' => 'rejete', 'rejection_reason' => $data['rejection_reason']]);
+        $signalees = collect($data['corrections'] ?? [])->filter(fn ($c) => ! empty($c['signalee']))->keys()->map(fn ($id) => (int) $id);
+        $lignes = $report->corrigeableParLigne() && $signalees->isNotEmpty()
+            ? $report->budgetLines()->whereIn('id', $signalees)->orderBy('sous_axe_code')->orderBy('numero_ligne')->get()
+            : collect();
+
+        $erreurs = [];
+        $corrections = $lignes->map(function ($ligne) use ($data, &$erreurs) {
+            $commentaire = trim((string) ($data['corrections'][$ligne->id]['commentaire'] ?? ''));
+            if ($commentaire === '') {
+                $erreurs["corrections.{$ligne->id}.commentaire"] = 'Précisez la correction attendue pour « '.($ligne->designation ?: 'ligne '.$ligne->numero_ligne).' ».';
+            }
+
+            return [
+                'cle' => Report::cleLigne($ligne), 'sous_axe' => $ligne->sous_axe_code, 'sous_axe_label' => $ligne->sous_axe_label,
+                'numero' => (int) $ligne->numero_ligne, 'designation' => $ligne->designation,
+                'montant' => $ligne->montant !== null ? (float) $ligne->montant : null, 'commentaire' => $commentaire,
+            ];
+        })->values()->all();
+
+        $motif = trim((string) ($data['rejection_reason'] ?? ''));
+        if ($motif === '' && ! $corrections) {
+            $erreurs['rejection_reason'] = $report->corrigeableParLigne()
+                ? 'Indiquez le motif du renvoi ou signalez au moins une ligne à corriger.'
+                : 'Indiquez le motif du renvoi.';
+        }
+        if ($erreurs) {
+            throw ValidationException::withMessages($erreurs);
+        }
+        $nombre = count($corrections);
+        if ($motif === '') {
+            $motif = $nombre.' ligne'.($nombre > 1 ? 's' : '').' à corriger : voir le détail des lignes signalées.';
+        }
+
+        $report->update([
+            'status' => 'rejete',
+            'rejection_reason' => $motif,
+            // Conservé jusqu'à la validation : motif et lignes restent visibles à la fédération
+            // pendant sa correction, puis à la DSHN pour vérifier au nouvel examen.
+            'corrections' => ['demandees_le' => now()->toDateString(), 'motif' => $motif, 'lignes' => $corrections],
+        ]);
 
         ActivityLog::record(
             'rejected',
-            "a rejeté le {$report->typeLabel()} ({$report->year}) de {$report->user->federation_name} (motif : {$data['rejection_reason']})",
+            "a rejeté le {$report->typeLabel()} ({$report->year}) de {$report->user->federation_name} (motif : {$motif})"
+                .($nombre ? " ; {$nombre} ligne".($nombre > 1 ? 's' : '').' à corriger' : ''),
             $report->id,
             $report->user->federation_name,
-            sujet: $report
+            sujet: $report,
+            details: $nombre ? ['corrections' => collect($corrections)->mapWithKeys(fn ($c) => [$c['sous_axe'].' n° '.$c['numero'].' · '.($c['designation'] ?: 'sans désignation') => $c['commentaire']])->all()] : []
         );
 
         Avis::documentDecide($report);
 
-        return back()->with('status', $report->typeLabel().' ('.$report->year.') rejeté.');
+        return back()->with('status', $report->typeLabel().' ('.$report->year.') renvoyé à la fédération'.($nombre ? ' avec '.$nombre.' ligne'.($nombre > 1 ? 's' : '').' à corriger' : '').'.');
     }
 }
