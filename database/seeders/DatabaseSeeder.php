@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
@@ -35,6 +37,19 @@ class DatabaseSeeder extends Seeder
 
         if (\App\Models\CanvasAxe::count() === 0) {
             $this->call(CanvasStructureSeeder::class);
+        }
+
+        // Portail « Suivi des talents » : rôles et permissions, listes de référence, fiches des fédérations
+        // actives et rôles des comptes Quitus. Idempotent et sans données fictives (le jeu de démonstration n'est pas lancé).
+        // La commande a besoin des événements des modèles (caches des permissions et des listes de référence vidés
+        // à leur création, journal des talents), coupés par WithoutModelEvents dans ce seeder : ils sont rétablis
+        // le temps de l'installation. Sans cela, une première installation échoue (« There is no permission named… »).
+        $evenements = Model::getEventDispatcher();
+        Model::setEventDispatcher(app('events'));
+        try {
+            $this->command ? $this->command->call('talents:installer') : Artisan::call('talents:installer');
+        } finally {
+            $evenements ? Model::setEventDispatcher($evenements) : Model::unsetEventDispatcher();
         }
     }
 
