@@ -19,10 +19,10 @@ use Tests\TestCase;
  */
 class ProgrammeFormTest extends TestCase
 {
-    private User $federation;
+    protected User $federation;
 
     /** Année ouverte de droit pour les programmes : N+1. */
-    private int $annee;
+    protected int $annee;
 
     protected function setUp(): void
     {
@@ -129,6 +129,43 @@ class ProgrammeFormTest extends TestCase
         $lignes['I.1'][1]['date_fin'] = '2027-04-01';
         $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])
             ->assertSessionHasErrors('lignes.I.1.1.date_fin');
+    }
+
+    public function test_la_contribution_des_partenaires_est_un_montant(): void
+    {
+        $lignes = ['I.1' => [1 => ['designation' => 'Championnat national', 'montant' => '1000000', 'contribution_partenaires' => '250 000 FCFA']]];
+        $this->actingAs($this->federation)->post(route('programme-budgetise.store'),
+            ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])->assertSessionHasNoErrors();
+        $ligne = Report::where('type', 'programme_budgetise')->firstOrFail()->budgetLines()->firstOrFail();
+        $this->assertSame('250000.00', $ligne->contribution_partenaires);
+
+        // Le formulaire la reprend comme un montant, mis en forme comme le montant de l'activité.
+        $this->get(route('programme-budgetise.create', ['annee' => $this->annee]))->assertOk()
+            ->assertSee('value="250000" placeholder="Contribution des partenaires en FCFA (facultatif)" inputmode="numeric"', false)
+            ->assertSee('data-field="contribution_partenaires" data-money', false);
+
+        // Un texte libre est refusé avec un message clair.
+        $lignes['I.1'][1]['contribution_partenaires'] = 'Partenaire à confirmer';
+        $this->post(route('programme-budgetise.store'), ['action' => 'draft', 'year' => $this->annee, 'form_loaded' => '1', 'lignes' => $lignes])
+            ->assertSessionHasErrors(['lignes.I.1.1.contribution_partenaires' => 'La contribution des partenaires doit être un montant en FCFA, écrit en chiffres.']);
+    }
+
+    public function test_la_migration_convertit_les_contributions_existantes(): void
+    {
+        $migration = require database_path('migrations/2026_12_03_120000_contribution_partenaires_numerique.php');
+        $migration->down();
+        $report = $this->budgetise();
+        // Valeurs saisies avant le changement, en texte libre (insérées sans le modèle, qui attend désormais un montant).
+        $ligne = fn (string $contribution, ?string $observations = null) => \Illuminate\Support\Facades\DB::table('budget_lines')->insertGetId(['report_id' => $report->id,
+            'axe' => 'I', 'sous_axe_code' => 'I.1', 'sous_axe_label' => 'Compétitions', 'numero_ligne' => 1, 'designation' => 'Activité', 'montant' => 2000000,
+            'contribution_partenaires' => $contribution, 'observations' => $observations, 'created_at' => now(), 'updated_at' => now()]);
+        $lignes = [$ligne('1 500 000'), $ligne('1.500.000 FCFA'), $ligne('750000'), $ligne('UNICEF, à confirmer', 'Prévu en mai')];
+
+        $migration->up();
+
+        $valeurs = \Illuminate\Support\Facades\DB::table('budget_lines')->whereIn('id', $lignes)->orderBy('id')->get(['contribution_partenaires', 'observations']);
+        $this->assertSame([1500000.0, 1500000.0, 750000.0, null], $valeurs->map(fn ($v) => $v->contribution_partenaires !== null ? (float) $v->contribution_partenaires : null)->all());
+        $this->assertSame('Prévu en mai · Contribution des partenaires : UNICEF, à confirmer', $valeurs[3]->observations);
     }
 
     public function test_le_reamenage_attend_la_subvention_arretee(): void

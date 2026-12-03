@@ -19,7 +19,8 @@ final class CampaignPresentation
             8 => ['comite_arbitrage', 'Comité d’arbitrage', 'Enregistrez les montants arbitrés, puis transmettez la répartition au Ministre.'],
             9 => ['ministre', 'Ministre', 'Examinez la répartition arbitrée avant de la valider ou de motiver un rejet.'],
             10 => ['comite_arbitrage', 'Comité d’arbitrage', 'Renseignez la date de la session une fois celle-ci organisée.'],
-            11, 12 => ['dshn', 'DSHN et fédérations', 'Examinez les programmes réaménagés reçus et délivrez les quitus des dossiers validés.'],
+            11 => ['dshn', 'DSHN et fédérations', 'Examinez les programmes réaménagés reçus et délivrez les quitus des dossiers validés.'],
+            12 => ['dshn', 'DSHN et fédérations', 'Délivrez les quitus restants dès que leur programme réaménagé est validé : la campagne se termine avec le dernier quitus.'],
             default => [null, 'À préciser', 'Consultez le récapitulatif de la campagne.'],
         };
         $complete = $campaign->statut === 'termine';

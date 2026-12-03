@@ -6,6 +6,8 @@
     $valeur = fn ($champ) => is_scalar($row[$champ] ?? '') ? ($row[$champ] ?? '') : '';
     $montant = $valeur('montant');
     $montant = is_numeric($montant) ? 0 + $montant : $montant;
+    $contribution = $valeur('contribution_partenaires');
+    $contribution = is_numeric($contribution) ? 0 + $contribution : $contribution;
     $id = fn ($champ) => 'line-'.$sousAxe['id'].'-'.$index.'-'.$champ;
     $nom = fn ($champ) => 'lignes['.$code.']['.$index.']['.$champ.']';
     $cle = fn ($champ) => 'lignes.'.$code.'.'.$index.'.'.$champ;
@@ -42,7 +44,7 @@
         </div>
         <div class="pf-field pf-contribution">
             <label class="sr-only" for="{{ $id('contribution_partenaires') }}">Contribution des partenaires</label>
-            <input id="{{ $id('contribution_partenaires') }}" type="text" class="form-input" name="{{ $nom('contribution_partenaires') }}" data-field="contribution_partenaires" data-error-key="{{ $cle('contribution_partenaires') }}" value="{{ $valeur('contribution_partenaires') }}" placeholder="Contribution des partenaires (facultatif)" maxlength="255">
+            <input id="{{ $id('contribution_partenaires') }}" type="text" class="form-input" name="{{ $nom('contribution_partenaires') }}" data-field="contribution_partenaires" data-money data-error-key="{{ $cle('contribution_partenaires') }}" value="{{ $contribution }}" placeholder="Contribution des partenaires en FCFA (facultatif)" inputmode="numeric" autocomplete="off">
         </div>
         <div class="pf-field pf-observations">
             <label class="sr-only" for="{{ $id('observations') }}">Observations</label>

@@ -84,6 +84,7 @@ class QuitusTest extends TestCase
         $this->assertSame('QUITUS-2027-'.str_pad((string) $this->federation->id, 4, '0', STR_PAD_LEFT), $allocation->quitus_reference);
         $this->assertSame(45, $allocation->delai_justification_jours);
         $this->assertSame('termine', $this->campaign->fresh()->statut);
+        $this->assertSame(12, $this->campaign->fresh()->etape);
         // La fédération est prévenue, avec le délai figé.
         $avis = $this->federation->fresh()->notifications->sole()->data;
         $this->assertSame('Quitus 2027 délivré', $avis['titre']);
@@ -93,6 +94,31 @@ class QuitusTest extends TestCase
         Parametre::definir('delai_justification_jours', '20');
         $this->get($this->url('prepare'))->assertOk()->assertSee('Délai figé à la délivrance')->assertSee('45 jours après la fin de l’activité', false);
         $this->actingAs($this->federation)->get($this->url('download'))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_le_premier_quitus_ouvre_l_etape_12_et_le_dernier_termine_la_campagne(): void
+    {
+        // La page de la campagne lit la grille de pondération.
+        (require database_path('migrations/2026_09_17_100000_create_ponderation_tables.php'))->up();
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('campaigns', 'grille_ponderation')) {
+            (require database_path('migrations/2026_09_17_100001_add_grille_ponderation_to_campaigns_table.php'))->up();
+        }
+        // Une seconde fédération, dont le quitus reste à délivrer.
+        $autre = User::create(['name' => 'Présidente', 'email' => 'boxe@example.test', 'password' => 'Test-only-password', 'role' => 'federation', 'status' => 'active', 'federation_name' => 'Fédération Burkinabè de Boxe']);
+        CampaignAllocation::create(['campaign_id' => $this->campaign->id, 'user_id' => $autre->id, 'montant_final' => 90000]);
+        $programme = Report::create(['user_id' => $autre->id, 'type' => 'programme_reamenage', 'year' => 2027, 'status' => 'valide']);
+        $programme->budgetLines()->create(['axe' => 'I', 'sous_axe_code' => 'I.1', 'sous_axe_label' => 'Compétitions', 'numero_ligne' => 1, 'designation' => 'Gala', 'montant' => 90000]);
+
+        $this->actingAs($this->dshn)->post($this->url('deliver'))->assertRedirect();
+        $campagne = $this->campaign->fresh();
+        $this->assertSame([12, 'en_cours'], [$campagne->etape, $campagne->statut]);
+        $this->get(route('campagnes.show', $campagne))->assertOk()->assertSee('Délivrez les quitus restants');
+        $this->assertSame([[11, true], [12, false]], \App\Models\CampagneEtape::where('campaign_id', $campagne->id)->orderBy('id')->get()
+            ->map(fn ($e) => [$e->etape, $e->fin !== null])->all());
+
+        $this->post(route('campagnes.quitus.deliver', [$campagne, $autre]))->assertRedirect();
+        $this->assertSame([12, 'termine'], [$campagne->fresh()->etape, $campagne->fresh()->statut]);
+        $this->assertNull(\App\Models\CampagneEtape::where('campaign_id', $campagne->id)->whereNull('fin')->first());
     }
 
     public function test_l_apercu_produit_le_pdf_sans_rien_enregistrer(): void

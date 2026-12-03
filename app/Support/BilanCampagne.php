@@ -46,6 +46,10 @@ final class BilanCampagne
             'deroulement' => self::deroulement($campagne, $financees),
             'comparaison' => $avant ? self::comparaison($analyse, $avant, $mesures, $mesuresAvant) : [],
             'attention' => self::attention($financees, $clos, $seuil, $annee),
+            // Analyses complémentaires (page 3) : parité, mouvements de catégorie, délais du circuit.
+            'parite' => AnalyseParite::pour($annee),
+            'mouvements' => MouvementsCategorie::pour($annee),
+            'circuit' => AnalyseCircuit::pour($annee),
             'auteur' => $auteur,
         ];
     }

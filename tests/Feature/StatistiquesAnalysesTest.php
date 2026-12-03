@@ -173,8 +173,9 @@ class StatistiquesAnalysesTest extends TestCase
             $log->forceFill(['created_at' => $le])->save();
         }
         $reconstitue = HistoriqueEtapes::pour($this->c[2025]->refresh());
-        $this->assertSame([3, 4, 5], $reconstitue->pluck('etape')->all());
-        $this->assertSame([40.0, 10.0, 79.7, 'journal'], [...$reconstitue->pluck('jours')->map(fn ($j) => round($j, 1))->all(), $reconstitue->first()['source']]);
+        // L'étape 12 commence au premier quitus délivré (10 avril 2025) et finit avec le dernier, le même jour.
+        $this->assertSame([3, 4, 5, 12], $reconstitue->pluck('etape')->all());
+        $this->assertSame([40.0, 10.0, 79.7, 0.0, 'journal'], [...$reconstitue->pluck('jours')->map(fn ($j) => round($j, 1))->all(), $reconstitue->first()['source']]);
     }
 
     public function test_delais_du_circuit(): void
@@ -245,7 +246,23 @@ class StatistiquesAnalysesTest extends TestCase
             ->assertSeeInOrder(['Subvention', 'Demandé 2026', '35,0 M FCFA', '40,0 M FCFA', 'Final 2026', '18,5 M FCFA', '20,0 M FCFA', 'Final 2025', '16,0 M FCFA', '18,0 M FCFA'])
             ->assertSeeInOrder(['Exécution 2025', 'Part de la subvention justifiée', '87 %', '83 %', 'Médailles 2025', 'Zonales', '8', '-', 'Points-médailles', '8', '-'])
             ->assertSeeInOrder(['Ressources', 'Athlètes suivis (portail Talents)', '3', '2'])
-            ->assertSee('<td class="is-meilleure">', false);
+            ->assertSee('<td class="is-meilleure">', false)
+            ->assertSee(route('campagnes.comparer.pdf', [$this->c[2026], 'federations' => [$boxe->id, $judo->id]]));
+
+        // Export PDF pour la séance du comité, tracé au journal ; une sélection incomplète renvoie au choix.
+        $pdf = $this->get(route('campagnes.comparer.pdf', [$this->c[2026], 'federations' => [$boxe->id, $judo->id]]))->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('content-type'));
+        $this->assertStringContainsString('comparaison-federations-2026.pdf', $pdf->headers->get('content-disposition'));
+        $this->assertDatabaseHas('activity_logs', ['action' => 'exported', 'description' => 'a exporté : comparaison de fédérations 2026']);
+        $this->get(route('campagnes.comparer.pdf', [$this->c[2026], 'federations' => [$boxe->id]]))
+            ->assertRedirect(route('campagnes.comparer', [$this->c[2026], 'federations' => [$boxe->id]]));
+
+        $html = view('pdf.comparaison-federations', ['campaign' => $this->c[2026], 'auteur' => $comite,
+            'comparaison' => \App\Support\ComparateurFederations::pour($this->c[2026], collect([$boxe, $judo]))])->render();
+        foreach (['Comparaison de fédérations · campagne 2026', 'DIRECTION DU SPORT DE HAUT NIVEAU', 'Fédération Burkinabè de Boxe', 'Fédération Burkinabè de Judo',
+            'Classement 2026', '1er sur 4', 'Part de la subvention justifiée', '<td class="meilleure">87 %</td>', 'éditée le 03/12/2026 à 10:00 par Agent comite_arbitrage'] as $texte) {
+            $this->assertStringContainsString($texte, $html);
+        }
     }
 
     public function test_le_simulateur_accompagne_la_repartition(): void

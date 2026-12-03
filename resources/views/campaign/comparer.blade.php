@@ -37,7 +37,12 @@
     @if ($comparaison)
         @php $colonnes = $comparaison['colonnes']; @endphp
         <section class="budget-section" aria-labelledby="comparaisonTitre">
-            <h2 id="comparaisonTitre" class="sr-only">Comparaison</h2>
+            <header class="budget-tete">
+                <div><h2 id="comparaisonTitre">Comparaison</h2></div>
+                <div class="budget-tete-actions">
+                    <a href="{{ route('campagnes.comparer.pdf', [$campaign, 'federations' => $choix]) }}" class="btn btn-sm"><x-ui-icon name="download" /> Télécharger en PDF</a>
+                </div>
+            </header>
             <div class="table-responsive">
                 <table class="market-table comparer-table" data-pagination="non" data-no-cartes>
                     <thead>

@@ -427,7 +427,7 @@ class ActivityController extends Controller
     {
         $request->merge([
             'montant' => $request->filled('montant') ? preg_replace('/[^\d.]/', '', $request->input('montant')) : null,
-            'contribution_partenaires' => $request->filled('contribution_partenaires') ? preg_replace('/[^\d.]/', '', $request->input('contribution_partenaires')) : null,
+            'contribution_partenaires' => $request->filled('contribution_partenaires') ? \App\Support\Montant::normaliser((string) $request->input('contribution_partenaires')) : null,
         ]);
 
         $validator = Validator::make($request->all(), [

@@ -31,6 +31,7 @@ class BudgetLine extends Model
             'date_fin' => 'date',
             'delai_justification' => 'date',
             'montant' => 'decimal:2',
+            'contribution_partenaires' => 'decimal:2',
         ];
     }
 

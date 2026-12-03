@@ -36,6 +36,7 @@ class FederationActivity extends Model
             'date_debut' => 'date',
             'date_fin' => 'date',
             'montant' => 'decimal:2',
+            'contribution_partenaires' => 'decimal:2',
             'validated_at' => 'datetime',
             'submitted_at' => 'datetime',
             'first_submitted_at' => 'datetime',

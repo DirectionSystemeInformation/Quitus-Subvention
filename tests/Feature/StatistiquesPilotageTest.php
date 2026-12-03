@@ -223,7 +223,10 @@ class StatistiquesPilotageTest extends TestCase
         $html = view('pdf.bilan-campagne', $bilan)->render();
         foreach (['Bilan de la campagne de subvention 2026', 'DIRECTION DU SPORT DE HAUT NIVEAU', '1. Chiffres clés', '2. Faits marquants', '3. Répartition par catégorie',
             '4. Déroulement de la campagne', '5. Répartition et justification par fédération', '6. Comparaison avec la campagne 2025', '7. Points d’attention',
-            'Fédération Burkinabè de Judo', '712 k', 'édité le 03/12/2026 à 10:00 par Agent DSHN'] as $texte) {
+            'Fédération Burkinabè de Judo', '712 k', 'édité le 03/12/2026 à 10:00 par Agent DSHN',
+            '3. Répartition par catégorie et concentration', 'Plus grosse / plus petite subvention', '× 3,1', 'Subvention médiane', '13,3 M FCFA',
+            '8. Parité', 'Médailles remportées par des femmes', '42 % (16 / 38)', '9. Mouvements de catégorie', 'Par rapport à la campagne 2025',
+            '10. Délais du circuit', 'Justifications 2026 : validées par la DGF en 4,3 jours en moyenne'] as $texte) {
             $this->assertStringContainsString($texte, $html);
         }
     }

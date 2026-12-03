@@ -76,7 +76,7 @@ trait ScenarioPilotage
         }
 
         // Programmes budgétisés 2026 : demandé = montant moins la contribution des partenaires saisie en chiffres.
-        $this->programme('Boxe', 'programme_budgetise', 2026, 'valide', [['Championnat national', 30e6, '5000000'], ['Stage', 10e6, 'Partenaire à confirmer']]);
+        $this->programme('Boxe', 'programme_budgetise', 2026, 'valide', [['Championnat national', 30e6, 5e6], ['Stage', 10e6, null]]);
         $this->programme('Judo', 'programme_budgetise', 2026, 'valide', [['Open international', 40e6, null]]);
         $this->programme('Lutte', 'programme_budgetise', 2026, 'valide', [['Coupe nationale', 16e6, null]]);
         $this->programme('Natation', 'programme_budgetise', 2026, 'valide', [['Championnat', 9e6, null]]);

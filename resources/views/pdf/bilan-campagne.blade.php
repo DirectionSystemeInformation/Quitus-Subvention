@@ -24,6 +24,9 @@
         h1 { margin: 12px 0 7px; padding: 5px 9px; background: #00602f; color: #fff; font-size: 11.5pt; }
         p { margin: 0 0 6px; }
         .saut { page-break-before: always; }
+        h1 { page-break-after: avoid; }
+        .groupe { page-break-inside: avoid; }
+        table.donnees tr, table.cles tr, table.barres tr { page-break-inside: avoid; }
         .note { color: #555; font-size: 8.5pt; }
         table.cles { width: 100%; border-collapse: separate; border-spacing: 5px; margin: -5px -5px 0; }
         table.cles td { width: 33.3%; padding: 7px 9px; border: 1px solid #cfdcd4; background: #f6faf7; vertical-align: top; }
@@ -98,7 +101,7 @@
         <p class="vide">Pas encore assez de données pour dégager des faits marquants.</p>
     @endif
 
-    <h1>3. Répartition par catégorie</h1>
+    <h1>3. Répartition par catégorie et concentration</h1>
     @if ($categories)
         <table class="barres">
             @foreach ($categories as $categorie)
@@ -110,11 +113,26 @@
             @endforeach
         </table>
         <p class="note">Subvention finale en FCFA et nombre de fédérations financées par catégorie.</p>
+        @php $concentration = $analyse['concentration']; @endphp
+        @if ($concentration['nombre'] > 1)
+            <table class="cles">
+                <tr>
+                    @if ($concentration['nombre'] > 5)
+                        <td><span class="libelle">Part des 5 fédérations les mieux dotées</span><span class="valeur">{{ AnalyseBudgetaire::pct($concentration['part_premieres']) }}</span>
+                            <span class="precision">{{ $concentration['part_premieres_avant'] !== null ? AnalyseBudgetaire::pct($concentration['part_premieres_avant']).' en '.$concentration['annee_avant'] : 'de l’enveloppe' }}</span></td>
+                    @endif
+                    <td><span class="libelle">Plus grosse / plus petite subvention</span><span class="valeur">{{ $concentration['rapport'] !== null ? '× '.\App\Support\EvolutionFederation::nb($concentration['rapport']) : '-' }}</span>
+                        <span class="precision">{{ $concentration['plus_grosse']['nom'] }} {{ AnalyseBudgetaire::court($concentration['plus_grosse']['final']) }} · {{ $concentration['plus_petite']['nom'] }} {{ AnalyseBudgetaire::court($concentration['plus_petite']['final']) }}</span></td>
+                    <td><span class="libelle">Subvention médiane</span><span class="valeur">{{ TableauDeBord::fcfaCourt($concentration['mediane']) }}</span><span class="precision">la moitié des fédérations reçoit moins</span></td>
+                </tr>
+            </table>
+        @endif
     @else
         <p class="vide">Aucune subvention finale pour l’instant.</p>
     @endif
 
-    <h1>4. Déroulement de la campagne</h1>
+    <div class="saut"></div>
+    <h1 style="margin-top: 22px;">4. Déroulement de la campagne</h1>
     @if ($deroulement)
         <table class="donnees">
             <tr><th>Étape</th><th>Date ou période</th><th>Résultat</th></tr>
@@ -126,7 +144,6 @@
         <p class="vide">Aucune étape datée pour l’instant.</p>
     @endif
 
-    <div class="saut"></div>
     <h1>5. Répartition et justification par fédération</h1>
     @if ($financees->isNotEmpty())
         <table class="donnees fixe">
@@ -158,6 +175,7 @@
         <p class="vide">Aucune fédération n’a encore de subvention finale.</p>
     @endif
 
+    <div class="groupe">
     <h1>6. Comparaison avec la campagne {{ $anneePrecedente ?? 'précédente' }}</h1>
     @if ($comparaison)
         <table class="donnees">
@@ -169,12 +187,90 @@
     @else
         <p class="vide">Première campagne enregistrée sur la plateforme : pas de comparaison possible.</p>
     @endif
+    </div>
 
     <h1>7. Points d’attention</h1>
     @if ($attention)
         <ul class="faits">@foreach ($attention as $point)<li>{{ $point }}</li>@endforeach</ul>
     @else
         <p>{{ $clos ? 'Aucun point d’attention : toutes les fédérations financées ont justifié au moins '.$seuil.' % de leur subvention, sans justification en retard.' : 'Aucune justification en retard à ce jour.' }}</p>
+    @endif
+
+    @php $derniere = $parite['derniere']; @endphp
+    <div class="groupe">
+    <h1>8. Parité</h1>
+    @if ($derniere)
+        <table class="donnees fixe">
+            <tr><th style="width: 34%;">Part des femmes</th>@foreach ($parite['annees'] as $an)<th class="nombre">{{ $an }}</th>@endforeach</tr>
+            @foreach (\App\Support\AnalyseParite::INDICATEURS as $cle => $indicateur)
+                <tr>
+                    <td>{{ $indicateur['libelle'] }}</td>
+                    @foreach ($parite['serie'] as $parts)
+                        <td class="nombre">{{ $parts[$cle]['total'] > 0 ? AnalyseBudgetaire::pct($parts[$cle]['part']).' ('.$parts[$cle]['femmes'].' / '.$parts[$cle]['total'].')' : '-' }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
+        </table>
+        <p class="note">D’après les fiches de renseignement transmises ou validées ({{ $parite['fiches'] }} en {{ $derniere }}).</p>
+    @else
+        <p class="vide">Aucune fiche de renseignement ne déclare de médailles, de cadres formés ou de passages de grade par sexe.</p>
+    @endif
+    </div>
+
+    <h1>9. Mouvements de catégorie</h1>
+    @if ($mouvements['etat'] === 'pret')
+        @php $c = $mouvements['comptes']; @endphp
+        <p>Par rapport à la campagne {{ $mouvements['precedente']->annee_n1 }} : {{ $c['montee'] }} {{ $c['montee'] > 1 ? 'fédérations montent' : 'fédération monte' }} de catégorie
+            et {{ $c['progres'] }} {{ $c['progres'] > 1 ? 'progressent' : 'progresse' }} dans {{ $c['progres'] > 1 ? 'leur' : 'sa' }} catégorie ;
+            {{ $c['descente'] }} {{ $c['descente'] > 1 ? 'descendent' : 'descend' }} de catégorie et {{ $c['recul'] }} {{ $c['recul'] > 1 ? 'reculent' : 'recule' }} ;
+            {{ $c['stable'] }} {{ $c['stable'] > 1 ? 'gardent' : 'garde' }} le même rang ; {{ $c['entree'] }} {{ $c['entree'] > 1 ? 'entrées' : 'entrée' }} et {{ $c['sortie'] }} {{ $c['sortie'] > 1 ? 'sorties' : 'sortie' }} du classement.</p>
+        @php $changements = $mouvements['lignes']->whereIn('sens', ['montee', 'descente', 'entree', 'sortie'])->sortBy(fn ($l) => [array_search($l['sens'], ['montee', 'descente', 'entree', 'sortie']), $l['nom']]); @endphp
+        @if ($changements->isNotEmpty())
+            <table class="donnees">
+                <tr><th>Fédération</th><th class="centre">{{ $mouvements['precedente']->annee_n1 }}</th><th class="centre">{{ $mouvements['courante']->annee_n1 }}</th><th>Évolution</th></tr>
+                @foreach ($changements as $l)
+                    <tr><td>{{ $l['federation']->federation_name }}</td><td class="centre">{{ $l['avant'] ?? '-' }}</td><td class="centre">{{ $l['maintenant'] ?? '-' }}</td>
+                        <td>{{ ['montee' => 'Monte de catégorie', 'descente' => 'Descend de catégorie', 'entree' => 'Entre dans le classement', 'sortie' => 'Sort du classement'][$l['sens']] }}</td></tr>
+                @endforeach
+            </table>
+        @endif
+    @else
+        <p class="vide">{{ $mouvements['etat'] === 'non_notee' ? 'Catégories pas encore validées pour cette campagne.' : 'Première campagne notée sur la plateforme : pas de comparaison possible.' }}</p>
+    @endif
+
+    <h1>10. Délais du circuit</h1>
+    @if ($circuit['etapes']->isNotEmpty())
+        <table class="donnees">
+            <tr><th>Étape</th><th class="nombre">Passages</th><th class="nombre">Durée</th></tr>
+            @foreach ($circuit['etapes'] as $e)
+                <tr><td>{{ $e['etape'] }}. {{ $e['libelle'] }}</td><td class="nombre">{{ $e['passages'] }}</td><td class="nombre">{{ \App\Support\AnalyseCircuit::duree($e['jours']) }}{{ $e['en_cours'] ? ' (en cours)' : '' }}</td></tr>
+            @endforeach
+        </table>
+    @endif
+    @if ($circuit['documents'])
+        <table class="donnees">
+            <tr><th>Examen par la DSHN</th><th class="nombre">Transmis</th><th class="nombre">Délai moyen</th><th class="nombre">Renvoyés</th><th class="nombre">Allers-retours</th></tr>
+            @foreach ($circuit['documents'] as $type => $d)
+                <tr><td>{{ $d['libelle'] }} {{ $type === 'rapport_activite' ? $annee - 1 : $annee }}</td><td class="nombre">{{ $d['transmis'] }}</td>
+                    <td class="nombre">{{ \App\Support\AnalyseCircuit::duree($d['delai_moyen']) }}</td><td class="nombre">{{ $d['renvoyes'] }} ({{ AnalyseBudgetaire::pct($d['part_renvoyes']) }})</td>
+                    <td class="nombre">{{ $d['allers_retours'] !== null ? \App\Support\EvolutionFederation::nb($d['allers_retours']) : '-' }}</td></tr>
+            @endforeach
+        </table>
+    @endif
+    @php $j = $circuit['justifications']; @endphp
+    <ul class="faits">
+        @if ($j['transmises'] > 0)
+            <li>Justifications {{ $annee }} : validées par la DGF en {{ \App\Support\AnalyseCircuit::duree($j['delai_moyen']) }} en moyenne ; {{ AnalyseBudgetaire::pct($j['part_renvoyees']) }} renvoyées au moins une fois ; {{ $j['en_attente'] }} en attente d’examen.</li>
+        @endif
+        @foreach ($circuit['depots'] as $d)
+            <li>{{ $d['libelle'] }} : {{ AnalyseBudgetaire::pct($d['part_dernier_jour']) }} des programmes transmis le dernier jour de la session, {{ AnalyseBudgetaire::pct($d['part_trois_derniers']) }} les trois derniers jours.</li>
+        @endforeach
+        @if ($circuit['lignes_signalees'])
+            <li>Sous-axes les plus souvent signalés lors des renvois : {{ collect($circuit['lignes_signalees'])->map(fn ($n, $sousAxe) => $sousAxe.' ('.$n.')')->implode(', ') }}.</li>
+        @endif
+    </ul>
+    @if ($circuit['etapes']->isEmpty() && ! $circuit['documents'] && $j['transmises'] === 0)
+        <p class="vide">Pas encore de délais mesurés pour cette campagne.</p>
     @endif
 </body>
 </html>

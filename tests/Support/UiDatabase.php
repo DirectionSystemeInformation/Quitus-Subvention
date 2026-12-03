@@ -68,6 +68,8 @@ final class UiDatabase
             '2026_12_02_100000_add_propositions_ponderation.php',
             '2026_12_02_110000_add_corrections_to_reports.php',
             '2026_12_03_100000_create_campagne_etapes_table.php',
+            '2026_12_03_110000_passer_campagnes_etape_douze.php',
+            '2026_12_03_120000_contribution_partenaires_numerique.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }

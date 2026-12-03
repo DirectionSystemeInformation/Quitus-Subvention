@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\CampagneEtape;
 use App\Models\Campaign;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -81,9 +82,15 @@ final class HistoriqueEtapes
             $passages->push(['etape' => $etape, 'debut' => $entree->created_at, 'fin' => null]);
             $actuelle = $etape;
         }
+        // Étape 12 : elle commence avec le premier quitus délivré.
+        $premierQuitus = $campagne->allocations()->min('quitus_delivered_at');
+        if ($passages->isNotEmpty() && $premierQuitus && $actuelle !== 12 && Carbon::parse($premierQuitus)->gt($passages->last()['debut'])) {
+            $passages->push(array_merge($passages->pop(), ['fin' => Carbon::parse($premierQuitus)]));
+            $passages->push(['etape' => 12, 'debut' => Carbon::parse($premierQuitus), 'fin' => null]);
+        }
         if ($passages->isNotEmpty() && $campagne->statut === 'termine') {
             $fin = $campagne->allocations()->max('quitus_delivered_at');
-            $passages->push(array_merge($passages->pop(), ['fin' => $fin ? \Illuminate\Support\Carbon::parse($fin) : $campagne->updated_at]));
+            $passages->push(array_merge($passages->pop(), ['fin' => $fin ? Carbon::parse($fin) : $campagne->updated_at]));
         }
 
         return $passages->values();

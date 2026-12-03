@@ -73,7 +73,8 @@ final class TableauDeBord
             ],
             'campagnes' => Campaign::orderByDesc('annee_n1')->withCount('allocations')->take(3)->get()->map(fn (Campaign $c) => [
                 'campagne' => $c,
-                'progression' => $c->statut === 'termine' ? 100 : (int) round(($c->etape - 2) / 10 * 100),
+                // 100 % seulement une fois terminée : l'étape 12 (délivrance des quitus) peut durer.
+                'progression' => $c->statut === 'termine' ? 100 : (int) round(min(95, ($c->etape - 2) / 10 * 100)),
                 'montant' => (float) $c->allocations()->sum('montant_final'),
                 'quitus' => $c->allocations()->whereNotNull('quitus_delivered_at')->count(),
             ]),

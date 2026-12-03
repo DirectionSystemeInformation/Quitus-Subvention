@@ -309,12 +309,7 @@ class CampaignController extends Controller
     /** Comparateur : 2 à 4 fédérations de la campagne côte à côte (?federations[]=allocation). */
     public function comparer(Request $request, Campaign $campaign)
     {
-        $allocations = $campaign->allocations()->with('federation')->get()->filter(fn (CampaignAllocation $a) => $a->federation)
-            ->sortBy(fn (CampaignAllocation $a) => $a->federation->federation_name)->values();
-        $choix = collect((array) $request->query('federations', []))->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values();
-        $retenues = $allocations->whereIn('id', $choix)->values();
-        $erreur = $choix->isNotEmpty() && ($retenues->count() < 2 || $retenues->count() > \App\Support\ComparateurFederations::MAXIMUM)
-            ? 'Choisissez de 2 à '.\App\Support\ComparateurFederations::MAXIMUM.' fédérations à comparer.' : null;
+        [$allocations, $retenues, $erreur] = $this->selectionComparateur($request, $campaign);
 
         return view('campaign.comparer', [
             'campaign' => $campaign,
@@ -323,6 +318,36 @@ class CampaignController extends Controller
             'erreur' => $erreur,
             'comparaison' => ! $erreur && $retenues->count() >= 2 ? \App\Support\ComparateurFederations::pour($campaign, $retenues) : null,
         ]);
+    }
+
+    /** Comparaison en PDF, pour la séance du comité : une page A4 en portrait, jusqu'à quatre fédérations. */
+    public function comparerPdf(Request $request, Campaign $campaign)
+    {
+        [, $retenues, $erreur] = $this->selectionComparateur($request, $campaign);
+        if ($erreur || $retenues->count() < 2) {
+            return redirect()->route('campagnes.comparer', [$campaign, 'federations' => $retenues->pluck('id')->all()])
+                ->withErrors(['federations' => $erreur ?? 'Choisissez de 2 à '.\App\Support\ComparateurFederations::MAXIMUM.' fédérations à comparer.']);
+        }
+
+        return Pdf::loadView('pdf.comparaison-federations', [
+            'campaign' => $campaign,
+            'comparaison' => \App\Support\ComparateurFederations::pour($campaign, $retenues),
+            'auteur' => Auth::user(),
+        ])->setPaper('a4')
+            ->download('comparaison-federations-'.$campaign->annee_n1.'.pdf');
+    }
+
+    /** @return array{0: \Illuminate\Support\Collection, 1: \Illuminate\Support\Collection, 2: ?string} allocations, retenues, erreur */
+    private function selectionComparateur(Request $request, Campaign $campaign): array
+    {
+        $allocations = $campaign->allocations()->with('federation')->get()->filter(fn (CampaignAllocation $a) => $a->federation)
+            ->sortBy(fn (CampaignAllocation $a) => $a->federation->federation_name)->values();
+        $choix = collect((array) $request->query('federations', []))->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values();
+        $retenues = $allocations->whereIn('id', $choix)->values();
+        $erreur = $choix->isNotEmpty() && ($retenues->count() < 2 || $retenues->count() > \App\Support\ComparateurFederations::MAXIMUM)
+            ? 'Choisissez de 2 à '.\App\Support\ComparateurFederations::MAXIMUM.' fédérations à comparer.' : null;
+
+        return [$allocations, $retenues, $erreur];
     }
 
     /** Bilan national de la campagne (PDF) : chiffres clés, faits marquants, répartition, justification, médailles, comparaison. */
@@ -950,6 +975,10 @@ class CampaignController extends Controller
                 'delai_justification_jours' => Delais::justificationJours(),
             ]);
 
+            // Le premier quitus ouvre l'étape 12 (délivrance du quitus) ; le dernier termine la campagne.
+            if ($campaign->etape < 12) {
+                $campaign->update(['etape' => 12]);
+            }
             if ($campaign->allocations()->whereNull('quitus_delivered_at')->doesntExist()) {
                 $campaign->update(['statut' => 'termine']);
             }

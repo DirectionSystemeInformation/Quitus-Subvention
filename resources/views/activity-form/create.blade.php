@@ -85,7 +85,7 @@
             <input type="hidden" name="form_loaded" value="1">
 
             <div class="pf-main">
-                <p class="pf-help">Chaque activité renseignée doit avoir une <strong>désignation</strong> et un <strong>montant</strong> (0 si aucun coût) ; la période prévue (début et fin), la contribution des partenaires et les observations sont facultatives. Un sous-axe sans activité reste vide.</p>
+                <p class="pf-help">Chaque activité renseignée doit avoir une <strong>désignation</strong> et un <strong>montant</strong> (0 si aucun coût) ; la période prévue (début et fin), la contribution des partenaires (montant en FCFA) et les observations sont facultatives. Un sous-axe sans activité reste vide.</p>
 
                 @foreach ($axes as $axe)
                     <section class="pf-axis" id="axe-{{ $axe['code'] }}" data-axis aria-labelledby="axe-titre-{{ $axe['code'] }}">

@@ -179,6 +179,24 @@ class ActivityFormController extends Controller
     {
         abort_unless(array_key_exists($type, self::TITLES), 404);
 
+        // Contribution des partenaires : un montant en FCFA (espaces et séparateurs de milliers retirés).
+        $saisies = $request->input('lignes');
+        if (is_array($saisies)) {
+            foreach ($saisies as $code => $rows) {
+                foreach (is_array($rows) ? $rows : [] as $index => $ligne) {
+                    if (is_array($ligne) && array_key_exists('contribution_partenaires', $ligne)) {
+                        $saisies[$code][$index]['contribution_partenaires'] = \App\Support\Montant::normaliser($ligne['contribution_partenaires']);
+                    }
+                }
+            }
+            $request->merge(['lignes' => $saisies]);
+        }
+
+        // Les codes de sous-axe contiennent un point (« I.1 ») : chaque message ou libellé de ligne est aussi
+        // déclaré avec un segment de plus, sans quoi Laravel retombe sur ses messages génériques.
+        $sousAxePointe = fn (array $liste) => $liste + collect($liste)->filter(fn ($v, string $cle) => str_starts_with($cle, 'lignes.*.*.'))
+            ->mapWithKeys(fn ($v, string $cle) => ['lignes.*.*.*.'.substr($cle, strlen('lignes.*.*.')) => $v])->all();
+
         $validator = Validator::make($request->all(), [
             'action' => ['required', 'in:draft,submit'],
             'confirm_submission' => ['exclude_unless:action,submit', 'accepted'],
@@ -188,11 +206,11 @@ class ActivityFormController extends Controller
             'lignes.*.*' => ['array:designation,montant,contribution_partenaires,date,date_fin,observations'],
             'lignes.*.*.designation' => ['nullable', 'string', 'max:255'],
             'lignes.*.*.montant' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99', 'decimal:0,2'],
-            'lignes.*.*.contribution_partenaires' => ['nullable', 'string', 'max:255'],
+            'lignes.*.*.contribution_partenaires' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99'],
             'lignes.*.*.date' => ['nullable', 'date_format:Y-m-d'],
             'lignes.*.*.date_fin' => ['nullable', 'date_format:Y-m-d'],
             'lignes.*.*.observations' => ['nullable', 'string', 'max:255'],
-        ], [
+        ], $sousAxePointe([
             'action.required' => 'Choisissez « Enregistrer le brouillon » ou « Confirmer la soumission ».',
             'action.in' => 'L’action choisie est invalide. Rechargez le formulaire et réessayez.',
             'confirm_submission.accepted' => 'Vérifiez le récapitulatif puis cochez la confirmation avant de soumettre.',
@@ -206,8 +224,10 @@ class ActivityFormController extends Controller
             'lignes.*.*.montant.numeric' => ':attribute doit être un nombre en FCFA.',
             'lignes.*.*.montant.min' => ':attribute ne peut pas être négatif.',
             'lignes.*.*.montant.decimal' => ':attribute peut comporter au maximum deux décimales.',
+            'lignes.*.*.contribution_partenaires.numeric' => ':attribute doit être un montant en FCFA, écrit en chiffres.',
+            'lignes.*.*.contribution_partenaires.min' => ':attribute ne peut pas être négative.',
             'lignes.*.*.date.date_format' => ':attribute doit être une date valide.',
-        ]);
+        ]));
 
         // Métadonnées du canevas en vigueur, indexées par code de sous-axe.
         $sousAxeIndex = collect(ActivityCanvasStructure::axes())
@@ -220,14 +240,14 @@ class ActivityFormController extends Controller
             ]))
             ->keyBy('code');
 
-        $validator->setAttributeNames([
+        $validator->setAttributeNames($sousAxePointe([
             'lignes.*.*.designation' => 'La désignation de l’activité',
             'lignes.*.*.montant' => 'Le montant de l’activité',
             'lignes.*.*.contribution_partenaires' => 'La contribution des partenaires',
             'lignes.*.*.date' => 'Le début prévu de l’activité',
             'lignes.*.*.date_fin' => 'La fin prévue de l’activité',
             'lignes.*.*.observations' => 'Les observations',
-        ]);
+        ]));
         $validator->after(function ($validator) use ($request, $sousAxeIndex) {
             $submittedLines = $request->input('lignes') ?? [];
             if (! is_array($submittedLines)) {
