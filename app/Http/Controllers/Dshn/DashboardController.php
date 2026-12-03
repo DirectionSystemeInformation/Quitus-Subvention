@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FederationActivity;
 use App\Models\Report;
 use App\Models\User;
+use App\Support\FederationsASuivre;
 use App\Support\TableauDeBord;
 use Illuminate\Support\Facades\Auth;
 
@@ -78,6 +79,9 @@ class DashboardController extends Controller
 
         $tdb = TableauDeBord::pourAgent(Auth::user());
 
-        return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb'));
+        // Fédérations à suivre : recalculé à chaque ouverture ; une erreur de calcul ne bloque pas le tableau de bord.
+        $aSuivre = rescue(fn () => FederationsASuivre::liste(), collect());
+
+        return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb', 'aSuivre'));
     }
 }

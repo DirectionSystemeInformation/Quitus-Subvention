@@ -160,7 +160,10 @@
                                 <td class="is-amount">{{ $fcfa($s['montant']) }}</td>
                                 <td class="is-amount">{{ $s['retenues'] ? $s['quitus'].' / '.$s['retenues'] : '-' }}</td>
                                 <td><span class="status-badge {{ $statutTon }}">{{ $statutLibelle }}</span></td>
-                                <td class="campagnes-action is-actions"><a href="{{ route('campagnes.show', $campaign) }}" class="btn btn-sm">Ouvrir</a></td>
+                                <td class="campagnes-action is-actions">
+                                    @if (\App\Support\BilanCampagne::disponible($campaign))<a href="{{ route('campagnes.bilan.pdf', $campaign) }}" class="btn btn-sm" title="Bilan de la campagne {{ $campaign->annee_n1 }} (PDF)">Bilan PDF</a>@endif
+                                    <a href="{{ route('campagnes.show', $campaign) }}" class="btn btn-sm">Ouvrir</a>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

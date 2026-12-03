@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Parametre;
 use App\Models\SessionDepot;
 use App\Support\Delais;
+use App\Support\FederationsASuivre;
 use App\Support\PeriodeSaisie;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,37 @@ class DelaisController extends Controller
             'sessions' => SessionDepot::whereIn('type', PeriodeSaisie::PAR_SESSION)->orderByDesc('annee')->orderBy('type')->get(),
             'anneeSuggeree' => PeriodeSaisie::anneeDeDroit(PeriodeSaisie::PROGRAMME_BUDGETISE),
             'types' => \Illuminate\Support\Arr::only(PeriodeSaisie::LIBELLES, PeriodeSaisie::PAR_SESSION),
+            'seuils' => FederationsASuivre::seuils(),
         ]);
+    }
+
+    /** Seuils des « Fédérations à suivre » du tableau de bord. */
+    public function updateSuivi(Request $request)
+    {
+        $data = $request->validate(
+            collect(FederationsASuivre::SEUILS)->mapWithKeys(fn (array $s, string $cle) => ['seuils.'.$cle => ['required', 'integer', 'min:'.$s['min'], 'max:'.$s['max']]])->all(),
+            [],
+            collect(FederationsASuivre::SEUILS)->mapWithKeys(fn (array $s, string $cle) => ['seuils.'.$cle => 'seuil « '.mb_strtolower($s['libelle']).' »'])->all(),
+        );
+        $avant = FederationsASuivre::seuils();
+        $modifications = [];
+        $premiere = null;
+        foreach (FederationsASuivre::SEUILS as $cle => $seuil) {
+            $valeur = (int) $data['seuils'][$cle];
+            if ($valeur !== $avant[$cle]) {
+                Parametre::definir($cle, (string) $valeur);
+                $modifications[$seuil['libelle'].' ('.$seuil['unite'].')'] = ['avant' => $avant[$cle], 'apres' => $valeur];
+                $premiere ??= $cle;
+            }
+        }
+        if ($modifications) {
+            $resume = collect($modifications)->map(fn (array $m, string $libelle) => mb_strtolower($libelle).' : '.$m['avant'].' → '.$m['apres'])->implode(' ; ');
+            ActivityLog::record('updated', 'a modifié les seuils du suivi des fédérations ('.$resume.')', null, 'Délais',
+                sujet: Parametre::find($premiere), details: ['modifications' => $modifications]);
+        }
+
+        return redirect()->to(role_route('delais.index').'#suiviSeuilsTitre')
+            ->with('status', $modifications ? 'Seuils du suivi des fédérations enregistrés.' : 'Seuils inchangés.');
     }
 
     public function updateJustification(Request $request)

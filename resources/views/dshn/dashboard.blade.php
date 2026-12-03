@@ -13,6 +13,8 @@
         </section>
     @endif
 
+    @include('dshn.partials.federations-a-suivre')
+
     @include('tableau-de-bord._kpis', ['kpis' => $tdb['kpis']])
 
     <div class="dash-grid">

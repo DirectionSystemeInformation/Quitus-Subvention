@@ -177,6 +177,7 @@ $backOfficeRoutes = function () {
     // Délais et sessions : délai de dépôt des justificatifs, sessions de dépôt des programmes budgétisés.
     Route::get('/delais', [DelaisController::class, 'index'])->name('delais.index');
     Route::put('/delais/justification', [DelaisController::class, 'updateJustification'])->name('delais.justification.update');
+    Route::put('/delais/suivi', [DelaisController::class, 'updateSuivi'])->name('delais.suivi.update');
     Route::post('/delais/sessions', [DelaisController::class, 'storeSession'])->name('delais.sessions.store');
     Route::delete('/delais/sessions/{session}', [DelaisController::class, 'destroySession'])->name('delais.sessions.destroy');
 
@@ -231,6 +232,7 @@ Route::middleware(['auth', 'role:dshn,admin,dg,comite_arbitrage,ministre'])
         Route::post('/{campaign}/ponderation/confirmer', [CampaignController::class, 'confirmPonderation'])->name('ponderation.confirm');
         Route::get('/{campaign}/evolution/{allocation}', [CampaignController::class, 'evolution'])->name('evolution');
         Route::get('/{campaign}/dossier/{allocation}', [CampaignController::class, 'dossierPdf'])->middleware('journal.export:dossier complet de la fédération')->name('dossier.pdf');
+        Route::get('/{campaign}/bilan', [CampaignController::class, 'bilanPdf'])->middleware('journal.export:bilan de la campagne')->name('bilan.pdf');
         Route::get('/{campaign}/ponderation/export', [CampaignController::class, 'exportPonderation'])->middleware('journal.export:pondération de la campagne')->name('ponderation.export');
         Route::get('/{campaign}/recapitulatif/export', [CampaignController::class, 'exportRecap'])->middleware('journal.export:récapitulatif de la campagne')->name('recap.export');
         Route::get('/{campaign}/classement/export', [CampaignController::class, 'exportClassement'])->middleware('journal.export:classement de la campagne')->name('classement.export');

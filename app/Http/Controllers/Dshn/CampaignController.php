@@ -306,6 +306,13 @@ class CampaignController extends Controller
             ->setPaper('a4')->download(\App\Support\DossierCampagne::nomFichier($campaign, $allocation));
     }
 
+    /** Bilan national de la campagne (PDF) : chiffres clés, faits marquants, répartition, justification, médailles, comparaison. */
+    public function bilanPdf(Campaign $campaign)
+    {
+        return Pdf::loadView('pdf.bilan-campagne', \App\Support\BilanCampagne::donnees($campaign, Auth::user()))
+            ->setPaper('a4')->download(\App\Support\BilanCampagne::nomFichier($campaign));
+    }
+
     /**
      * Grille de pondération au format Excel, sur le modèle de la feuille
      * officielle « PONDERATION PAR ACTI PAR FEDE » : critères en lignes,

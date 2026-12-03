@@ -146,6 +146,36 @@ class FicheRenseignement extends Model
         return $total;
     }
 
+    /** Médailles pondérées par niveau (zonale 1 … mondiale 4), comme dans l'aide à la pondération. */
+    public function pointsMedailles(): float
+    {
+        return (float) collect(\App\Support\PropositionPonderation::POIDS_MEDAILLES)
+            ->map(fn (int $poids, string $niveau) => $poids * collect(array_keys(self::METAUX))->sum(fn ($metal) => $this->nombre("performance.medailles.$niveau.$metal")))
+            ->sum();
+    }
+
+    /** Médailles continentales, internationales et mondiales. */
+    public function medaillesHorsZone(): int
+    {
+        return (int) collect(['continentales', 'internationales', 'mondiales'])
+            ->sum(fn ($niveau) => collect(array_keys(self::METAUX))->sum(fn ($metal) => $this->nombre("performance.medailles.$niveau.$metal")));
+    }
+
+    /** Médailles par sexe déclarées dans le détail par genre : ['f' => …, 'g' => …]. */
+    public function medaillesParGenre(): array
+    {
+        $total = ['f' => 0, 'g' => 0];
+        foreach (array_keys(self::NIVEAUX) as $niveau) {
+            foreach (array_keys(self::METAUX) as $metal) {
+                foreach (['f', 'g'] as $genre) {
+                    $total[$genre] += (int) $this->nombre("performance.medailles_genre.$niveau.$metal.$genre");
+                }
+            }
+        }
+
+        return $total;
+    }
+
     public function totalCompetitions(): int
     {
         return (int) collect(array_keys(self::NIVEAUX))->sum(fn ($niveau) => $this->nombre("performance.competitions.$niveau"));

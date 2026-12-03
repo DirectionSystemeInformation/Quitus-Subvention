@@ -74,7 +74,8 @@
 .campagnes-avancement small { color: var(--text-secondary); font-size: 12.5px; }
 .campagnes-table tr.is-courante td { background: #f6faf7; }
 .campagnes-table tr.is-courante td:first-child { box-shadow: inset 3px 0 0 var(--brand-600); }
-.campagnes-action { text-align: right; }
+.campagnes-action { text-align: right; white-space: nowrap; }
+.campagnes-action .btn + .btn { margin-left: 6px; }
 
 @media (max-width: 980px) {
     .campagne-vedette-corps { grid-template-columns: 1fr; }

@@ -83,3 +83,59 @@ a.ens-kpi:hover { border-color: var(--brand-600, #007a3d); box-shadow: 0 4px 14p
 @media (max-width: 520px) { .ens-kpis { grid-template-columns: minmax(0, 1fr); } .ens-kpi-valeur { font-size: 22px; } }
 /* Cartes sur fond blanc : la couleur reste sur l'icône (une teinte rouge ne doit pas faire croire à une alerte). */
 .ens-kpis .ens-kpi[class*="tone-"] { background: var(--surface, #fff); border-color: var(--line, #e3ebe6); }
+
+/* Budget et efficience : du demandé au justifié, nuage subvention / médailles. */
+.budget-section { margin-bottom: 18px; padding: 20px 22px; border: 1px solid var(--line, #e3ebe6); border-radius: 14px; background: var(--surface, #fff); }
+.budget-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 18px; margin-bottom: 16px; }
+.budget-tete h2 { margin: 0 0 4px; color: var(--ink, #10231a); font-size: 18px; }
+.budget-tete p { margin: 0; max-width: 760px; color: var(--ink-3, #5a6a62); font-size: 13.5px; line-height: 1.5; }
+.budget-tete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--ink-3, #5a6a62); font-size: 13px; }
+.budget-grille { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.budget-entonnoir { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.budget-flux { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 22px; align-items: start; }
+.budget-etape { display: grid; grid-template-columns: 160px minmax(0, 1fr) 44px 128px; grid-template-areas: "libelle barre part montant"; align-items: center; gap: 10px; font-size: 13px; }
+.budget-etape-libelle { grid-area: libelle; color: var(--ink-2, #2b3d33); font-weight: 650; }
+.budget-etape-libelle small { display: block; color: var(--ink-4, #88968f); font-size: 11.5px; font-weight: 400; }
+.budget-barre { grid-area: barre; height: 24px; overflow: hidden; border-radius: 8px; background: var(--surface-2, #f4f7f5); }
+.budget-barre > span { display: block; height: 100%; border-radius: 8px; background: #3c4b63; }
+.budget-etape.is-propose .budget-barre > span { background: #1d5aa6; }
+.budget-etape.is-arbitre .budget-barre > span { background: #00602f; }
+.budget-etape.is-final .budget-barre > span { background: #007a3d; }
+.budget-etape.is-justifie .budget-barre > span { background: #b8860b; }
+.budget-etape-part { grid-area: part; color: var(--ink-3, #5a6a62); font-size: 12.5px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.budget-etape-montant { grid-area: montant; color: var(--ink, #10231a); font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.budget-etape.is-vide .budget-etape-montant { color: var(--ink-4, #88968f); font-size: 12px; font-weight: 500; }
+.budget-chiffres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; }
+.budget-chiffres > div { padding: 12px 14px; border: 1px solid var(--line-soft, #ecf1ee); border-radius: 12px; background: var(--surface-2, #f4f7f5); }
+.budget-chiffres dt { color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 600; }
+.budget-chiffres dd { margin: 4px 0 2px; color: var(--ink, #10231a); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.budget-chiffres small { color: var(--ink-3, #5a6a62); font-size: 11.5px; }
+.budget-tableau { margin-top: 20px; }
+.budget-table tfoot td { background: var(--surface-2, #f4f7f5); font-weight: 700; }
+.budget-part { white-space: nowrap; }
+.budget-mini { display: inline-block; width: 44px; height: 6px; margin-left: 6px; overflow: hidden; border-radius: 999px; background: #e3ebe6; vertical-align: middle; }
+.budget-mini > span { display: block; height: 100%; background: var(--brand-600, #007a3d); }
+.budget-mini > span.is-bas { background: #d97706; }
+.budget-note { margin: 14px 0 0; color: var(--ink-4, #88968f); font-size: 12px; line-height: 1.5; }
+.budget-nuage { margin: 0; }
+.budget-nuage-svg { display: block; width: 100%; height: auto; }
+.budget-legende { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; color: var(--ink-3, #5a6a62); font-size: 12px; }
+.budget-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.budget-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.budget-legende i.is-trait { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed #5f6b65; }
+.budget-listes { display: grid; gap: 12px; }
+.budget-liste { padding: 12px 14px; border: 1px solid var(--line-soft, #ecf1ee); border-radius: 12px; background: var(--surface-2, #f4f7f5); color: var(--ink-2, #2b3d33); font-size: 13px; }
+.budget-liste h3 { margin: 0 0 8px; color: var(--ink, #10231a); font-size: 13.5px; }
+.budget-liste ol { margin: 0; padding-left: 18px; }
+.budget-liste li { margin: 3px 0; }
+.budget-liste li b { float: right; margin-left: 10px; color: var(--ink, #10231a); }
+.budget-liste p { margin: 0; line-height: 1.5; }
+@media (max-width: 1100px) {
+    .budget-grille, .budget-flux { grid-template-columns: minmax(0, 1fr); }
+    .budget-chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .budget-section { padding: 16px; }
+    .budget-etape { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "libelle montant" "barre part"; row-gap: 6px; }
+    .budget-chiffres { grid-template-columns: minmax(0, 1fr); }
+}

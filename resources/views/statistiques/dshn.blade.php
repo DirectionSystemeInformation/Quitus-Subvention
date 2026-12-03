@@ -16,7 +16,9 @@
 
 @section('content')
     <x-page-heading title="Statistiques DSHN" eyebrow="Campagne {{ $annee }}"
-        description="Programmes déposés, répartition de la subvention, quitus et bilan d’exécution des fédérations (fiches de renseignement {{ $annee - 1 }})." />
+        :description="$vue === 'budget'
+            ? 'Subvention '.$annee.' : du montant demandé au montant justifié, puis efficience au regard des médailles obtenues en '.$annee.'.'
+            : 'Programmes déposés, répartition de la subvention, quitus et bilan d’exécution des fédérations (fiches de renseignement '.($annee - 1).').'" />
     @include('statistiques._filtres', ['route' => role_route('statistiques'), 'export' => role_route('statistiques.export')])
     @if ($evolution)
         @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Évolution de la '.($federationsListe[$filtres['federation']] ?? 'fédération'), 'sousTitre' => 'Dernières campagnes'])
@@ -96,6 +98,9 @@
     </div>
     @elseif ($vue === 'tableaux')
         @include('statistiques._tableaux')
+    @elseif ($vue === 'budget')
+        @include('statistiques._budget', ['budget' => $stats['budget'],
+            'lienBilan' => \App\Support\BilanCampagne::disponible($stats['budget']['campagne']) ? route('campagnes.bilan.pdf', $stats['budget']['campagne']) : null])
     @else
         @include('statistiques._ensemble', ['kpis' => $stats['kpis'], 'lienTableaux' => role_route('statistiques').'?'.http_build_query(array_filter(['annee' => $annee, 'federation' => $filtres['federation'] ?? null, 'categorie' => $filtres['categorie'] ?? null, 'vue' => 'tableaux']))])
     @endif

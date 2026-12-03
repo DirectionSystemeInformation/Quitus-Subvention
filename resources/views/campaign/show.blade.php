@@ -26,6 +26,9 @@
     <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="{{ route('campagnes.index') }}">← Campagnes</a><span class="breadcrumb-separator">/</span><span>{{ $campaign->annee_n1 }}</span></nav>
     <x-page-heading :title="'Campagne '.$campaign->annee_n1" eyebrow="Répartition des subventions" :description="'Rapports d’activité '.($campaign->annee_n1 - 1).' · Programmes budgétisés '.$campaign->annee_n1">
         <span class="status-badge {{ $presentation['complete'] ? 'status-gain' : 'status-neutral' }}">{{ $presentation['complete'] ? 'Terminée' : 'En cours' }}</span>
+        @if (\App\Support\BilanCampagne::disponible($campaign))
+            <a href="{{ route('campagnes.bilan.pdf', $campaign) }}" class="btn btn-sm"><x-ui-icon name="file" /> Bilan de la campagne (PDF)</a>
+        @endif
     </x-page-heading>
     <x-campaign-progress :campaign="$campaign" />
     <section class="campaign-guidance {{ $presentation['canAct'] ? 'is-actionable' : '' }}" aria-labelledby="campaignGuidanceTitle">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AnalyseBudgetaire;
 use App\Support\ExportStatistiques;
 use App\Support\Statistiques;
 use Illuminate\Http\Request;
@@ -84,7 +85,14 @@ class StatistiquesController extends Controller
     /** @param  callable(int): array  $calcul  statistiques d'une année */
     private function exporterOuAfficher(Request $request, string $page, string $vueBlade, int $annee, array $filtres, callable $calcul, string $titre, string $periode)
     {
+        // Pages d'une campagne : onglet « Budget et efficience », aussi repris dans « Tableaux » et les exports.
+        $campagne = in_array($page, ['dshn', 'nationales'], true);
+        $vues = $campagne ? Statistiques::VUES_CAMPAGNE : Statistiques::VUES;
+        $vue = $this->vue($request, $vues);
         $stats = $calcul($annee);
+        if ($campagne && ($this->format($request) || in_array($vue, ['budget', 'tableaux'], true))) {
+            $stats['budget'] = AnalyseBudgetaire::pour($annee, Statistiques::federationsFiltrees($annee, $filtres));
+        }
         $donnees = Statistiques::pourExport($page, $stats, $annee);
 
         if ($format = $this->format($request)) {
@@ -95,10 +103,8 @@ class StatistiquesController extends Controller
                 $donnees, Str::slug($titre).'-'.$annee.($suffixe ? '-'.$suffixe : ''));
         }
 
-        $vue = $this->vue($request);
-
         return view($vueBlade, [
-            'annee' => $annee, 'annees' => Statistiques::annees(), 'stats' => $stats, 'filtres' => $filtres, 'vue' => $vue, 'donnees' => $donnees,
+            'annee' => $annee, 'annees' => Statistiques::annees(), 'stats' => $stats, 'filtres' => $filtres, 'vue' => $vue, 'vues' => $vues, 'donnees' => $donnees,
             // Vue d'ensemble : évolution de chaque indicateur par rapport à l'année précédente.
             'evolutions' => $vue === 'ensemble' ? Statistiques::evolutions($stats['kpis'], $calcul($annee - 1)['kpis']) : [],
             'comparaison' => $annee - 1,
@@ -130,12 +136,12 @@ class StatistiquesController extends Controller
         return $annee;
     }
 
-    /** Présentation choisie : vue d'ensemble par défaut. */
-    private function vue(Request $request): string
+    /** Présentation choisie parmi celles de la page : vue d'ensemble par défaut. */
+    private function vue(Request $request, array $vues = Statistiques::VUES): string
     {
         $vue = (string) $request->query('vue', 'ensemble');
 
-        return array_key_exists($vue, Statistiques::VUES) ? $vue : 'ensemble';
+        return array_key_exists($vue, $vues) ? $vue : 'ensemble';
     }
 
     /** « xlsx » ou « pdf » quand un export est demandé. */

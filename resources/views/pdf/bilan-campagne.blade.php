@@ -1,0 +1,180 @@
+{{-- Bilan national d'une campagne (deux pages A4) : données de BilanCampagne::donnees(). Même en-tête et mêmes styles
+     que le dossier complet d'une fédération ; uniquement des tableaux (dompdf ne gère ni grille ni flexbox). --}}
+@use('App\Support\AnalyseBudgetaire')
+@use('App\Support\TableauDeBord')
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Bilan de la campagne de subvention {{ $annee }}</title>
+    <style>
+        @page { margin: 1.2cm 1.3cm 1.5cm; }
+        body { font-family: Helvetica, Arial, sans-serif; color: #111; font-size: 9.5pt; line-height: 1.35; }
+        table.entete { width: 100%; border-collapse: collapse; font-family: 'Times New Roman', Times, serif; }
+        table.entete td { vertical-align: top; padding: 0; font-weight: bold; font-size: 9.5pt; }
+        .ministere { width: 58%; text-align: center; }
+        .ministere .sep { font-weight: normal; letter-spacing: 1px; line-height: 1; margin: 1px 0 2px; }
+        .etat { text-align: center; }
+        .etat .devise { display: block; margin-top: 2px; font-size: 9pt; font-style: italic; }
+        .ruban { height: 5px; margin: 10px 0 0; background: #ef2b2d; border-bottom: 5px solid #009e49; }
+        .titre { margin: 16px 0 2px; text-align: center; font-size: 16pt; font-weight: bold; color: #00602f; }
+        .sous-titre { margin: 0 0 4px; text-align: center; font-size: 11pt; font-weight: bold; text-transform: uppercase; }
+        .meta { margin: 0 0 10px; text-align: center; font-size: 9pt; color: #444; }
+        .provisoire { margin: 0 0 10px; padding: 6px 9px; border: 1px solid #e0b252; background: #fff6e5; color: #7a4d00; font-size: 9pt; }
+        h1 { margin: 12px 0 7px; padding: 5px 9px; background: #00602f; color: #fff; font-size: 11.5pt; }
+        p { margin: 0 0 6px; }
+        .saut { page-break-before: always; }
+        .note { color: #555; font-size: 8.5pt; }
+        table.cles { width: 100%; border-collapse: separate; border-spacing: 5px; margin: -5px -5px 0; }
+        table.cles td { width: 33.3%; padding: 7px 9px; border: 1px solid #cfdcd4; background: #f6faf7; vertical-align: top; }
+        table.cles .libelle { display: block; color: #555; font-size: 8.5pt; }
+        table.cles .valeur { display: block; margin: 2px 0 1px; color: #10231a; font-size: 14pt; font-weight: bold; }
+        table.cles .precision { display: block; color: #00602f; font-size: 8.3pt; font-weight: bold; }
+        ul.faits { margin: 0; padding-left: 16px; }
+        ul.faits li { margin: 3px 0; }
+        table.barres { width: 100%; border-collapse: collapse; }
+        table.barres td { padding: 3px 0; vertical-align: middle; }
+        table.barres .libelle { width: 22%; font-weight: bold; }
+        table.barres .valeur { width: 24%; text-align: right; white-space: nowrap; }
+        .barre { height: 11px; background: #007a3d; }
+        table.donnees { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        table.donnees th, table.donnees td { border: 1px solid #bbb; padding: 3px 5px; vertical-align: top; font-size: 8.8pt; }
+        table.donnees th { background: #eef4f0; text-align: left; font-weight: bold; }
+        table.donnees .nombre { text-align: right; white-space: nowrap; }
+        table.donnees .centre { text-align: center; }
+        table.donnees tr.total td { background: #e6f0ea; font-weight: bold; }
+        table.fixe { table-layout: fixed; }
+        table.donnees.fixe th, table.donnees.fixe th.nombre { white-space: normal; }
+        .vide { padding: 6px 9px; border: 1px dashed #999; color: #555; font-style: italic; }
+        .pied { position: fixed; bottom: -1cm; left: 0; right: 0; font-size: 7.5pt; color: #555; border-top: 1px solid #ccc; padding-top: 3px; }
+        .pied .droite { float: right; }
+        .pied .page:after { content: counter(page); }
+    </style>
+</head>
+<body>
+    <div class="pied">
+        <span>Bilan de la campagne de subvention {{ $annee }} · édité le {{ now()->format('d/m/Y à H:i') }}{{ $auteur ? ' par '.$auteur->name : '' }}</span>
+        <span class="droite">Plateforme Quitus · page <span class="page"></span></span>
+    </div>
+
+    <table class="entete">
+        <tr>
+            <td class="ministere">
+                MINISTERE DES SPORTS,<br>DE LA JEUNESSE ET DE L’EMPLOI
+                <div class="sep">------------------</div>
+                SECRETARIAT GENERAL
+                <div class="sep">------------------</div>
+                DIRECTION GENERALE DES SPORTS<br>ET DES LOISIRS
+                <div class="sep">------------------</div>
+                DIRECTION DU SPORT DE HAUT NIVEAU
+            </td>
+            <td class="etat">BURKINA FASO<span class="devise">La Patrie ou la Mort, nous Vaincrons</span></td>
+        </tr>
+    </table>
+    <div class="ruban"></div>
+
+    <p class="titre">Bilan de la campagne de subvention {{ $annee }}</p>
+    <p class="sous-titre">Synthèse nationale</p>
+    <p class="meta">Rapports d’activité {{ $annee - 1 }} · Programmes d’activités {{ $annee }} · situation au {{ today()->format('d/m/Y') }}</p>
+    @if ($provisoire)
+        <p class="provisoire">La répartition n’est pas encore validée par le Ministre : les montants de ce bilan sont provisoires.</p>
+    @endif
+
+    <h1>1. Chiffres clés</h1>
+    <table class="cles">
+        @foreach (array_chunk($chiffres, 3) as $rangee)
+            <tr>
+                @foreach ($rangee as [$libelle, $valeur, $precision])
+                    <td><span class="libelle">{{ $libelle }}</span><span class="valeur">{{ $valeur }}</span><span class="precision">{{ $precision }}</span></td>
+                @endforeach
+            </tr>
+        @endforeach
+    </table>
+
+    <h1>2. Faits marquants</h1>
+    @if ($faits)
+        <ul class="faits">@foreach ($faits as $fait)<li>{{ $fait }}</li>@endforeach</ul>
+    @else
+        <p class="vide">Pas encore assez de données pour dégager des faits marquants.</p>
+    @endif
+
+    <h1>3. Répartition par catégorie</h1>
+    @if ($categories)
+        <table class="barres">
+            @foreach ($categories as $categorie)
+                <tr>
+                    <td class="libelle">{{ $categorie['libelle'] }}</td>
+                    <td><div class="barre" style="width: {{ max(1, $categorie['largeur']) }}%;"></div></td>
+                    <td class="valeur">{{ AnalyseBudgetaire::court($categorie['montant']) }} · {{ $categorie['nombre'] }} féd.</td>
+                </tr>
+            @endforeach
+        </table>
+        <p class="note">Subvention finale en FCFA et nombre de fédérations financées par catégorie.</p>
+    @else
+        <p class="vide">Aucune subvention finale pour l’instant.</p>
+    @endif
+
+    <h1>4. Déroulement de la campagne</h1>
+    @if ($deroulement)
+        <table class="donnees">
+            <tr><th>Étape</th><th>Date ou période</th><th>Résultat</th></tr>
+            @foreach ($deroulement as [$etape, $date, $resultat])
+                <tr><td>{{ $etape }}</td><td>{{ $date }}</td><td>{{ $resultat }}</td></tr>
+            @endforeach
+        </table>
+    @else
+        <p class="vide">Aucune étape datée pour l’instant.</p>
+    @endif
+
+    <div class="saut"></div>
+    <h1>5. Répartition et justification par fédération</h1>
+    @if ($financees->isNotEmpty())
+        <table class="donnees fixe">
+            <tr><th style="width: 35%;">Fédération</th><th class="centre" style="width: 6%;">Cat.</th><th class="nombre" style="width: 12%;">Subvention finale</th><th class="nombre" style="width: 12%;">Justifié validé</th>
+                <th class="nombre" style="width: 11%;">Part justifiée</th><th class="nombre" style="width: 12%;">Points-médailles</th><th class="nombre" style="width: 12%;">Coût par point</th></tr>
+            @foreach ($financees as $l)
+                <tr>
+                    <td>{{ $l['federation']->federation_name }}</td>
+                    <td class="centre">{{ $l['categorie'] ?? '-' }}</td>
+                    <td class="nombre">{{ AnalyseBudgetaire::court($l['final']) }}</td>
+                    <td class="nombre">{{ AnalyseBudgetaire::court($l['justifie']) }}</td>
+                    <td class="nombre">{{ AnalyseBudgetaire::pct($l['part_justifiee']) }}</td>
+                    <td class="nombre">{{ $l['points'] !== null ? \App\Support\EvolutionFederation::nb($l['points']) : '-' }}</td>
+                    <td class="nombre">{{ $l['cout_point'] !== null ? AnalyseBudgetaire::court($l['cout_point']) : '-' }}</td>
+                </tr>
+            @endforeach
+            <tr class="total">
+                <td>Total</td><td></td>
+                <td class="nombre">{{ AnalyseBudgetaire::court($analyse['totaux']['final']) }}</td>
+                <td class="nombre">{{ AnalyseBudgetaire::court($analyse['totaux']['justifie']) }}</td>
+                <td class="nombre">{{ AnalyseBudgetaire::pct($analyse['indicateurs']['part_justifiee']) }}</td>
+                <td class="nombre">{{ $analyse['fiches']['recues'] ? \App\Support\EvolutionFederation::nb((float) $financees->sum('points')) : '-' }}</td>
+                <td class="nombre">{{ $analyse['efficience']['moyenne'] ? AnalyseBudgetaire::court($analyse['efficience']['moyenne']) : '-' }}</td>
+            </tr>
+        </table>
+        <p class="note">Montants en FCFA. Justifié validé : activités {{ $annee }} validées par la DGF{{ $clos ? '' : ' au '.today()->format('d/m/Y').' (exercice en cours)' }}.
+            Points-médailles : zonale 1, continentale 2, internationale 3, mondiale 4 (fiches de renseignement {{ $annee }} : {{ $analyse['fiches']['recues'] }} reçue{{ $analyse['fiches']['recues'] > 1 ? 's' : '' }} sur {{ $analyse['fiches']['attendues'] }}).</p>
+    @else
+        <p class="vide">Aucune fédération n’a encore de subvention finale.</p>
+    @endif
+
+    <h1>6. Comparaison avec la campagne {{ $anneePrecedente ?? 'précédente' }}</h1>
+    @if ($comparaison)
+        <table class="donnees">
+            <tr><th>Indicateur</th><th class="nombre">{{ $anneePrecedente }}</th><th class="nombre">{{ $annee }}</th><th class="nombre">Évolution</th></tr>
+            @foreach ($comparaison as [$indicateur, $avant, $maintenant, $evolution])
+                <tr><td>{{ $indicateur }}</td><td class="nombre">{{ $avant }}</td><td class="nombre">{{ $maintenant }}</td><td class="nombre">{{ $evolution }}</td></tr>
+            @endforeach
+        </table>
+    @else
+        <p class="vide">Première campagne enregistrée sur la plateforme : pas de comparaison possible.</p>
+    @endif
+
+    <h1>7. Points d’attention</h1>
+    @if ($attention)
+        <ul class="faits">@foreach ($attention as $point)<li>{{ $point }}</li>@endforeach</ul>
+    @else
+        <p>{{ $clos ? 'Aucun point d’attention : toutes les fédérations financées ont justifié au moins '.$seuil.' % de leur subvention, sans justification en retard.' : 'Aucune justification en retard à ce jour.' }}</p>
+    @endif
+</body>
+</html>

@@ -9,7 +9,7 @@
 @section('content')
     <div class="delais-page">
         <x-page-heading title="Délais et sessions" eyebrow="Référentiels"
-            description="Fixez le délai de dépôt des pièces justificatives et les sessions de dépôt des programmes budgétisés et réaménagés." />
+            description="Fixez le délai de dépôt des pièces justificatives, les sessions de dépôt des programmes budgétisés et réaménagés, et les seuils du suivi des fédérations." />
 
         <section class="card delais-card" aria-labelledby="delaiJustifTitre">
             <div class="card-header">
@@ -96,6 +96,31 @@
                 </div>
                 <div class="ouv-form-actions">
                     <button type="submit" class="btn primary">Enregistrer la session</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card delais-card" aria-labelledby="suiviSeuilsTitre">
+            <div class="card-header">
+                <h2 class="card-title" id="suiviSeuilsTitre">Seuils du suivi des fédérations</h2>
+            </div>
+            <p class="delais-intro">Le tableau de bord signale les <strong>fédérations à suivre</strong>. Une fédération y figure en priorité élevée pour un retard ou un manquement constaté (justification en retard, subvention peu justifiée, document renvoyé plusieurs fois), et à surveiller pour une tendance ou une échéance proche.</p>
+            <form method="POST" action="{{ role_route('delais.suivi.update') }}" class="delais-seuils">
+                @csrf
+                @method('PUT')
+                @foreach (\App\Support\FederationsASuivre::SEUILS as $cle => $seuil)
+                    <div class="form-group">
+                        <label class="form-label" for="seuil-{{ $cle }}">{{ $seuil['libelle'] }}</label>
+                        <div class="delais-jours">
+                            <input id="seuil-{{ $cle }}" type="number" name="seuils[{{ $cle }}]" class="form-input" min="{{ $seuil['min'] }}" max="{{ $seuil['max'] }}" step="1" inputmode="numeric"
+                                value="{{ old('seuils.'.$cle, $seuils[$cle]) }}" aria-describedby="aide-{{ $cle }}" required>
+                            <span>{{ $seuil['unite'] }}</span>
+                        </div>
+                        <p class="delais-aide" id="aide-{{ $cle }}">{{ $seuil['aide'] }}</p>
+                    </div>
+                @endforeach
+                <div class="delais-seuils-actions">
+                    <button type="submit" class="btn primary">Enregistrer les seuils</button>
                 </div>
             </form>
         </section>

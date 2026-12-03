@@ -93,6 +93,9 @@ final class Statistiques
     /** Présentations d'une page de statistiques. */
     public const VUES = ['ensemble' => 'Vue d’ensemble', 'graphiques' => 'Graphiques', 'tableaux' => 'Tableaux'];
 
+    /** Pages d'une campagne (DSHN, synthèse nationale) : en plus, budget et efficience. */
+    public const VUES_CAMPAGNE = self::VUES + ['budget' => 'Budget et efficience'];
+
     /** Indicateurs pour lesquels une baisse est une bonne nouvelle (couleur inversée). */
     private const MOINS_EST_MIEUX = ['rejet', 'compléter', 'corriger', 'échec', 'après le délai', 'délai moyen', 'à examiner', 'à valider'];
 
@@ -370,6 +373,18 @@ final class Statistiques
                     $montant(($stats['montant'])($a)), $a->quitus_delivered_at?->format('d/m/Y') ?? ''])->all()];
             $tableaux[] = ['titre' => 'Bilan d’exécution '.($annee - 1).' (fiches de renseignement)', 'colonnes' => ['Fédération', 'Statut', 'Taux de réalisation (%)', 'Médailles'],
                 'lignes' => $stats['fiches']->map(fn ($f) => [$f->federation?->federation_name, $f->statut, $f->tauxRealisation(), $f->totalMedailles()])->all()];
+        }
+        // Budget et efficience (calculés pour l'onglet, la vue « Tableaux » et les exports).
+        if (isset($stats['budget'])) {
+            $arrondi = fn (?float $v) => $v !== null ? round($v, 1) : null;
+            $tableaux[] = ['titre' => 'Demandé, accordé, justifié par fédération (campagne '.$annee.')',
+                'colonnes' => ['Fédération', 'Catégorie', 'Demandé (FCFA)', 'Proposé (FCFA)', 'Arbitré (FCFA)', 'Final (FCFA)', 'Justifié validé (FCFA)', 'Couverture (%)', 'Part justifiée (%)'],
+                'lignes' => $stats['budget']['lignes']->map(fn (array $l) => [$l['federation']->federation_name, $l['categorie'] ?? '', $l['demande'], $l['propose'], $l['arbitre'], $l['final'],
+                    $l['final'] !== null ? $l['justifie'] : null, $arrondi($l['couverture']), $arrondi($l['part_justifiee'])])->all()];
+            $tableaux[] = ['titre' => 'Efficience : subvention '.$annee.' et médailles '.$annee.' (fiches de renseignement)',
+                'colonnes' => ['Fédération', 'Subvention finale (FCFA)', 'Médailles', 'Points-médailles', 'Coût par point-médaille (FCFA)'],
+                'lignes' => $stats['budget']['efficience']['points']->sortBy(fn (array $l) => $l['cout_point'] ?? INF)->values()
+                    ->map(fn (array $l) => [$l['federation']->federation_name, $l['final'], $l['medailles'], $l['points'], $l['cout_point'] !== null ? round($l['cout_point']) : null])->all()];
         }
         if (in_array($page, ['dgf', 'nationales'], true)) {
             $tableaux[] = $serie('Justifications par état', $stats['statuts'], 'Activités');
