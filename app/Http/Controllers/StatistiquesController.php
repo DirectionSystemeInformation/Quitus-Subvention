@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AnalyseActivites;
 use App\Support\AnalyseBudgetaire;
+use App\Support\AnalyseCircuit;
+use App\Support\AnalyseParite;
+use App\Support\MouvementsCategorie;
 use App\Support\ExportStatistiques;
 use App\Support\Statistiques;
 use Illuminate\Http\Request;
@@ -85,13 +89,24 @@ class StatistiquesController extends Controller
     /** @param  callable(int): array  $calcul  statistiques d'une année */
     private function exporterOuAfficher(Request $request, string $page, string $vueBlade, int $annee, array $filtres, callable $calcul, string $titre, string $periode)
     {
-        // Pages d'une campagne : onglet « Budget et efficience », aussi repris dans « Tableaux » et les exports.
-        $campagne = in_array($page, ['dshn', 'nationales'], true);
-        $vues = $campagne ? Statistiques::VUES_CAMPAGNE : Statistiques::VUES;
+        // Onglets d'analyse (budget, activités, parité, circuit) : calculés pour leur onglet, la vue « Tableaux » et les exports.
+        $vues = match ($page) { 'dshn' => Statistiques::VUES_DSHN, 'nationales' => Statistiques::VUES_CAMPAGNE, 'dgf' => Statistiques::VUES_DGF, default => Statistiques::VUES };
         $vue = $this->vue($request, $vues);
         $stats = $calcul($annee);
-        if ($campagne && ($this->format($request) || in_array($vue, ['budget', 'tableaux'], true))) {
-            $stats['budget'] = AnalyseBudgetaire::pour($annee, Statistiques::federationsFiltrees($annee, $filtres));
+        $ids = Statistiques::federationsFiltrees($annee, $filtres);
+        $calculer = fn (string $onglet) => isset($vues[$onglet]) && ($vue === $onglet || $vue === 'tableaux' || $this->format($request));
+        if ($calculer('budget')) {
+            $stats['budget'] = AnalyseBudgetaire::pour($annee, $ids);
+        }
+        if ($calculer('activites')) {
+            $stats['analyse_axes'] = AnalyseActivites::pour($annee, $ids);
+        }
+        if ($calculer('parite')) {
+            $stats['parite'] = AnalyseParite::pour($annee, $ids);
+            $stats['mouvements'] = MouvementsCategorie::pour($annee, $ids);
+        }
+        if ($calculer('circuit')) {
+            $stats['circuit'] = $page === 'dgf' ? ['justifications' => AnalyseCircuit::justifications($annee, $ids)] : AnalyseCircuit::pour($annee, $ids);
         }
         $donnees = Statistiques::pourExport($page, $stats, $annee);
 

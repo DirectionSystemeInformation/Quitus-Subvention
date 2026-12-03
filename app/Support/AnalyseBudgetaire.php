@@ -8,6 +8,7 @@ use App\Models\FederationActivity;
 use App\Models\FicheRenseignement;
 use App\Models\Report;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Analyse budgétaire d'une campagne N (onglet « Budget et efficience » des statistiques, bilan de campagne).
@@ -17,6 +18,8 @@ use Illuminate\Support\Collection;
  * - Efficience : subvention finale N rapportée aux médailles obtenues en N (fiches de renseignement N,
  *   transmises pour la campagne N+1), pondérées par niveau comme dans l'aide à la pondération.
  * - Cofinancement : part des partenaires et des fonds propres dans les ressources déclarées (fiches N).
+ * - Par catégorie, concentration de l'enveloppe (part des 5 premières, écarts, médiane) et athlètes suivis
+ *   dans le portail Talents (subvention par athlète).
  */
 final class AnalyseBudgetaire
 {
@@ -73,6 +76,89 @@ final class AnalyseBudgetaire
             ],
             'cofinancement' => ['part' => self::cofinancement($fichesRetenues), 'avant' => self::cofinancement($fichesAvant)],
             'fiches' => ['recues' => $fichesRetenues->count(), 'attendues' => $financees->count()],
+            'categories' => self::categories($lignes),
+            'concentration' => self::concentration($financees->values()) + self::concentrationAvant($annee, $ids),
+            'athletes' => self::athletes($lignes),
+        ];
+    }
+
+    /** Demandé, final et justifié par catégorie (lettre de la catégorie ajustée). */
+    private static function categories(Collection $lignes): array
+    {
+        return $lignes->groupBy(fn (array $l) => $l['lettre'] ?? 'Non classée')->sortKeys()
+            ->map(function (Collection $groupe, string $cle) {
+                $t = self::totaux($groupe);
+
+                return $t + [
+                    'libelle' => $cle === 'Non classée' ? $cle : 'Catégorie '.$cle,
+                    'couverture' => $t['demande'] > 0 && $t['final_avec_demande'] !== null ? $t['final_avec_demande'] / $t['demande'] * 100 : null,
+                    'part_justifiee' => $t['final'] > 0 ? $t['justifie'] / $t['final'] * 100 : null,
+                ];
+            })->values()->all();
+    }
+
+    /** Concentration de l'enveloppe : part des 5 premières, plus grosse et plus petite subvention, médiane. */
+    private static function concentration(Collection $financees): array
+    {
+        $tries = $financees->sortByDesc('final')->values();
+        $total = (float) $tries->sum('final');
+        if ($tries->isEmpty() || $total <= 0) {
+            return ['nombre' => 0];
+        }
+        $finals = $tries->pluck('final')->sort()->values();
+        $milieu = intdiv($finals->count(), 2);
+        $plus = $tries->first();
+        $moins = $tries->last();
+
+        return [
+            'nombre' => $tries->count(),
+            'total' => $total,
+            'premieres' => $tries->take(5)->map(fn (array $l) => ['nom' => $l['nom'], 'final' => $l['final'], 'part' => $l['final'] / $total * 100])->all(),
+            'part_premieres' => (float) $tries->take(5)->sum('final') / $total * 100,
+            'plus_grosse' => ['nom' => $plus['nom'], 'final' => $plus['final']],
+            'plus_petite' => ['nom' => $moins['nom'], 'final' => $moins['final']],
+            'rapport' => $moins['final'] > 0 ? $plus['final'] / $moins['final'] : null,
+            'mediane' => $finals->count() % 2 ? $finals[$milieu] : ($finals[$milieu - 1] + $finals[$milieu]) / 2,
+        ];
+    }
+
+    /** Part des 5 premières fédérations à la campagne précédente (mêmes filtres). */
+    private static function concentrationAvant(int $annee, ?Collection $ids): array
+    {
+        $precedente = Campaign::where('annee_n1', '<', $annee)->orderByDesc('annee_n1')->first();
+        $montants = $precedente ? $precedente->allocations()->where('montant_final', '>', 0)->when($ids, fn ($q) => $q->whereIn('user_id', $ids))
+            ->pluck('montant_final')->map(fn ($m) => (float) $m)->sortDesc()->values() : collect();
+
+        return ['annee_avant' => $precedente?->annee_n1, 'part_premieres_avant' => $montants->sum() > 0 ? $montants->take(5)->sum() / $montants->sum() * 100 : null];
+    }
+
+    /**
+     * Athlètes suivis dans le portail Talents (profil validé), relié à Quitus par le compte de la fédération,
+     * et subvention finale par athlète.
+     */
+    private static function athletes(Collection $lignes): array
+    {
+        $parFederation = DB::table('talents')->join('talent_federations', 'talent_federations.id', '=', 'talents.federation_id')
+            ->whereNull('talents.deleted_at')->where('talents.statut_profil', 'Validé')
+            ->whereIn('talent_federations.user_id', $lignes->map(fn (array $l) => $l['federation']->id))
+            ->groupBy('talent_federations.user_id')
+            ->selectRaw('talent_federations.user_id as federation, COUNT(*) as total, SUM(CASE WHEN talents.haut_potentiel = 1 THEN 1 ELSE 0 END) as haut_potentiel')
+            ->get()->keyBy('federation');
+        $parLigne = $lignes->map(function (array $l) use ($parFederation) {
+            $compte = $parFederation->get($l['federation']->id);
+            $athletes = (int) ($compte->total ?? 0);
+
+            return ['federation' => $l['federation'], 'nom' => $l['nom'], 'final' => $l['final'], 'athletes' => $athletes,
+                'haut_potentiel' => (int) ($compte->haut_potentiel ?? 0), 'par_athlete' => $l['final'] > 0 && $athletes > 0 ? $l['final'] / $athletes : null];
+        })->sortByDesc('athletes')->values();
+        $avecAthletes = $parLigne->filter(fn (array $a) => $a['athletes'] > 0 && $a['final'] > 0);
+
+        return [
+            'lignes' => $parLigne,
+            'total' => (int) $parLigne->sum('athletes'),
+            'haut_potentiel' => (int) $parLigne->sum('haut_potentiel'),
+            'federations' => $parLigne->filter(fn (array $a) => $a['athletes'] > 0)->count(),
+            'par_athlete' => $avecAthletes->sum('athletes') > 0 ? (float) $avecAthletes->sum('final') / $avecAthletes->sum('athletes') : null,
         ];
     }
 

@@ -1656,3 +1656,12 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .delais-seuils .delais-jours .form-input { max-width: 110px; }
 .delais-seuils .delais-aide { margin: 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
 .delais-seuils-actions { grid-column: 1 / -1; }
+
+/* Campagne, étape 6 : simulateur de répartition. */
+.simulateur { margin: 0 0 18px; padding: 16px 18px; border: 1px dashed var(--brand-200); border-radius: var(--radius); background: #f6fbf8; }
+.simulateur-titre { margin: 0 0 4px; color: var(--ink); font-size: 15px; }
+.simulateur-ligne { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 10px; }
+.simulateur-ligne .form-group { min-width: 240px; margin: 0; }
+.simulateur-bilan { margin: 10px 0 0; color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
+.simulateur-bilan.is-depassement { color: var(--danger); }
+.classement-federations .cl-montant.is-simule { color: #1d5aa6; font-style: italic; }

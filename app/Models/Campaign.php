@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\HistoriqueEtapes;
 use App\Support\PonderationGrille;
 use Illuminate\Database\Eloquent\Model;
 
@@ -35,9 +36,25 @@ class Campaign extends Model
         ];
     }
 
+    /** Historique daté des étapes (délais du circuit) : noté à la création, à chaque changement d'étape et à la clôture. */
+    protected static function booted(): void
+    {
+        static::created(fn (Campaign $campagne) => HistoriqueEtapes::noter($campagne));
+        static::updated(function (Campaign $campagne) {
+            if ($campagne->wasChanged('etape') || ($campagne->wasChanged('statut') && $campagne->statut === 'termine')) {
+                HistoriqueEtapes::noter($campagne);
+            }
+        });
+    }
+
     public function allocations()
     {
         return $this->hasMany(CampaignAllocation::class);
+    }
+
+    public function etapes()
+    {
+        return $this->hasMany(CampagneEtape::class);
     }
 
     /**

@@ -93,8 +93,26 @@ final class Statistiques
     /** Présentations d'une page de statistiques. */
     public const VUES = ['ensemble' => 'Vue d’ensemble', 'graphiques' => 'Graphiques', 'tableaux' => 'Tableaux'];
 
-    /** Pages d'une campagne (DSHN, synthèse nationale) : en plus, budget et efficience. */
-    public const VUES_CAMPAGNE = self::VUES + ['budget' => 'Budget et efficience'];
+    /** Pages d'une campagne (synthèse nationale) : en plus, budget, activités, parité et classement. */
+    public const VUES_CAMPAGNE = self::VUES + ['budget' => 'Budget et efficience', 'activites' => 'Activités par axe', 'parite' => 'Parité et classement'];
+
+    /** Page de la DSHN : en plus, les délais du circuit. */
+    public const VUES_DSHN = self::VUES_CAMPAGNE + ['circuit' => 'Délais du circuit'];
+
+    /** Page de la DGF : en plus, les délais d'examen des justifications. */
+    public const VUES_DGF = self::VUES + ['circuit' => 'Délais d’examen'];
+
+    /** Sous-titre d'un onglet d'analyse d'une page de campagne (null : celui de la page). */
+    public static function descriptionVue(string $vue, int $annee): ?string
+    {
+        return match ($vue) {
+            'budget' => 'Subvention '.$annee.' : du montant demandé au montant justifié, concentration de l’enveloppe, puis efficience au regard des médailles obtenues en '.$annee.'.',
+            'activites' => 'Exercice '.$annee.' : activités prévues et réalisées par axe et sous-axe du canevas, au niveau national et international.',
+            'parite' => 'Part des femmes dans les médailles, les cadres formés et les passages de grade ; mouvements de catégorie d’une campagne à l’autre.',
+            'circuit' => 'Durée des étapes de la campagne '.$annee.', délais d’examen des documents et des justifications, renvois et dépôts de dernière minute.',
+            default => null,
+        };
+    }
 
     /** Indicateurs pour lesquels une baisse est une bonne nouvelle (couleur inversée). */
     private const MOINS_EST_MIEUX = ['rejet', 'compléter', 'corriger', 'échec', 'après le délai', 'délai moyen', 'à examiner', 'à valider'];
@@ -385,6 +403,41 @@ final class Statistiques
                 'colonnes' => ['Fédération', 'Subvention finale (FCFA)', 'Médailles', 'Points-médailles', 'Coût par point-médaille (FCFA)'],
                 'lignes' => $stats['budget']['efficience']['points']->sortBy(fn (array $l) => $l['cout_point'] ?? INF)->values()
                     ->map(fn (array $l) => [$l['federation']->federation_name, $l['final'], $l['medailles'], $l['points'], $l['cout_point'] !== null ? round($l['cout_point']) : null])->all()];
+            $tableaux[] = ['titre' => 'Demandé, accordé, justifié par catégorie (campagne '.$annee.')',
+                'colonnes' => ['Catégorie', 'Fédérations', 'Demandé (FCFA)', 'Final (FCFA)', 'Justifié validé (FCFA)', 'Couverture (%)', 'Part justifiée (%)'],
+                'lignes' => array_map(fn (array $c) => [$c['libelle'], $c['federations'], $c['demande'], $c['final'], $c['final'] !== null ? $c['justifie'] : null,
+                    $arrondi($c['couverture']), $arrondi($c['part_justifiee'])], $stats['budget']['categories'])];
+            $tableaux[] = ['titre' => 'Athlètes suivis (portail Talents) et subvention par athlète',
+                'colonnes' => ['Fédération', 'Athlètes', 'Haut potentiel', 'Subvention finale (FCFA)', 'Subvention par athlète (FCFA)'],
+                'lignes' => $stats['budget']['athletes']['lignes']->filter(fn (array $a) => $a['athletes'] > 0)->values()
+                    ->map(fn (array $a) => [$a['federation']->federation_name, $a['athletes'], $a['haut_potentiel'], $a['final'], $a['par_athlete'] !== null ? round($a['par_athlete']) : null])->all()];
+        }
+        if (isset($stats['analyse_axes'])) {
+            $tableaux[] = ['titre' => 'Prévu et réalisé par axe et sous-axe (exercice '.$annee.')',
+                'colonnes' => ['Axe', 'Sous-axe', 'Prévu (FCFA)', 'Activités prévues', 'Réalisé validé (FCFA)', 'Activités réalisées', 'Taux de réalisation (%)'],
+                'lignes' => $stats['analyse_axes']['axes']->flatMap(fn (array $axe) => $axe['sous_axes']->map(fn (array $s) => [$axe['libelle'], trim(($s['code'] ?? '').' '.$s['libelle']),
+                    $s['prevu'], $s['prevues'], $s['realise'], $s['realisees'], $s['taux'] !== null ? round($s['taux'], 1) : null]))->values()->all()];
+        }
+        if (isset($stats['parite'])) {
+            $tableaux[] = ['titre' => 'Parité : part des femmes (fiches de renseignement)',
+                'colonnes' => ['Année', 'Médailles (%)', 'Cadres formés (%)', 'Passages de grade (%)'],
+                'lignes' => $stats['parite']['serie']->map(fn (array $p, int $an) => [(string) $an, $p['medailles']['part'] !== null ? round($p['medailles']['part'], 1) : null,
+                    $p['formations']['part'] !== null ? round($p['formations']['part'], 1) : null, $p['grades']['part'] !== null ? round($p['grades']['part'], 1) : null])->values()->all()];
+        }
+        if (($stats['mouvements']['etat'] ?? null) === 'pret') {
+            $libelles = ['montee' => 'Monte de catégorie', 'descente' => 'Descend de catégorie', 'progres' => 'Progresse dans sa catégorie', 'recul' => 'Recule dans sa catégorie',
+                'stable' => 'Même catégorie', 'entree' => 'Entre dans le classement', 'sortie' => 'Sort du classement'];
+            $tableaux[] = ['titre' => 'Mouvements de catégorie ('.$stats['mouvements']['precedente']->annee_n1.' → '.$stats['mouvements']['courante']->annee_n1.')',
+                'colonnes' => ['Fédération', 'Catégorie '.$stats['mouvements']['precedente']->annee_n1, 'Catégorie '.$stats['mouvements']['courante']->annee_n1, 'Évolution'],
+                'lignes' => $stats['mouvements']['lignes']->map(fn (array $l) => [$l['federation']->federation_name, $l['avant'] ?? '', $l['maintenant'] ?? '', $libelles[$l['sens']]])->all()];
+        }
+        if (isset($stats['circuit']['etapes'])) {
+            $tableaux[] = ['titre' => 'Durée des étapes de la campagne '.$annee, 'colonnes' => ['Étape', 'Passages', 'Durée (jours)'],
+                'lignes' => $stats['circuit']['etapes']->map(fn (array $e) => [$e['etape'].'. '.$e['libelle'], $e['passages'], round($e['jours'], 1)])->all()];
+            $tableaux[] = ['titre' => 'Examen des documents par la DSHN (campagne '.$annee.')',
+                'colonnes' => ['Document', 'Transmis', 'Délai moyen d’examen (jours)', 'Renvoyés au moins une fois', 'En attente'],
+                'lignes' => collect($stats['circuit']['documents'])->map(fn (array $d) => [$d['libelle'], $d['transmis'], $d['delai_moyen'] !== null ? round($d['delai_moyen'], 1) : null,
+                    $d['renvoyes'], $d['en_attente']])->values()->all()];
         }
         if (in_array($page, ['dgf', 'nationales'], true)) {
             $tableaux[] = $serie('Justifications par état', $stats['statuts'], 'Activités');

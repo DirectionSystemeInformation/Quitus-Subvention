@@ -80,7 +80,62 @@
             </table>
         </div>
         <p class="budget-note">Montants en FCFA. Demandé : activités des programmes budgétisés transmis, déduction faite de la contribution des partenaires. Justifié : activités {{ $annee }} validées par la DGF.</p>
+
+        @if (count($budget['categories']) > 1)
+            <h3 class="budget-sous-titre">Par catégorie</h3>
+            <div class="table-responsive">
+                <table class="market-table stats-table budget-table" data-pagination="non">
+                    <caption class="sr-only">Demandé, final et justifié par catégorie, campagne {{ $annee }}</caption>
+                    <thead>
+                        <tr><th scope="col">Catégorie</th><th scope="col" class="is-amount">Fédérations</th><th scope="col" class="is-amount">Demandé</th><th scope="col" class="is-amount">Final</th><th scope="col" class="is-amount">Couverture</th><th scope="col" class="is-amount">Justifié</th><th scope="col" class="is-amount">Part justifiée</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($budget['categories'] as $c)
+                            <tr>
+                                <td>{{ $c['libelle'] }}</td>
+                                <td class="is-amount">{{ $c['federations'] }}</td>
+                                <td class="is-amount">{{ $court($c['demande']) }}</td>
+                                <td class="is-amount">{{ $court($c['final']) }}</td>
+                                <td class="is-amount">{{ AnalyseBudgetaire::pct($c['couverture']) }}</td>
+                                <td class="is-amount">{{ $c['final'] !== null ? $court($c['justifie']) : '-' }}</td>
+                                <td class="is-amount">{{ AnalyseBudgetaire::pct($c['part_justifiee']) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </section>
+
+    @php $concentration = $budget['concentration']; @endphp
+    @if ($concentration['nombre'] > 1)
+        <section class="budget-section" aria-labelledby="budgetConcentrationTitre">
+            <header class="budget-tete">
+                <div>
+                    <h2 id="budgetConcentrationTitre">Concentration de l’enveloppe</h2>
+                    <p>Comment la subvention finale se partage : la part des cinq fédérations les mieux dotées et l’écart entre la plus grosse et la plus petite subvention.</p>
+                </div>
+                <div class="budget-tete-actions"><span>{{ $concentration['nombre'] }} fédérations financées · {{ TableauDeBord::fcfaCourt($concentration['total']) }}</span></div>
+            </header>
+            <div class="budget-empile" role="img" aria-label="Part de chacune des cinq premières fédérations dans l’enveloppe">
+                @foreach ($concentration['premieres'] as $i => $p)<span class="is-rang-{{ $i }}" style="width: {{ round($p['part'], 2) }}%" title="{{ $p['nom'] }} : {{ AnalyseBudgetaire::pct($p['part']) }}"></span>@endforeach
+                @if ($concentration['nombre'] > 5)<span class="is-reste" style="width: {{ round(100 - $concentration['part_premieres'], 2) }}%"></span>@endif
+            </div>
+            <ol class="budget-empile-legende">
+                @foreach ($concentration['premieres'] as $i => $p)<li><i class="is-rang-{{ $i }}" aria-hidden="true"></i>{{ $p['nom'] }} <b>{{ AnalyseBudgetaire::pct($p['part']) }}</b></li>@endforeach
+                @if ($concentration['nombre'] > 5)<li><i class="is-reste" aria-hidden="true"></i>{{ $concentration['nombre'] - 5 }} autres <b>{{ AnalyseBudgetaire::pct(100 - $concentration['part_premieres']) }}</b></li>@endif
+            </ol>
+            <dl class="budget-chiffres is-ligne">
+                @if ($concentration['nombre'] > 5)
+                    <div><dt>Part des 5 premières</dt><dd>{{ AnalyseBudgetaire::pct($concentration['part_premieres']) }}</dd>
+                        <small>{{ $concentration['part_premieres_avant'] !== null ? AnalyseBudgetaire::pct($concentration['part_premieres_avant']).' en '.$concentration['annee_avant'] : 'de l’enveloppe' }}</small></div>
+                @endif
+                <div><dt>Plus grosse / plus petite</dt><dd>{{ $concentration['rapport'] !== null ? '× '.\App\Support\EvolutionFederation::nb($concentration['rapport']) : '-' }}</dd>
+                    <small>{{ $concentration['plus_grosse']['nom'] }} {{ TableauDeBord::fcfaCourt($concentration['plus_grosse']['final']) }} · {{ $concentration['plus_petite']['nom'] }} {{ TableauDeBord::fcfaCourt($concentration['plus_petite']['final']) }}</small></div>
+                <div><dt>Subvention médiane</dt><dd>{{ TableauDeBord::fcfaCourt($concentration['mediane']) }}</dd><small>la moitié des fédérations reçoit moins</small></div>
+            </dl>
+        </section>
+    @endif
 
     <section class="budget-section" aria-labelledby="budgetEfficienceTitre">
         <header class="budget-tete">
@@ -136,6 +191,45 @@
                 Médailles : fiches de renseignement {{ $annee }} ({{ $budget['fiches']['recues'] }} reçue{{ $budget['fiches']['recues'] > 1 ? 's' : '' }} sur {{ $budget['fiches']['attendues'] }} fédération{{ $budget['fiches']['attendues'] > 1 ? 's' : '' }} financée{{ $budget['fiches']['attendues'] > 1 ? 's' : '' }}), transmises pour la campagne {{ $annee + 1 }}.
                 Points-médailles : zonale 1, continentale 2, internationale 3, mondiale 4. Les disciplines n’ont pas toutes le même calendrier de compétitions : c’est un repère, pas un classement.
             </p>
+        @endif
+    </section>
+
+    @php $athletes = $budget['athletes']; @endphp
+    <section class="budget-section" aria-labelledby="budgetAthletesTitre">
+        <header class="budget-tete">
+            <div>
+                <h2 id="budgetAthletesTitre">Athlètes suivis et subvention</h2>
+                <p>Athlètes dont le profil est validé dans le portail Suivi des talents, rattachés à leur fédération, et subvention finale {{ $annee }} par athlète.</p>
+            </div>
+        </header>
+        @if ($athletes['total'] === 0)
+            <div class="dash-empty"><i class="bi bi-person-badge" aria-hidden="true"></i>Aucun athlète validé dans le portail Suivi des talents pour ces fédérations.</div>
+        @else
+            <dl class="budget-chiffres is-ligne">
+                <div><dt>Athlètes suivis</dt><dd>{{ $athletes['total'] }}</dd><small>dont {{ $athletes['haut_potentiel'] }} à haut potentiel</small></div>
+                <div><dt>Fédérations concernées</dt><dd>{{ $athletes['federations'] }} / {{ $athletes['lignes']->count() }}</dd><small>ont au moins un athlète validé</small></div>
+                <div><dt>Subvention par athlète</dt><dd>{{ $cout($athletes['par_athlete']) }}</dd><small>fédérations financées ayant des athlètes</small></div>
+            </dl>
+            <div class="table-responsive budget-tableau">
+                <table class="market-table stats-table budget-table" data-pagination="10">
+                    <caption class="sr-only">Athlètes suivis et subvention par athlète, campagne {{ $annee }}</caption>
+                    <thead>
+                        <tr><th scope="col">Fédération</th><th scope="col" class="is-amount">Athlètes</th><th scope="col" class="is-amount">Haut potentiel</th><th scope="col" class="is-amount">Subvention finale</th><th scope="col" class="is-amount">Par athlète</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($athletes['lignes']->filter(fn ($a) => $a['athletes'] > 0) as $a)
+                            <tr>
+                                <td title="{{ $a['federation']->federation_name }}">{{ $a['nom'] }}</td>
+                                <td class="is-amount">{{ $a['athletes'] }}</td>
+                                <td class="is-amount">{{ $a['haut_potentiel'] }}</td>
+                                <td class="is-amount">{{ $court($a['final']) }}</td>
+                                <td class="is-amount">{{ $cout($a['par_athlete']) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <p class="budget-note">Le portail Suivi des talents se remplit au fil des saisies des fédérations : un effectif bas peut traduire un profil pas encore saisi ou validé.</p>
         @endif
     </section>
 @endif

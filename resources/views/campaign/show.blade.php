@@ -16,7 +16,7 @@
 @push('styles')
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
     <style>
-        .repartition-bareme { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .repartition-bareme { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin-bottom: 20px; }
     </style>
 @endpush
 
@@ -26,6 +26,9 @@
     <nav class="breadcrumb" aria-label="Fil d’Ariane"><a href="{{ route('campagnes.index') }}">← Campagnes</a><span class="breadcrumb-separator">/</span><span>{{ $campaign->annee_n1 }}</span></nav>
     <x-page-heading :title="'Campagne '.$campaign->annee_n1" eyebrow="Répartition des subventions" :description="'Rapports d’activité '.($campaign->annee_n1 - 1).' · Programmes budgétisés '.$campaign->annee_n1">
         <span class="status-badge {{ $presentation['complete'] ? 'status-gain' : 'status-neutral' }}">{{ $presentation['complete'] ? 'Terminée' : 'En cours' }}</span>
+        @if ($campaign->etape >= 4 && $campaign->allocations->count() >= 2)
+            <a href="{{ route('campagnes.comparer', $campaign) }}" class="btn btn-sm"><x-ui-icon name="users" /> Comparer des fédérations</a>
+        @endif
         @if (\App\Support\BilanCampagne::disponible($campaign))
             <a href="{{ route('campagnes.bilan.pdf', $campaign) }}" class="btn btn-sm"><x-ui-icon name="file" /> Bilan de la campagne (PDF)</a>
         @endif
@@ -204,6 +207,18 @@
                 <h2 class="card-title">Répartition de la subvention</h2>
             </div>
             <p class="strength-text">Définissez le montant attribué à chaque catégorie ajustée ; le montant proposé de chaque fédération en est déduit automatiquement.</p>
+            <div class="simulateur" data-simulateur hidden>
+                <h3 class="simulateur-titre">Simulateur de répartition</h3>
+                <p class="strength-text">Indiquez l’enveloppe disponible : le barème est ajusté en gardant les écarts entre catégories (sans barème, chaque palier pèse un de plus que le précédent), les surcharges manuelles restant à part. Les montants proposés se mettent à jour pendant la saisie ; rien n’est enregistré avant « Enregistrer la répartition ».</p>
+                <div class="simulateur-ligne">
+                    <div class="form-group">
+                        <label class="form-label" for="simulateurEnveloppe">Enveloppe à répartir (FCFA)</label>
+                        <input id="simulateurEnveloppe" type="text" inputmode="numeric" class="form-input" autocomplete="off" data-simulateur-enveloppe>
+                    </div>
+                    <button type="button" class="btn" data-simulateur-ajuster>Ajuster le barème à l’enveloppe</button>
+                </div>
+                <p class="simulateur-bilan" role="status" aria-live="polite" data-simulateur-bilan></p>
+            </div>
             <form method="POST" action="{{ route('campagnes.repartition.update', $campaign) }}" data-campaign-edit>
                 @csrf
                 <div class="repartition-bareme">
@@ -533,6 +548,7 @@
 @push('scripts')
     <script src="{{ asset_versionne('js/campaign-workspace.js') }}"></script>
     <script src="{{ asset_versionne('js/evolution.js') }}"></script>
+    @if ($campaign->etape === 6 && $user->isDshn())<script src="{{ asset_versionne('js/repartition-simulateur.js') }}"></script>@endif
     <script @nonce>
         // Pondération : toute la ligne ouvre la page de la fédération ; le lien reste la cible clavier.
         document.querySelectorAll('.ponderation-list tr[data-href]').forEach(ligne => {

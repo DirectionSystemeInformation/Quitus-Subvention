@@ -15,7 +15,9 @@
 
 @section('content')
     <x-page-heading title="Statistiques DGF" eyebrow="Exercice {{ $annee }}"
-        description="Exécution des programmes réaménagés : justifications transmises, examinées et validées, montants prévus et justifiés." />
+        :description="$vue === 'circuit'
+            ? 'Exercice '.$annee.' : délai d’examen des justifications, renvois pour correction et dossiers en attente.'
+            : 'Exécution des programmes réaménagés : justifications transmises, examinées et validées, montants prévus et justifiés.'" />
     @include('statistiques._filtres', ['route' => route('dgf.statistiques'), 'export' => route('dgf.statistiques.export')])
     @if ($evolution)
         @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Évolution de la '.($federationsListe[$filtres['federation']] ?? 'fédération'), 'sousTitre' => 'Dernières campagnes'])
@@ -99,6 +101,8 @@
     </div>
     @elseif ($vue === 'tableaux')
         @include('statistiques._tableaux')
+    @elseif ($vue === 'circuit')
+        @include('statistiques._circuit', ['circuit' => $stats['circuit'], 'seulementDgf' => true])
     @else
         @include('statistiques._ensemble', ['kpis' => $stats['kpis'], 'lienTableaux' => route('dgf.statistiques').'?'.http_build_query(array_filter(['annee' => $annee, 'federation' => $filtres['federation'] ?? null, 'categorie' => $filtres['categorie'] ?? null, 'vue' => 'tableaux']))])
     @endif

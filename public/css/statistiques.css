@@ -139,3 +139,119 @@ a.ens-kpi:hover { border-color: var(--brand-600, #007a3d); box-shadow: 0 4px 14p
     .budget-etape { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "libelle montant" "barre part"; row-gap: 6px; }
     .budget-chiffres { grid-template-columns: minmax(0, 1fr); }
 }
+.budget-sous-titre { margin: 22px 0 10px; color: var(--ink, #10231a); font-size: 14.5px; }
+.budget-chiffres.is-ligne { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-top: 16px; }
+.budget-empile { display: flex; height: 28px; overflow: hidden; border-radius: 8px; background: #dfe7e2; }
+.budget-empile > span { display: block; height: 100%; border-right: 2px solid #fff; }
+.budget-empile .is-rang-0, .budget-empile-legende .is-rang-0 { background: #00602f; }
+.budget-empile .is-rang-1, .budget-empile-legende .is-rang-1 { background: #007a3d; }
+.budget-empile .is-rang-2, .budget-empile-legende .is-rang-2 { background: #2f9a5f; }
+.budget-empile .is-rang-3, .budget-empile-legende .is-rang-3 { background: #5fb383; }
+.budget-empile .is-rang-4, .budget-empile-legende .is-rang-4 { background: #93cdab; }
+.budget-empile .is-reste, .budget-empile-legende .is-reste { background: #dfe7e2; }
+.budget-empile-legende { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-2, #2b3d33); font-size: 12.5px; }
+.budget-empile-legende li { display: inline-flex; align-items: center; gap: 6px; }
+.budget-empile-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.budget-empile-legende b { color: var(--ink, #10231a); }
+@media (max-width: 1100px) { .budget-chiffres.is-ligne { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+@media (max-width: 640px) { .budget-chiffres.is-ligne { grid-template-columns: minmax(0, 1fr); } }
+
+/* Parité et classement */
+.stats-sous-inline { color: var(--ink-4, #88968f); font-size: 11.5px; font-weight: 400; white-space: nowrap; }
+.parite-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.parite-carte { padding: 16px; border: 1px solid var(--line-soft, #ecf1ee); border-radius: 12px; background: var(--surface-2, #f4f7f5); }
+.parite-carte h3 { margin: 0; color: var(--ink-2, #2b3d33); font-size: 13px; font-weight: 650; }
+.parite-valeur { margin: 6px 0 2px; color: var(--ink, #10231a); font-size: 26px; font-weight: 800; }
+.parite-detail { margin: 0 0 12px; color: var(--ink-3, #5a6a62); font-size: 12.5px; line-height: 1.5; }
+.parite-detail span { color: var(--ink-2, #2b3d33); font-weight: 600; }
+.parite-serie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; margin: 0; padding: 0; list-style: none; }
+.parite-serie li { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.parite-colonne { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 70px; border-radius: 6px 6px 0 0; background: #e6ede8; }
+.parite-colonne > span { display: block; width: 100%; border-radius: 6px 6px 0 0; background: #6d3fa0; }
+.parite-serie b { color: var(--ink, #10231a); font-size: 11.5px; }
+.parite-serie small { color: var(--ink-4, #88968f); font-size: 11px; }
+.parite-serie li.is-vide .parite-colonne { background: transparent; border: 1px dashed #d5ddd8; border-bottom: 0; }
+.mouvements-chiffres > .is-hausse dd { color: #00602f; }
+.mouvements-chiffres > .is-baisse dd { color: #a15c00; }
+.mouvements-grille { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; margin-top: 18px; align-items: start; }
+.platform-app .table-responsive table.mouvements-matrice { min-width: 0; width: 100%; }
+.mouvements-matrice th, .mouvements-matrice td { padding: 8px 10px !important; }
+.mouvements-matrice caption { caption-side: top; padding: 0 0 8px; color: var(--ink-3, #5a6a62); font-size: 12.5px; text-align: left; }
+.mouvements-matrice th[scope="row"] { color: var(--ink-2, #2b3d33); font-weight: 650; text-align: left; white-space: nowrap; }
+.mouvements-matrice td { font-weight: 700; text-align: center; }
+.mouvements-matrice td.is-diagonale { background: #eef2ef; }
+.mouvements-matrice td.is-hausse { background: #e6f5ec; color: #00602f; }
+.mouvements-matrice td.is-baisse { background: #fff3e0; color: #a15c00; }
+.mouvements-matrice td.is-zero { background: transparent; color: var(--ink-4, #88968f); font-weight: 400; }
+.mouvements-listes { display: grid; gap: 12px; }
+.mouvements-liste { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.mouvements-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
+.mouvements-liste li small { grid-column: 1 / -1; color: var(--ink-4, #88968f); font-size: 11.5px; }
+.mouvements-detail { margin-top: 16px; }
+.mouvements-detail summary { color: var(--brand-700, #00602f); font-size: 13.5px; font-weight: 650; cursor: pointer; }
+.mouvements-sens { color: var(--ink-2, #2b3d33); font-size: 12.5px; }
+.mouvements-sens.is-hausse { color: #00602f; font-weight: 650; }
+.mouvements-sens.is-baisse { color: #a15c00; font-weight: 650; }
+
+/* Activités par axe */
+.axes-table .axes-axe th, .axes-table .axes-axe td { background: var(--surface-2, #f4f7f5); color: var(--ink, #10231a); font-weight: 700; }
+.axes-table .axes-axe th { text-align: left; }
+.axes-sous-axe { padding-left: 22px !important; color: var(--ink-2, #2b3d33); }
+.axes-sous-axe span { display: inline-block; min-width: 34px; color: var(--ink-4, #88968f); font-size: 12px; font-variant-numeric: tabular-nums; }
+.portee-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.portee-carte { padding: 16px; border: 1px solid var(--line-soft, #ecf1ee); border-radius: 12px; background: var(--surface-2, #f4f7f5); }
+.portee-carte h3 { margin: 0 0 8px; min-height: 34px; color: var(--ink-2, #2b3d33); font-size: 13px; font-weight: 650; }
+.portee-valeur { margin: 0 0 10px; color: var(--ink, #10231a); font-size: 20px; font-weight: 800; }
+.portee-valeur small { display: block; color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 500; }
+.portee-carte .budget-barre { display: block; height: 10px; }
+.portee-carte.is-national .budget-barre > span { background: #007a3d; }
+.portee-carte.is-international .budget-barre > span { background: #1d5aa6; }
+.portee-carte.is-cadre .budget-barre > span { background: #b8860b; }
+.portee-detail { margin: 8px 0 0; color: var(--ink-3, #5a6a62); font-size: 12.5px; }
+
+/* Délais du circuit */
+.circuit-etapes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.circuit-etape { display: grid; grid-template-columns: 250px minmax(0, 1fr) 150px; align-items: center; gap: 12px; font-size: 13px; }
+.circuit-libelle { color: var(--ink-2, #2b3d33); }
+.circuit-libelle b { color: var(--ink-4, #88968f); font-weight: 600; }
+.circuit-libelle small { display: block; color: #a15c00; font-size: 11.5px; font-weight: 600; }
+.circuit-piste { position: relative; height: 16px; border-radius: 6px; background: var(--surface-2, #f4f7f5); overflow: hidden; }
+.circuit-piste > span { position: absolute; top: 0; bottom: 0; display: block; border-radius: 6px; background: #1d5aa6; }
+.circuit-etape.is-en-cours .circuit-piste > span { background: repeating-linear-gradient(45deg, #1d5aa6, #1d5aa6 6px, #4f80c0 6px, #4f80c0 12px); }
+.circuit-duree { color: var(--ink, #10231a); font-size: 13px; text-align: right; }
+.circuit-signalees { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--ink-2, #2b3d33); font-size: 13px; }
+.circuit-signalees li b { margin-left: 8px; color: var(--ink, #10231a); font-weight: 650; }
+.depots-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.depots-carte { padding: 16px; border: 1px solid var(--line-soft, #ecf1ee); border-radius: 12px; background: var(--surface-2, #f4f7f5); }
+.depots-carte h3 { margin: 0 0 6px; color: var(--ink, #10231a); font-size: 14px; }
+.depots-resume { margin: 0 0 12px; color: var(--ink-3, #5a6a62); font-size: 13px; }
+.depots-resume b { color: var(--ink, #10231a); }
+.depots-jours { display: flex; align-items: flex-end; gap: 2px; height: 80px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line, #e3ebe6); }
+.depots-jours li { display: flex; align-items: flex-end; flex: 1; height: 100%; }
+.depots-jours li span { display: block; width: 100%; border-radius: 3px 3px 0 0; background: #93b4dc; }
+.depots-jours li.is-fin span { background: #d97706; }
+.depots-axe { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--ink-4, #88968f); font-size: 11px; }
+@media (max-width: 1100px) { .parite-cartes, .portee-cartes, .mouvements-grille { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+    .circuit-etape { grid-template-columns: minmax(0, 1fr) auto; }
+    .circuit-piste { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Comparateur de fédérations */
+.comparer-choix fieldset { margin: 0 0 14px; padding: 0; border: 0; }
+.comparer-choix legend { margin-bottom: 10px; color: var(--ink, #10231a); font-size: 15px; font-weight: 700; }
+.comparer-choix legend span { color: var(--ink-3, #5a6a62); font-size: 13px; font-weight: 500; }
+.comparer-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 14px; }
+.comparer-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; color: var(--ink-2, #2b3d33); font-size: 13.5px; cursor: pointer; }
+.comparer-option:hover { background: var(--surface-2, #f4f7f5); }
+.comparer-option small { margin-left: auto; color: var(--ink-4, #88968f); font-size: 12px; }
+.comparer-option input:disabled + span { color: var(--ink-4, #88968f); }
+.comparer-table { min-width: 640px; table-layout: fixed; }
+.comparer-table thead th { vertical-align: bottom; color: var(--ink, #10231a); font-size: 13.5px; letter-spacing: 0; text-transform: none; }
+.comparer-table thead th small { display: block; color: var(--ink-3, #5a6a62); font-size: 12px; font-weight: 500; }
+.comparer-table th[scope="row"] { width: 26%; color: var(--ink-2, #2b3d33); font-weight: 600; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.platform-app .market-table.comparer-table th, .platform-app .market-table.comparer-table td { white-space: normal; }
+.comparer-table .comparer-section th { background: var(--surface-2, #f4f7f5); color: var(--brand-700, #00602f); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.comparer-table td { font-variant-numeric: tabular-nums; }
+.comparer-table td.is-meilleure { background: #e6f5ec; color: #00602f; font-weight: 700; }
+.comparer-barre { display: block; width: 100%; max-width: 160px; margin: 5px 0 0; }

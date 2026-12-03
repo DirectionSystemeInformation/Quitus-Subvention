@@ -117,6 +117,15 @@ final class BilanCampagne
         if ($a['efficience']['plus_bas']->count() >= 2) {
             $faits[] = self::liste($a['efficience']['plus_bas']->pluck('nom')).' obtiennent le meilleur rapport entre subvention et médailles.';
         }
+        $concentration = $a['concentration'];
+        if ($concentration['nombre'] > 5) {
+            $faits[] = 'Les 5 fédérations les mieux dotées reçoivent '.AnalyseBudgetaire::pct($concentration['part_premieres']).' de l’enveloppe'
+                .($concentration['part_premieres_avant'] !== null ? ' ('.AnalyseBudgetaire::pct($concentration['part_premieres_avant']).' en '.$concentration['annee_avant'].')' : '').'.';
+        }
+        if ($a['athletes']['total'] > 0 && $a['athletes']['par_athlete'] !== null) {
+            $faits[] = self::nombre($a['athletes']['total'], 'athlète suivi', 'athlètes suivis').' dans le portail Suivi des talents, soit '
+                .TableauDeBord::fcfaCourt($a['athletes']['par_athlete']).' de subvention par athlète.';
+        }
         $financees = $a['lignes']->filter(fn (array $l) => $l['final'] > 0);
         if ($clos && $financees->isNotEmpty()) {
             $sous = $financees->filter(fn (array $l) => $l['part_justifiee'] < $seuil);

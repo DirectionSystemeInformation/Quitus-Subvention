@@ -16,9 +16,8 @@
 {{-- Synthèse nationale en lecture seule : DG, comité d'arbitrage, cabinet du ministre. --}}
 @section('content')
     <x-page-heading title="Statistiques nationales" eyebrow="Campagne {{ $annee }}"
-        :description="$vue === 'budget'
-            ? 'Subvention '.$annee.' : du montant demandé au montant justifié, puis efficience au regard des médailles obtenues en '.$annee.'.'
-            : 'Répartition de la subvention entre les fédérations, quitus délivrés et exécution financière des programmes.'" />
+        :description="\App\Support\Statistiques::descriptionVue($vue, $annee)
+            ?? 'Répartition de la subvention entre les fédérations, quitus délivrés et exécution financière des programmes.'" />
     @include('statistiques._filtres', ['route' => route('statistiques.nationales'), 'export' => route('statistiques.nationales.export')])
     @if ($evolution)
         @include('evolution.carte', ['evolution' => $evolution, 'titre' => 'Évolution de la '.($federationsListe[$filtres['federation']] ?? 'fédération'), 'sousTitre' => 'Dernières campagnes'])
@@ -103,6 +102,10 @@
     @elseif ($vue === 'budget')
         @include('statistiques._budget', ['budget' => $stats['budget'],
             'lienBilan' => \App\Support\BilanCampagne::disponible($stats['budget']['campagne']) ? route('campagnes.bilan.pdf', $stats['budget']['campagne']) : null])
+    @elseif ($vue === 'activites')
+        @include('statistiques._activites', ['activites' => $stats['analyse_axes']])
+    @elseif ($vue === 'parite')
+        @include('statistiques._parite', ['parite' => $stats['parite'], 'mouvements' => $stats['mouvements']])
     @else
         @include('statistiques._ensemble', ['kpis' => $stats['kpis'], 'lienTableaux' => route('statistiques.nationales').'?'.http_build_query(array_filter(['annee' => $annee, 'federation' => $filtres['federation'] ?? null, 'categorie' => $filtres['categorie'] ?? null, 'vue' => 'tableaux']))])
     @endif

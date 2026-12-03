@@ -306,6 +306,25 @@ class CampaignController extends Controller
             ->setPaper('a4')->download(\App\Support\DossierCampagne::nomFichier($campaign, $allocation));
     }
 
+    /** Comparateur : 2 à 4 fédérations de la campagne côte à côte (?federations[]=allocation). */
+    public function comparer(Request $request, Campaign $campaign)
+    {
+        $allocations = $campaign->allocations()->with('federation')->get()->filter(fn (CampaignAllocation $a) => $a->federation)
+            ->sortBy(fn (CampaignAllocation $a) => $a->federation->federation_name)->values();
+        $choix = collect((array) $request->query('federations', []))->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values();
+        $retenues = $allocations->whereIn('id', $choix)->values();
+        $erreur = $choix->isNotEmpty() && ($retenues->count() < 2 || $retenues->count() > \App\Support\ComparateurFederations::MAXIMUM)
+            ? 'Choisissez de 2 à '.\App\Support\ComparateurFederations::MAXIMUM.' fédérations à comparer.' : null;
+
+        return view('campaign.comparer', [
+            'campaign' => $campaign,
+            'allocations' => $allocations,
+            'choix' => $retenues->pluck('id')->all(),
+            'erreur' => $erreur,
+            'comparaison' => ! $erreur && $retenues->count() >= 2 ? \App\Support\ComparateurFederations::pour($campaign, $retenues) : null,
+        ]);
+    }
+
     /** Bilan national de la campagne (PDF) : chiffres clés, faits marquants, répartition, justification, médailles, comparaison. */
     public function bilanPdf(Campaign $campaign)
     {

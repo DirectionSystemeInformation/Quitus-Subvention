@@ -1,7 +1,7 @@
 {{-- Choix de la présentation : $vue (active), $base (URL de la page), $requete (paramètres à conserver), $vues ([clé => libellé]). --}}
 @php
     $vues ??= \App\Support\Statistiques::VUES;
-    $icones = ['ensemble' => 'bi-speedometer2', 'graphiques' => 'bi-bar-chart-line', 'tableaux' => 'bi-table', 'budget' => 'bi-cash-coin', 'chronologie' => 'bi-clock-history', 'tableau' => 'bi-table'];
+    $icones = ['ensemble' => 'bi-speedometer2', 'graphiques' => 'bi-bar-chart-line', 'tableaux' => 'bi-table', 'budget' => 'bi-cash-coin', 'activites' => 'bi-diagram-3', 'parite' => 'bi-gender-ambiguous', 'circuit' => 'bi-hourglass-split','chronologie' => 'bi-clock-history', 'tableau' => 'bi-table'];
 @endphp
 <nav class="vue-bascule" aria-label="Présentation">
     @foreach ($vues as $cle => $libelle)
