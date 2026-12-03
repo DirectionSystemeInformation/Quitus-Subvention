@@ -7,7 +7,13 @@
 <section @class(['suivi-carte', 'is-vide' => $aSuivre->isEmpty()]) aria-labelledby="suiviTitre" data-suivi>
     <header class="suivi-tete">
         <h2 id="suiviTitre">Fédérations à suivre</h2>
-        <span>Calculé à l’ouverture · {{ $aSuivre->count() }} {{ $aSuivre->count() > 1 ? 'fédérations' : 'fédération' }}</span>
+        <div class="suivi-tete-actions">
+            <span>Calculé à l’ouverture · {{ $aSuivre->count() }} {{ $aSuivre->count() > 1 ? 'fédérations' : 'fédération' }}</span>
+            @if ($aSuivre->isNotEmpty())
+                <a class="btn btn-sm" href="{{ role_route('federations-a-suivre.export', ['format' => 'xlsx']) }}"><x-ui-icon name="download" /> Excel</a>
+                <a class="btn btn-sm" href="{{ role_route('federations-a-suivre.export', ['format' => 'pdf']) }}"><x-ui-icon name="file" /> PDF</a>
+            @endif
+        </div>
     </header>
     @if ($aSuivre->isEmpty())
         <p class="suivi-intro">Aucune fédération à suivre avec les seuils actuels : pas de justification en retard, de renvoi répété ni d’échéance proche.</p>

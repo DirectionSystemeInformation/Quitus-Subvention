@@ -26,6 +26,13 @@ final class ExportStatistiques
 
     private static function pdf(string $titre, string $sousTitre, array $donnees, string $nomFichier): Response
     {
+        // La police du PDF (Helvetica, jeu WinAnsi) n'a ni le signe moins typographique ni la flèche.
+        array_walk_recursive($donnees, function (&$valeur) {
+            if (is_string($valeur)) {
+                $valeur = str_replace(['−', '→'], ['-', '>'], $valeur);
+            }
+        });
+
         return Pdf::loadView('pdf.statistiques', [
             'titre' => $titre, 'sousTitre' => $sousTitre, 'donnees' => $donnees, 'genereLe' => now(), 'auteur' => auth()->user(),
         ])->setPaper('a4')->download($nomFichier.'.pdf');
@@ -42,15 +49,23 @@ final class ExportStatistiques
         $feuille->setCellValue('A1', $titre)->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $feuille->setCellValue('A2', $sousTitre);
         $feuille->setCellValue('A3', 'Généré le '.now()->format('d/m/Y à H:i').' par '.(auth()->user()?->name ?? 'la plateforme'));
-        $feuille->fromArray(['Indicateur', 'Valeur'], null, 'A5')->getStyle('A5:B5')->applyFromArray($entete);
+        // Avec la comparaison à l'année précédente : deux colonnes de plus.
+        $evolution = collect($donnees['indicateurs'])->contains(fn (array $ligne) => count($ligne) > 2);
+        $colonnes = $evolution ? ['Indicateur', 'Valeur', 'En '.($donnees['comparaison'] ?? 'N-1'), 'Évolution'] : ['Indicateur', 'Valeur'];
+        $feuille->fromArray($colonnes, null, 'A5')->getStyle($evolution ? 'A5:D5' : 'A5:B5')->applyFromArray($entete);
         $feuille->fromArray($donnees['indicateurs'], null, 'A6');
-        $feuille->getColumnDimension('A')->setWidth(42);
-        $feuille->getColumnDimension('B')->setWidth(28);
+        $feuille->getColumnDimension('A')->setWidth(46);
+        $feuille->getColumnDimension('B')->setWidth(32);
+        if ($evolution) {
+            $feuille->getColumnDimension('C')->setWidth(24);
+            $feuille->getColumnDimension('D')->setWidth(14);
+        }
 
         // Un onglet par tableau.
         $noms = [];
         foreach ($donnees['tableaux'] as $tableau) {
-            $nom = self::nomOnglet($tableau['titre'], $noms);
+            // Nom d'onglet court quand le tableau en donne un, sinon tiré de son titre.
+            $nom = self::nomOnglet($tableau['onglet'] ?? $tableau['titre'], $noms);
             $feuille = $classeur->createSheet()->setTitle($nom);
             $feuille->setCellValue('A1', $tableau['titre'])->getStyle('A1')->getFont()->setBold(true)->setSize(12);
             $feuille->fromArray($tableau['colonnes'], null, 'A3');
@@ -79,7 +94,9 @@ final class ExportStatistiques
     /** Nom d'onglet Excel valide (31 caractères, sans : \ / ? * [ ]) et unique. */
     private static function nomOnglet(string $titre, array &$noms): string
     {
-        $base = mb_substr(trim(preg_replace('/[:\\\\\/?*\[\]]/u', ' ', preg_replace('/\s*\(.*?\)/u', '', $titre))), 0, 31) ?: 'Tableau';
+        // Deux-points remplacés par un tiret, parenthèses retirées, coupé à 31 caractères sans tiret ni espace final.
+        $titre = preg_replace('/\s*:\s*/u', ' - ', preg_replace('/\s*\(.*?\)/u', '', $titre));
+        $base = rtrim(mb_substr(trim(preg_replace('/[\\\\\/?*\[\]]/u', ' ', $titre)), 0, 31), ' -') ?: 'Tableau';
         $nom = $base;
         for ($i = 2; in_array(mb_strtolower($nom), $noms, true); $i++) {
             $nom = rtrim(mb_substr($base, 0, 28)).' '.$i;

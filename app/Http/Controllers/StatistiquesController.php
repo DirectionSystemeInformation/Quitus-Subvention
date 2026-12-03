@@ -94,7 +94,10 @@ class StatistiquesController extends Controller
         $vue = $this->vue($request, $vues);
         $stats = $calcul($annee);
         $ids = Statistiques::federationsFiltrees($annee, $filtres);
-        $calculer = fn (string $onglet) => isset($vues[$onglet]) && ($vue === $onglet || $vue === 'tableaux' || $this->format($request));
+        $format = $this->format($request);
+        // Export : « cet onglet » (par défaut) ou « tous les onglets » ; la vue « Tableaux » montre déjà tout.
+        $tout = $vue === 'tableaux' || ($format && $request->query('portee') === 'tout');
+        $calculer = fn (string $onglet) => isset($vues[$onglet]) && ($vue === $onglet || $tout);
         if ($calculer('budget')) {
             $stats['budget'] = AnalyseBudgetaire::pour($annee, $ids);
         }
@@ -108,15 +111,24 @@ class StatistiquesController extends Controller
         if ($calculer('circuit')) {
             $stats['circuit'] = $page === 'dgf' ? ['justifications' => AnalyseCircuit::justifications($annee, $ids)] : AnalyseCircuit::pour($annee, $ids);
         }
-        $donnees = Statistiques::pourExport($page, $stats, $annee);
-
-        if ($format = $this->format($request)) {
+        if ($format) {
             $suffixe = collect([$filtres['categorie'] ? 'categorie-'.strtolower($filtres['categorie']) : null,
                 $filtres['federation'] ? 'federation-'.$filtres['federation'] : null])->filter()->implode('-');
+            $onglet = ! $tout && in_array($vue, Statistiques::ONGLETS_ANALYSE, true) ? $vue : null;
+            if ($onglet) {
+                // Un onglet d'analyse seul : ses chiffres clés et ses tableaux.
+                $donnees = Statistiques::exportOnglet($onglet, $stats, $annee);
+                $titre .= ' · '.$vues[$onglet];
+            } else {
+                // Page entière (et, pour « tous les onglets », chaque analyse) ; chiffres clés comparés à l'année précédente.
+                $donnees = Statistiques::pourExport($page, $stats, $annee, Statistiques::evolutions($stats['kpis'], $calcul($annee - 1)['kpis']), $annee - 1);
+                $titre .= $tout && $vue !== 'tableaux' ? ' · tous les onglets' : '';
+            }
 
             return ExportStatistiques::telecharger($format, $titre, $periode.' - '.Statistiques::libelleFiltres($filtres),
                 $donnees, Str::slug($titre).'-'.$annee.($suffixe ? '-'.$suffixe : ''));
         }
+        $donnees = Statistiques::pourExport($page, $stats, $annee);
 
         return view($vueBlade, [
             'annee' => $annee, 'annees' => Statistiques::annees(), 'stats' => $stats, 'filtres' => $filtres, 'vue' => $vue, 'vues' => $vues, 'donnees' => $donnees,

@@ -1625,6 +1625,7 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .suivi-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; }
 .suivi-tete h2 { margin: 0; color: var(--ink); font-size: 18px; }
 .suivi-tete span { color: var(--ink-3); font-size: 13px; }
+.suivi-tete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .suivi-intro { margin: 4px 0 0; color: var(--ink-3); font-size: 13.5px; }
 .suivi-filtres { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
 .suivi-filtre { padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius-full); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; }

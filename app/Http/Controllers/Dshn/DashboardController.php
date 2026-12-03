@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\FederationActivity;
 use App\Models\Report;
 use App\Models\User;
+use App\Support\ExportStatistiques;
 use App\Support\FederationsASuivre;
 use App\Support\TableauDeBord;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -83,5 +85,35 @@ class DashboardController extends Controller
         $aSuivre = rescue(fn () => FederationsASuivre::liste(), collect());
 
         return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb', 'aSuivre'));
+    }
+
+    /** Fédérations à suivre en Excel ou PDF : une ligne par fédération avec ses raisons, puis une ligne par raison. */
+    public function exportSuivi(Request $request)
+    {
+        $format = $request->query('format') === 'pdf' ? 'pdf' : 'xlsx';
+        $liste = FederationsASuivre::liste();
+        $seuils = FederationsASuivre::seuils();
+        $elevees = $liste->where('priorite', 'elevee')->count();
+        $niveau = fn (array $l) => $l['priorite'] === 'elevee' ? 'Priorité élevée' : 'À surveiller';
+        $raisons = fn (array $l, bool $fort) => collect($l['signaux'])->where('fort', $fort)->pluck('texte')->implode(' ; ');
+
+        return ExportStatistiques::telecharger($format, 'Fédérations à suivre', 'Situation au '.now()->format('d/m/Y').' · calculée à l’export', [
+            'indicateurs' => [
+                ['Fédérations à suivre', $liste->count()],
+                ['Priorité élevée (retard ou manquement constaté)', $elevees],
+                ['À surveiller (tendance ou échéance proche)', $liste->count() - $elevees],
+                ['Seuil : subvention peu justifiée', 'moins de '.$seuils['suivi_part_justifiee'].' % sur le dernier exercice clos'],
+                ['Seuil : renvois répétés', $seuils['suivi_renvois'].' renvois ou plus'],
+                ['Seuil : score en baisse', $seuils['suivi_baisse_score'].' points ou plus'],
+                ['Seuil : échéance proche', $seuils['suivi_jours_echeance'].' jours ou moins'],
+            ],
+            'tableaux' => array_values(array_filter([
+                ['titre' => 'Fédérations à suivre', 'colonnes' => ['Fédération', 'Catégorie', 'Priorité', 'Retards et manquements', 'Tendances et échéances'],
+                    'lignes' => $liste->map(fn (array $l) => [$l['federation']->federation_name, $l['categorie'] ?? '', $niveau($l), $raisons($l, true), $raisons($l, false)])->all()],
+                ['titre' => 'Raisons, une par ligne', 'colonnes' => ['Fédération', 'Priorité', 'Raison', 'Nature'],
+                    'lignes' => $liste->flatMap(fn (array $l) => collect($l['signaux'])->map(fn (array $s) => [$l['federation']->federation_name, $niveau($l), $s['texte'],
+                        $s['fort'] ? 'Retard ou manquement' : 'Tendance ou échéance']))->values()->all()],
+            ], fn (array $t) => $t['lignes'] !== [])),
+        ], 'federations-a-suivre-'.now()->format('Y-m-d'));
     }
 }

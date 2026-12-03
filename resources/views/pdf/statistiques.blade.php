@@ -55,11 +55,23 @@
     <p class="sous-titre">{{ $sousTitre }}</p>
 
     <h2>Chiffres clés</h2>
-    <table class="donnees indicateurs"><tbody>
-        @foreach (array_chunk($donnees['indicateurs'], 2) as $paire)
-            <tr>@foreach ($paire as [$libelle, $v])<td>{{ $libelle }} : <strong>{{ $v }}</strong></td>@endforeach @if (count($paire) === 1)<td></td>@endif</tr>
-        @endforeach
-    </tbody></table>
+    @if (collect($donnees['indicateurs'])->contains(fn ($ligne) => count($ligne) > 2))
+        {{-- Avec la comparaison à l'année précédente. --}}
+        <table class="donnees">
+            <thead><tr><th>Indicateur</th><th>Valeur</th><th>En {{ $donnees['comparaison'] ?? 'N-1' }}</th><th>Évolution</th></tr></thead>
+            <tbody>
+                @foreach ($donnees['indicateurs'] as [$libelle, $v, $avant, $evolution])
+                    <tr><td>{{ $libelle }}</td><td class="n"><strong>{{ $v }}</strong></td><td class="n">{{ $avant }}</td><td class="n">{{ $evolution }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <table class="donnees indicateurs"><tbody>
+            @foreach (array_chunk($donnees['indicateurs'], 2) as $paire)
+                <tr>@foreach ($paire as [$libelle, $v])<td>{{ $libelle }} : <strong>{{ $v }}</strong></td>@endforeach @if (count($paire) === 1)<td></td>@endif</tr>
+            @endforeach
+        </tbody></table>
+    @endif
 
     @foreach ($donnees['tableaux'] as $tableau)
         <h2>{{ $tableau['titre'] }}</h2>

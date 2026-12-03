@@ -265,6 +265,71 @@ class StatistiquesAnalysesTest extends TestCase
         }
     }
 
+    /** Classeur Excel d'une réponse d'export : [nom d'onglet => lignes (tableau de valeurs)]. */
+    private function classeur(\Illuminate\Testing\TestResponse $reponse): array
+    {
+        $fichier = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($fichier, $reponse->streamedContent());
+        $classeur = \PhpOffice\PhpSpreadsheet\IOFactory::load($fichier);
+        unlink($fichier);
+
+        return collect($classeur->getAllSheets())->mapWithKeys(fn ($feuille) => [$feuille->getTitle() => $feuille->toArray(null, false, false)])->all();
+    }
+
+    public function test_l_export_d_un_onglet_ou_de_tous_les_onglets(): void
+    {
+        $this->actingAs($this->dshn);
+        $this->get(route('dshn.statistiques', ['annee' => 2026, 'vue' => 'budget']))->assertOk()
+            ->assertSeeInOrder(['name="vue" value="budget"', 'name="portee"', 'Cet onglet', 'Tous les onglets', 'name="format" value="xlsx"', 'name="format" value="pdf"'], false);
+
+        // Cet onglet : ses chiffres clés en synthèse, puis ses seuls tableaux.
+        $reponse = $this->get(route('dshn.statistiques.export', ['annee' => 2026, 'vue' => 'budget', 'portee' => 'onglet', 'format' => 'xlsx']))->assertOk();
+        $this->assertStringContainsString('statistiques-dshn-budget-et-efficience-2026.xlsx', $reponse->headers->get('Content-Disposition'));
+        $onglets = $this->classeur($reponse);
+        $synthese = collect($onglets['Synthèse'])->mapWithKeys(fn ($ligne) => [$ligne[0] => $ligne[1]]);
+        $this->assertSame(['Statistiques DSHN · Budget et efficience', '53 %', '−5 %', '13,3 M FCFA', '5 (dont 1 à haut potentiel)'],
+            [$synthese->keys()->first(), $synthese['Demande couverte (final / demandé)'], str_replace('-', '−', $synthese['Écart d’arbitrage (arbitré / proposé)']), $synthese['Subvention médiane'], $synthese['Athlètes suivis (portail Talents)']]);
+        $this->assertSame(['Synthèse', 'Budget par fédération', 'Budget par catégorie', 'Concentration', 'Efficience', 'Athlètes et subvention'], array_keys($onglets));
+
+        // Tous les onglets, depuis la vue d'ensemble : la page, comparée à 2025, puis chaque analyse avec sa synthèse.
+        $tout = $this->classeur($this->get(route('dshn.statistiques.export', ['annee' => 2026, 'portee' => 'tout', 'format' => 'xlsx']))->assertOk());
+        $this->assertSame(['Indicateur', 'Valeur', 'En 2025', 'Évolution'], array_slice($tout['Synthèse'][4], 0, 4));
+        foreach (['Classement de la campagne 2026', 'Synthèse budget et efficience', 'Synthèse activités par axe', 'Synthèse parité et classement', 'Synthèse délais du circuit',
+            'Parité par fédération', 'Passages de catégorie', 'National et international', 'Examen des documents'] as $nom) {
+            $this->assertArrayHasKey($nom, $tout);
+        }
+        $this->assertSame(['Catégorie 2025', 'Catégorie A', 'Catégorie B', 'Catégorie C', 'Catégorie D', 'Hors classement'], array_slice($tout['Passages de catégorie'][2], 0, 6));
+        $this->get(route('dshn.statistiques.export', ['annee' => 2026, 'vue' => 'parite', 'portee' => 'tout', 'format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        // Côté DGF : l'onglet des délais d'examen s'exporte seul.
+        $dgf = $this->classeur($this->actingAs($this->agent('dgf'))->get(route('dgf.statistiques.export', ['annee' => 2026, 'vue' => 'circuit', 'format' => 'xlsx']))->assertOk());
+        $synthese = collect($dgf['Synthèse'])->mapWithKeys(fn ($ligne) => [$ligne[0] => $ligne[1]]);
+        $this->assertSame(['4,3 jours', '1 (20 %)'], [$synthese['Délai moyen de validation par la DGF'], $synthese['Justifications renvoyées au moins une fois']]);
+
+        // La page d'une fédération n'a pas d'onglets d'analyse : pas de choix.
+        $this->actingAs($this->f['Boxe'])->get(route('statistiques.federation', ['annee' => 2026]))->assertOk()->assertDontSee('name="portee"', false);
+    }
+
+    public function test_l_export_des_federations_a_suivre(): void
+    {
+        $this->actingAs($this->dshn)->get(route('dshn.dashboard'))->assertOk()
+            ->assertSee(route('dshn.federations-a-suivre.export', ['format' => 'xlsx']), false)
+            ->assertSee(route('dshn.federations-a-suivre.export', ['format' => 'pdf']), false);
+
+        $reponse = $this->get(route('dshn.federations-a-suivre.export', ['format' => 'xlsx']))->assertOk();
+        $this->assertStringContainsString('federations-a-suivre-2026-12-03.xlsx', $reponse->headers->get('Content-Disposition'));
+        $onglets = $this->classeur($reponse);
+        $this->assertSame(['Fédérations à suivre', 'Fédération Burkinabè de Lutte', 'C2', 'Priorité élevée',
+            '1 justification en retard ; Subvention 2025 justifiée à 42 %'], [$onglets['Fédérations à suivre'][0][0], ...array_slice($onglets['Fédérations à suivre'][3], 0, 4)]);
+        $this->assertSame(['Fédération Burkinabè de Lutte', 'Priorité élevée', '1 justification en retard', 'Retard ou manquement'], array_slice($onglets['Raisons, une par ligne'][3], 0, 4));
+        $synthese = collect($onglets['Synthèse'])->mapWithKeys(fn ($ligne) => [$ligne[0] => $ligne[1]]);
+        $this->assertSame([4, 3, 1], [$synthese['Fédérations à suivre'], $synthese['Priorité élevée (retard ou manquement constaté)'], $synthese['À surveiller (tendance ou échéance proche)']]);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'exported', 'description' => 'a exporté : fédérations à suivre (XLSX)']);
+
+        $this->get(route('dshn.federations-a-suivre.export', ['format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->actingAs($this->f['Boxe'])->get(route('dshn.federations-a-suivre.export', ['format' => 'xlsx']))->assertForbidden();
+    }
+
     public function test_le_simulateur_accompagne_la_repartition(): void
     {
         $this->c[2027]->update(['etape' => 6]);

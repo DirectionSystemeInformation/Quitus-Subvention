@@ -31,8 +31,18 @@
     @isset($vue)
         @include('statistiques._vues', ['base' => $route, 'requete' => $requete])
     @endisset
-    <div class="stats-export" role="group" aria-label="Exporter ces statistiques">
-        <a class="btn" href="{{ $export }}?{{ http_build_query($requete + ['format' => 'xlsx']) }}"><x-ui-icon name="download" /> Excel</a>
-        <a class="btn" href="{{ $export }}?{{ http_build_query($requete + ['format' => 'pdf']) }}"><x-ui-icon name="file" /> PDF</a>
-    </div>
+    {{-- Export : l'onglet affiché, ou tous les onglets sur les pages qui ont des onglets d'analyse. --}}
+    @php $choixPortee = isset($vues) && array_intersect(array_keys($vues), \App\Support\Statistiques::ONGLETS_ANALYSE) !== []; @endphp
+    <form method="GET" action="{{ $export }}" class="stats-export" aria-label="Exporter ces statistiques">
+        @foreach ($requete + (isset($vue) ? ['vue' => $vue] : []) as $cle => $valeur)<input type="hidden" name="{{ $cle }}" value="{{ $valeur }}">@endforeach
+        @if ($choixPortee)
+            <label class="sr-only" for="statsPortee">Contenu de l’export</label>
+            <select id="statsPortee" name="portee" class="form-select stats-portee">
+                <option value="onglet">Cet onglet</option>
+                <option value="tout">Tous les onglets</option>
+            </select>
+        @endif
+        <button type="submit" name="format" value="xlsx" class="btn"><x-ui-icon name="download" /> Excel</button>
+        <button type="submit" name="format" value="pdf" class="btn"><x-ui-icon name="file" /> PDF</button>
+    </form>
 </div>

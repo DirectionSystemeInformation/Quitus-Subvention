@@ -372,7 +372,7 @@ final class Statistiques
      *
      * @return array{indicateurs: array<int, array{0: string, 1: string}>, tableaux: array<int, array{titre: string, colonnes: array, lignes: array}>}
      */
-    public static function pourExport(string $page, array $stats, int $annee = 0): array
+    public static function pourExport(string $page, array $stats, int $annee = 0, ?array $evolutions = null, ?int $comparaison = null): array
     {
         $montant = fn ($v) => (float) $v;
         $serie = fn (string $titre, array $d, string $colonne) => ['titre' => $titre, 'colonnes' => ['Libellé', $colonne],
@@ -391,53 +391,6 @@ final class Statistiques
                     $montant(($stats['montant'])($a)), $a->quitus_delivered_at?->format('d/m/Y') ?? ''])->all()];
             $tableaux[] = ['titre' => 'Bilan d’exécution '.($annee - 1).' (fiches de renseignement)', 'colonnes' => ['Fédération', 'Statut', 'Taux de réalisation (%)', 'Médailles'],
                 'lignes' => $stats['fiches']->map(fn ($f) => [$f->federation?->federation_name, $f->statut, $f->tauxRealisation(), $f->totalMedailles()])->all()];
-        }
-        // Budget et efficience (calculés pour l'onglet, la vue « Tableaux » et les exports).
-        if (isset($stats['budget'])) {
-            $arrondi = fn (?float $v) => $v !== null ? round($v, 1) : null;
-            $tableaux[] = ['titre' => 'Demandé, accordé, justifié par fédération (campagne '.$annee.')',
-                'colonnes' => ['Fédération', 'Catégorie', 'Demandé (FCFA)', 'Proposé (FCFA)', 'Arbitré (FCFA)', 'Final (FCFA)', 'Justifié validé (FCFA)', 'Couverture (%)', 'Part justifiée (%)'],
-                'lignes' => $stats['budget']['lignes']->map(fn (array $l) => [$l['federation']->federation_name, $l['categorie'] ?? '', $l['demande'], $l['propose'], $l['arbitre'], $l['final'],
-                    $l['final'] !== null ? $l['justifie'] : null, $arrondi($l['couverture']), $arrondi($l['part_justifiee'])])->all()];
-            $tableaux[] = ['titre' => 'Efficience : subvention '.$annee.' et médailles '.$annee.' (fiches de renseignement)',
-                'colonnes' => ['Fédération', 'Subvention finale (FCFA)', 'Médailles', 'Points-médailles', 'Coût par point-médaille (FCFA)'],
-                'lignes' => $stats['budget']['efficience']['points']->sortBy(fn (array $l) => $l['cout_point'] ?? INF)->values()
-                    ->map(fn (array $l) => [$l['federation']->federation_name, $l['final'], $l['medailles'], $l['points'], $l['cout_point'] !== null ? round($l['cout_point']) : null])->all()];
-            $tableaux[] = ['titre' => 'Demandé, accordé, justifié par catégorie (campagne '.$annee.')',
-                'colonnes' => ['Catégorie', 'Fédérations', 'Demandé (FCFA)', 'Final (FCFA)', 'Justifié validé (FCFA)', 'Couverture (%)', 'Part justifiée (%)'],
-                'lignes' => array_map(fn (array $c) => [$c['libelle'], $c['federations'], $c['demande'], $c['final'], $c['final'] !== null ? $c['justifie'] : null,
-                    $arrondi($c['couverture']), $arrondi($c['part_justifiee'])], $stats['budget']['categories'])];
-            $tableaux[] = ['titre' => 'Athlètes suivis (portail Talents) et subvention par athlète',
-                'colonnes' => ['Fédération', 'Athlètes', 'Haut potentiel', 'Subvention finale (FCFA)', 'Subvention par athlète (FCFA)'],
-                'lignes' => $stats['budget']['athletes']['lignes']->filter(fn (array $a) => $a['athletes'] > 0)->values()
-                    ->map(fn (array $a) => [$a['federation']->federation_name, $a['athletes'], $a['haut_potentiel'], $a['final'], $a['par_athlete'] !== null ? round($a['par_athlete']) : null])->all()];
-        }
-        if (isset($stats['analyse_axes'])) {
-            $tableaux[] = ['titre' => 'Prévu et réalisé par axe et sous-axe (exercice '.$annee.')',
-                'colonnes' => ['Axe', 'Sous-axe', 'Prévu (FCFA)', 'Activités prévues', 'Réalisé validé (FCFA)', 'Activités réalisées', 'Taux de réalisation (%)'],
-                'lignes' => $stats['analyse_axes']['axes']->flatMap(fn (array $axe) => $axe['sous_axes']->map(fn (array $s) => [$axe['libelle'], trim(($s['code'] ?? '').' '.$s['libelle']),
-                    $s['prevu'], $s['prevues'], $s['realise'], $s['realisees'], $s['taux'] !== null ? round($s['taux'], 1) : null]))->values()->all()];
-        }
-        if (isset($stats['parite'])) {
-            $tableaux[] = ['titre' => 'Parité : part des femmes (fiches de renseignement)',
-                'colonnes' => ['Année', 'Médailles (%)', 'Cadres formés (%)', 'Passages de grade (%)'],
-                'lignes' => $stats['parite']['serie']->map(fn (array $p, int $an) => [(string) $an, $p['medailles']['part'] !== null ? round($p['medailles']['part'], 1) : null,
-                    $p['formations']['part'] !== null ? round($p['formations']['part'], 1) : null, $p['grades']['part'] !== null ? round($p['grades']['part'], 1) : null])->values()->all()];
-        }
-        if (($stats['mouvements']['etat'] ?? null) === 'pret') {
-            $libelles = ['montee' => 'Monte de catégorie', 'descente' => 'Descend de catégorie', 'progres' => 'Progresse dans sa catégorie', 'recul' => 'Recule dans sa catégorie',
-                'stable' => 'Même catégorie', 'entree' => 'Entre dans le classement', 'sortie' => 'Sort du classement'];
-            $tableaux[] = ['titre' => 'Mouvements de catégorie ('.$stats['mouvements']['precedente']->annee_n1.' → '.$stats['mouvements']['courante']->annee_n1.')',
-                'colonnes' => ['Fédération', 'Catégorie '.$stats['mouvements']['precedente']->annee_n1, 'Catégorie '.$stats['mouvements']['courante']->annee_n1, 'Évolution'],
-                'lignes' => $stats['mouvements']['lignes']->map(fn (array $l) => [$l['federation']->federation_name, $l['avant'] ?? '', $l['maintenant'] ?? '', $libelles[$l['sens']]])->all()];
-        }
-        if (isset($stats['circuit']['etapes'])) {
-            $tableaux[] = ['titre' => 'Durée des étapes de la campagne '.$annee, 'colonnes' => ['Étape', 'Passages', 'Durée (jours)'],
-                'lignes' => $stats['circuit']['etapes']->map(fn (array $e) => [$e['etape'].'. '.$e['libelle'], $e['passages'], round($e['jours'], 1)])->all()];
-            $tableaux[] = ['titre' => 'Examen des documents par la DSHN (campagne '.$annee.')',
-                'colonnes' => ['Document', 'Transmis', 'Délai moyen d’examen (jours)', 'Renvoyés au moins une fois', 'En attente'],
-                'lignes' => collect($stats['circuit']['documents'])->map(fn (array $d) => [$d['libelle'], $d['transmis'], $d['delai_moyen'] !== null ? round($d['delai_moyen'], 1) : null,
-                    $d['renvoyes'], $d['en_attente']])->values()->all()];
         }
         if (in_array($page, ['dgf', 'nationales'], true)) {
             $tableaux[] = $serie('Justifications par état', $stats['statuts'], 'Activités');
@@ -468,10 +421,239 @@ final class Statistiques
                     $a->submitted_at?->format('d/m/Y') ?? '', $a->validated_at?->format('d/m/Y') ?? ''])->all()];
         }
 
+        // Onglets d'analyse calculés (vue « Tableaux », export de tous les onglets) : leurs chiffres clés, puis leurs tableaux.
+        foreach (self::analysesExport($stats, $annee) as $bloc) {
+            $tableaux[] = ['titre' => 'Synthèse '.mb_strtolower($bloc['titre']), 'colonnes' => ['Indicateur', 'Valeur'], 'lignes' => $bloc['indicateurs']];
+            array_push($tableaux, ...$bloc['tableaux']);
+        }
+
         return [
-            'indicateurs' => array_map(fn ($k) => [$k[0], is_int($k[1]) || is_float($k[1]) ? $k[1] : (string) $k[1]], $stats['kpis']),
+            'indicateurs' => self::indicateursAvecEvolution($stats['kpis'], $evolutions),
             'tableaux' => array_values(array_filter($tableaux, fn ($t) => $t['lignes'] !== [])),
+            'comparaison' => $evolutions ? $comparaison : null,
         ];
+    }
+
+    /** Chiffres clés de la page ; avec les évolutions, deux colonnes de plus : valeur de l'année précédente et évolution. */
+    private static function indicateursAvecEvolution(array $kpis, ?array $evolutions): array
+    {
+        return array_map(function (array $k, int $i) use ($evolutions) {
+            $valeur = is_int($k[1]) || is_float($k[1]) ? $k[1] : (string) $k[1];
+            if (! $evolutions) {
+                return [$k[0], $valeur];
+            }
+            $evolution = $evolutions[$i] ?? null;
+
+            return [$k[0], $valeur, $evolution ? (is_int($evolution['avant']) || is_float($evolution['avant']) ? $evolution['avant'] : (string) $evolution['avant']) : '-',
+                $evolution ? str_replace('−', '-', $evolution['texte']) : '-'];
+        }, $kpis, array_keys($kpis));
+    }
+
+    /** Onglets d'analyse exportables seuls (« cet onglet »). */
+    public const ONGLETS_ANALYSE = ['budget', 'activites', 'parite', 'circuit'];
+
+    /** Export d'un seul onglet d'analyse : ses chiffres clés en synthèse, puis ses tableaux. */
+    public static function exportOnglet(string $onglet, array $stats, int $annee): array
+    {
+        $bloc = self::analysesExport($stats, $annee)[$onglet] ?? ['indicateurs' => [], 'tableaux' => []];
+
+        return ['indicateurs' => $bloc['indicateurs'], 'tableaux' => array_values(array_filter($bloc['tableaux'], fn ($t) => $t['lignes'] !== [])), 'comparaison' => null];
+    }
+
+    /** Chiffres clés et tableaux de chaque analyse présente dans $stats, par onglet. */
+    private static function analysesExport(array $stats, int $annee): array
+    {
+        $blocs = [];
+        if (isset($stats['budget'])) {
+            $blocs['budget'] = ['titre' => 'Budget et efficience'] + self::exportBudget($stats['budget'], $annee);
+        }
+        if (isset($stats['analyse_axes'])) {
+            $blocs['activites'] = ['titre' => 'Activités par axe'] + self::exportActivites($stats['analyse_axes'], $annee);
+        }
+        if (isset($stats['parite'])) {
+            $blocs['parite'] = ['titre' => 'Parité et classement'] + self::exportParite($stats['parite'], $stats['mouvements'] ?? null);
+        }
+        if (isset($stats['circuit'])) {
+            $blocs['circuit'] = ['titre' => isset($stats['circuit']['etapes']) ? 'Délais du circuit' : 'Délais d’examen'] + self::exportCircuit($stats['circuit'], $annee);
+        }
+
+        return $blocs;
+    }
+
+    private static function exportBudget(array $b, int $annee): array
+    {
+        $fcfa = fn (?float $v) => $v !== null ? TableauDeBord::fcfaCourt($v) : '-';
+        $pct = fn (?float $v) => AnalyseBudgetaire::pct($v);
+        $arrondi = fn (?float $v) => $v !== null ? round($v, 1) : null;
+        [$t, $i, $c, $e, $a] = [$b['totaux'], $b['indicateurs'], $b['concentration'], $b['efficience'], $b['athletes']];
+        $ecart = $i['ecart_arbitrage'];
+        $indicateurs = [
+            ['Fédérations retenues', $t['federations']],
+            ['Demandé (programmes budgétisés)', $fcfa($t['demande'])],
+            ['Proposé', $fcfa($t['propose'])],
+            ['Arbitré', $fcfa($t['arbitre'])],
+            ['Final', $fcfa($t['final'])],
+            ['Justifié et validé par la DGF', $fcfa($t['justifie'])],
+            ['Demande couverte (final / demandé)', $pct($i['couverture'])],
+            ['Écart d’arbitrage (arbitré / proposé)', $ecart === null ? '-' : (abs($ecart) < 0.5 ? '0 %' : ($ecart > 0 ? '+' : '-').number_format(abs($ecart), 0, ',', ' ').' %')],
+            ['Subvention justifiée (justifié / final)', $pct($i['part_justifiee'])],
+        ];
+        if ($c['nombre'] > 5) {
+            $indicateurs[] = ['Part des 5 fédérations les mieux dotées', $pct($c['part_premieres']).($c['part_premieres_avant'] !== null ? ' ('.$pct($c['part_premieres_avant']).' en '.$c['annee_avant'].')' : '')];
+        }
+        if ($c['nombre'] > 1) {
+            $indicateurs[] = ['Plus grosse / plus petite subvention', ($c['rapport'] !== null ? '× '.EvolutionFederation::nb($c['rapport']).' : ' : '')
+                .$c['plus_grosse']['nom'].' '.$fcfa($c['plus_grosse']['final']).', '.$c['plus_petite']['nom'].' '.$fcfa($c['plus_petite']['final'])];
+            $indicateurs[] = ['Subvention médiane', $fcfa($c['mediane'])];
+        }
+        array_push($indicateurs,
+            ['Coût moyen national par point-médaille', $fcfa($e['moyenne'])],
+            ['Médailles obtenues en '.$annee, $b['fiches']['recues'] ? $b['medailles']['total'].' (dont '.$b['medailles']['hors_zone'].' continentales ou plus)' : '-'],
+            ['Part des femmes dans les médailles', $pct($b['medailles']['part_femmes'])],
+            ['Cofinancement (partenaires et fonds propres)', $pct($b['cofinancement']['part']).($b['cofinancement']['avant'] !== null ? ' ('.$pct($b['cofinancement']['avant']).' en '.($annee - 1).')' : '')],
+            ['Fiches de renseignement '.$annee.' reçues', $b['fiches']['recues'].' / '.$b['fiches']['attendues']],
+            ['Athlètes suivis (portail Talents)', $a['total'].' (dont '.$a['haut_potentiel'].' à haut potentiel)'],
+            ['Subvention par athlète', $fcfa($a['par_athlete'])],
+        );
+
+        return ['indicateurs' => $indicateurs, 'tableaux' => [
+            ['onglet' => 'Budget par fédération', 'titre' => 'Demandé, accordé, justifié par fédération (campagne '.$annee.')',
+                'colonnes' => ['Fédération', 'Catégorie', 'Demandé (FCFA)', 'Proposé (FCFA)', 'Arbitré (FCFA)', 'Final (FCFA)', 'Justifié validé (FCFA)', 'Couverture (%)', 'Part justifiée (%)'],
+                'lignes' => $b['lignes']->map(fn (array $l) => [$l['federation']->federation_name, $l['categorie'] ?? '', $l['demande'], $l['propose'], $l['arbitre'], $l['final'],
+                    $l['final'] !== null ? $l['justifie'] : null, $arrondi($l['couverture']), $arrondi($l['part_justifiee'])])->all()],
+            ['onglet' => 'Budget par catégorie', 'titre' => 'Demandé, accordé, justifié par catégorie (campagne '.$annee.')',
+                'colonnes' => ['Catégorie', 'Fédérations', 'Demandé (FCFA)', 'Final (FCFA)', 'Justifié validé (FCFA)', 'Couverture (%)', 'Part justifiée (%)'],
+                'lignes' => array_map(fn (array $c) => [$c['libelle'], $c['federations'], $c['demande'], $c['final'], $c['final'] !== null ? $c['justifie'] : null,
+                    $arrondi($c['couverture']), $arrondi($c['part_justifiee'])], $b['categories'])],
+            ['onglet' => 'Concentration', 'titre' => 'Concentration : les fédérations les mieux dotées (campagne '.$annee.')', 'colonnes' => ['Rang', 'Fédération', 'Subvention finale (FCFA)', 'Part de l’enveloppe (%)'],
+                'lignes' => array_map(fn (array $p, int $rang) => [$rang + 1, $p['nom'], $p['final'], round($p['part'], 1)], $c['premieres'] ?? [], array_keys($c['premieres'] ?? []))],
+            ['onglet' => 'Efficience', 'titre' => 'Efficience : subvention '.$annee.' et médailles '.$annee.' (fiches de renseignement)',
+                'colonnes' => ['Fédération', 'Subvention finale (FCFA)', 'Médailles', 'Points-médailles', 'Coût par point-médaille (FCFA)'],
+                'lignes' => $e['points']->sortBy(fn (array $l) => $l['cout_point'] ?? INF)->values()
+                    ->map(fn (array $l) => [$l['federation']->federation_name, $l['final'], $l['medailles'], $l['points'], $l['cout_point'] !== null ? round($l['cout_point']) : null])->all()],
+            ['onglet' => 'Athlètes et subvention', 'titre' => 'Athlètes suivis (portail Talents) et subvention par athlète',
+                'colonnes' => ['Fédération', 'Athlètes', 'Haut potentiel', 'Subvention finale (FCFA)', 'Subvention par athlète (FCFA)'],
+                'lignes' => $a['lignes']->filter(fn (array $x) => $x['athletes'] > 0)->values()
+                    ->map(fn (array $x) => [$x['federation']->federation_name, $x['athletes'], $x['haut_potentiel'], $x['final'], $x['par_athlete'] !== null ? round($x['par_athlete']) : null])->all()],
+        ]];
+    }
+
+    private static function exportActivites(array $a, int $annee): array
+    {
+        $fcfa = fn (?float $v) => TableauDeBord::fcfaCourt((float) $v);
+        $pct = fn (?float $v) => AnalyseBudgetaire::pct($v);
+        $taux = fn (?float $v) => $v !== null ? round($v, 1) : null;
+        $f = $a['fiches'];
+        $indicateurs = [
+            ['Programmes réaménagés '.$annee.' validés', $a['programmes']],
+            ['Prévu', $fcfa($a['total']['prevu']).' ('.$a['total']['prevues'].' activités)'],
+            ['Réalisé et validé par la DGF', $fcfa($a['total']['realise']).' ('.$a['total']['realisees'].' activités)'],
+            ['Taux de réalisation (en montant)', $pct($a['total']['taux'])],
+        ];
+        foreach ($a['portees'] as $p) {
+            $indicateurs[] = [$p['libelle'], $fcfa($p['realise']).' sur '.$fcfa($p['prevu']).' prévus ('.$pct($p['taux']).')'];
+        }
+        array_push($indicateurs,
+            ['Fiches de renseignement '.$annee.' transmises', $f['nombre']],
+            ['Activités nationales réalisées (fiches)', $f['national']['realisees'].' sur '.$f['national']['programmees'].' ('.$pct($f['national']['taux']).')'],
+            ['Activités internationales réalisées (fiches)', $f['international']['realisees'].' sur '.$f['international']['programmees'].' ('.$pct($f['international']['taux']).')'],
+            ['Activités réalisées hors programme (fiches)', $f['hors_programme']],
+        );
+
+        return ['indicateurs' => $indicateurs, 'tableaux' => [
+            ['onglet' => 'Axes et sous-axes', 'titre' => 'Prévu et réalisé par axe et sous-axe (exercice '.$annee.')',
+                'colonnes' => ['Axe', 'Sous-axe', 'Prévu (FCFA)', 'Activités prévues', 'Réalisé validé (FCFA)', 'Activités réalisées', 'Taux de réalisation (%)'],
+                'lignes' => $a['axes']->flatMap(fn (array $axe) => $axe['sous_axes']->map(fn (array $s) => [$axe['libelle'], trim(($s['code'] ?? '').' '.$s['libelle']),
+                    $s['prevu'], $s['prevues'], $s['realise'], $s['realisees'], $taux($s['taux'])]))->values()->all()],
+            ['onglet' => 'National et international', 'titre' => 'Prévu et réalisé par portée (exercice '.$annee.')',
+                'colonnes' => ['Portée', 'Prévu (FCFA)', 'Activités prévues', 'Réalisé validé (FCFA)', 'Activités réalisées', 'Taux de réalisation (%)'],
+                'lignes' => array_values(array_map(fn (array $p) => [$p['libelle'], $p['prevu'], $p['prevues'], $p['realise'], $p['realisees'], $taux($p['taux'])], $a['portees']))],
+            ['onglet' => 'Activités des fiches', 'titre' => 'Activités nationales et internationales (fiches de renseignement '.$annee.')',
+                'colonnes' => ['Portée', 'Programmées', 'Réalisées', 'Taux de réalisation (%)'],
+                'lignes' => $f['nombre'] ? [['Nationales', $f['national']['programmees'], $f['national']['realisees'], $taux($f['national']['taux'])],
+                    ['Internationales', $f['international']['programmees'], $f['international']['realisees'], $taux($f['international']['taux'])]] : []],
+        ]];
+    }
+
+    private static function exportParite(array $p, ?array $m): array
+    {
+        $pct = fn (?float $v) => AnalyseBudgetaire::pct($v);
+        $indicateurs = [];
+        $tableaux = [];
+        if ($derniere = $p['derniere']) {
+            foreach (AnalyseParite::INDICATEURS as $cle => $indicateur) {
+                $actuel = $p['serie'][$derniere][$cle];
+                $avant = $p['precedente'][$cle]['part'] ?? null;
+                $indicateurs[] = [$indicateur['libelle'].' ('.$derniere.')', $actuel['total'] > 0 ? $pct($actuel['part']).' ('.$actuel['femmes'].' sur '.$actuel['total'].')'
+                    .($avant !== null && $actuel['part'] !== null ? ' ; '.($actuel['part'] - $avant >= 0 ? '+' : '-').abs((int) round($actuel['part'] - $avant)).' points par rapport à '.($derniere - 1) : '') : 'non déclaré'];
+            }
+            $tableaux[] = ['onglet' => 'Parité par année', 'titre' => 'Parité : part des femmes par année (fiches de renseignement)',
+                'colonnes' => ['Année', 'Médailles (%)', 'Cadres formés (%)', 'Passages de grade (%)'],
+                'lignes' => $p['serie']->map(fn (array $x, int $an) => [(string) $an, $x['medailles']['part'] !== null ? round($x['medailles']['part'], 1) : null,
+                    $x['formations']['part'] !== null ? round($x['formations']['part'], 1) : null, $x['grades']['part'] !== null ? round($x['grades']['part'], 1) : null])->values()->all()];
+            $tableaux[] = ['onglet' => 'Parité par fédération', 'titre' => 'Parité par fédération en '.$derniere,
+                'colonnes' => ['Fédération', 'Médailles (femmes / total)', 'Médailles (%)', 'Cadres formés (femmes / total)', 'Cadres formés (%)', 'Passages de grade (femmes / total)', 'Passages de grade (%)'],
+                'lignes' => $p['federations']->map(fn (array $l) => [$l['federation']->federation_name,
+                    ...collect(['medailles', 'formations', 'grades'])->flatMap(fn ($cle) => [$l[$cle]['total'] > 0 ? $l[$cle]['femmes'].' / '.$l[$cle]['total'] : '-',
+                        $l[$cle]['part'] !== null ? round($l[$cle]['part'], 1) : null])->all()])->all()];
+        }
+        if (($m['etat'] ?? null) === 'pret') {
+            [$de, $vers] = [$m['precedente']->annee_n1, $m['courante']->annee_n1];
+            $c = $m['comptes'];
+            array_push($indicateurs,
+                ['Montent de catégorie ('.$de.' → '.$vers.')', $c['montee']], ['Progressent dans leur catégorie', $c['progres']],
+                ['Descendent de catégorie', $c['descente']], ['Reculent dans leur catégorie', $c['recul']], ['Gardent le même rang', $c['stable']],
+                ['Entrent dans le classement', $c['entree']], ['Sortent du classement', $c['sortie']],
+            );
+            $libelles = ['montee' => 'Monte de catégorie', 'descente' => 'Descend de catégorie', 'progres' => 'Progresse dans sa catégorie', 'recul' => 'Recule dans sa catégorie',
+                'stable' => 'Même catégorie', 'entree' => 'Entre dans le classement', 'sortie' => 'Sort du classement'];
+            $tableaux[] = ['onglet' => 'Mouvements de catégorie', 'titre' => 'Mouvements de catégorie ('.$de.' → '.$vers.')',
+                'colonnes' => ['Fédération', 'Catégorie '.$de, 'Score '.$de, 'Catégorie '.$vers, 'Score '.$vers, 'Évolution'],
+                'lignes' => $m['lignes']->map(fn (array $l) => [$l['federation']->federation_name, $l['avant'] ?? '', $l['score_avant'], $l['maintenant'] ?? '', $l['score'], $libelles[$l['sens']]])->all()];
+            $tableaux[] = ['onglet' => 'Passages de catégorie', 'titre' => 'Passages d’une catégorie à l’autre ('.$de.' en ligne, '.$vers.' en colonne)',
+                'colonnes' => ['Catégorie '.$de, ...array_map(fn ($l) => $l === '-' ? 'Hors classement' : 'Catégorie '.$l, array_keys(reset($m['matrice']) ?: []))],
+                'lignes' => array_map(fn ($ligne, $cle) => [$cle === '-' ? 'Hors classement' : 'Catégorie '.$cle, ...array_values($ligne)], $m['matrice'], array_keys($m['matrice']))];
+        }
+
+        return ['indicateurs' => $indicateurs, 'tableaux' => $tableaux];
+    }
+
+    private static function exportCircuit(array $c, int $annee): array
+    {
+        $jours = fn (?float $v) => $v !== null ? round($v, 1) : null;
+        $j = $c['justifications'];
+        $indicateurs = [];
+        $tableaux = [];
+        if (isset($c['etapes'])) {
+            if ($c['etapes']->isNotEmpty()) {
+                $indicateurs[] = ['Durée de la campagne '.$annee.($c['etapes']->contains('en_cours', true) ? ' (à ce jour)' : ''), AnalyseCircuit::duree($c['etapes']->first()['total'])];
+                $indicateurs[] = ['Étapes reprises (plusieurs passages)', $c['etapes']->filter(fn (array $e) => $e['passages'] > 1)->count()];
+            }
+            $tableaux[] = ['onglet' => 'Durée des étapes', 'titre' => 'Durée des étapes de la campagne '.$annee, 'colonnes' => ['Étape', 'Passages', 'Durée (jours)', 'En cours'],
+                'lignes' => $c['etapes']->map(fn (array $e) => [$e['etape'].'. '.$e['libelle'], $e['passages'], round($e['jours'], 1), $e['en_cours'] ? 'oui' : ''])->all()];
+            $tableaux[] = ['onglet' => 'Examen des documents', 'titre' => 'Examen des documents par la DSHN (campagne '.$annee.')',
+                'colonnes' => ['Document', 'Transmis', 'Délai moyen d’examen (jours)', 'Plus long (jours)', 'Renvoyés au moins une fois', 'Renvoyés (%)', 'Allers-retours moyens', 'En attente'],
+                'lignes' => collect($c['documents'])->map(fn (array $d, string $type) => [$d['libelle'].' '.($type === 'rapport_activite' ? $annee - 1 : $annee), $d['transmis'], $jours($d['delai_moyen']),
+                    $jours($d['delai_max']), $d['renvoyes'], $d['part_renvoyes'] !== null ? round($d['part_renvoyes'], 1) : null, $d['allers_retours'] !== null ? round($d['allers_retours'], 1) : null, $d['en_attente']])->values()->all()];
+            $tableaux[] = ['onglet' => 'Sous-axes signalés', 'titre' => 'Sous-axes les plus souvent signalés lors des renvois', 'colonnes' => ['Sous-axe', 'Lignes signalées'],
+                'lignes' => array_map(fn ($sousAxe, $n) => [$sousAxe, $n], array_keys($c['lignes_signalees']), $c['lignes_signalees'])];
+            foreach ($c['depots'] as $d) {
+                $indicateurs[] = [$d['libelle'].' : transmis le dernier jour', AnalyseBudgetaire::pct($d['part_dernier_jour']).' ('.AnalyseBudgetaire::pct($d['part_trois_derniers']).' les trois derniers jours)'];
+                $tableaux[] = ['onglet' => 'Dépôts '.mb_strtolower($d['libelle']), 'titre' => 'Premières transmissions par jour : '.$d['libelle'], 'colonnes' => ['Jour', 'Programmes transmis'],
+                    'lignes' => $d['jours']->map(fn ($n, $jour) => [\Illuminate\Support\Carbon::parse($jour)->format('d/m/Y'), $n])->values()->all()];
+            }
+        }
+        array_push($indicateurs,
+            ['Justifications '.$annee.' transmises à la DGF', $j['transmises']],
+            ['Justifications validées', $j['validees']],
+            ['Délai moyen de validation par la DGF', AnalyseCircuit::duree($j['delai_moyen'])],
+            ['Délai de validation le plus long', AnalyseCircuit::duree($j['delai_max'])],
+            ['Justifications renvoyées au moins une fois', $j['renvoyees'].' ('.AnalyseBudgetaire::pct($j['part_renvoyees']).')'],
+            ['Justifications renvoyées plusieurs fois', $j['plusieurs_renvois']],
+            ['Justifications en attente d’examen', $j['en_attente'].($j['attente_moyenne'] !== null ? ' (depuis '.AnalyseCircuit::duree($j['attente_moyenne']).' en moyenne)' : '')],
+        );
+
+        return ['indicateurs' => $indicateurs, 'tableaux' => $tableaux];
     }
 
     /** Statistiques de la plateforme (administration). */

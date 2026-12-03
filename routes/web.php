@@ -127,6 +127,7 @@ Route::middleware('auth')->group(function () {
 // route (/dshn/... => dshn.*, /admin/... => admin.*). Voir app/helpers.php::role_route().
 $backOfficeRoutes = function () {
     Route::get('/', [DshnDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/federations-a-suivre/export', [DshnDashboardController::class, 'exportSuivi'])->middleware('journal.export:fédérations à suivre')->name('federations-a-suivre.export');
 
     Route::get('/federations', [FederationController::class, 'index'])->name('federations.index');
     Route::get('/federations/{federation}', [FederationController::class, 'show'])->name('federations.show');
