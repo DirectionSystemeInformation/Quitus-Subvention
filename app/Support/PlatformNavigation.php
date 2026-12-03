@@ -66,6 +66,7 @@ final class PlatformNavigation
                     ['users', 'admin.users.index', 'Comptes agents', 'users'],
                     ['activity-log', 'admin.activity-log.index', 'Journal d’activité', 'clock'],
                     ['securite', 'admin.securite.index', 'Journal de sécurité', 'lock'],
+                    ['sauvegardes', 'admin.sauvegardes.index', 'Sauvegardes', 'database'],
                     ['plateforme', 'admin.plateforme', 'Statistiques de la plateforme', 'chart'],
                 ];
             }

@@ -21,7 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Tous les PDF passent par DocumentPdf : les caractères absents des polices standard (flèches,
+        // signe moins…) sont remplacés au lieu de s'imprimer « ? ». « extend » s'applique aussi au service
+        // différé du paquet dompdf, chargé seulement au premier PDF.
+        $this->app->extend('dompdf.wrapper', fn (\Barryvdh\DomPDF\PDF $pdf, $app) => $pdf instanceof \App\Support\DocumentPdf
+            ? $pdf
+            : new \App\Support\DocumentPdf($pdf->getDomPDF(), $app['config'], $app['files'], $app['view']));
     }
 
     /**

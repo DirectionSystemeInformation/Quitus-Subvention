@@ -24,3 +24,6 @@ Illuminate\Support\Facades\Schedule::call(function () {
 // Journal d'activité : au-delà de la durée de conservation (10 ans par défaut), archivage dans un
 // fichier compressé par année (storage/app/private/archives/journal-activite) puis retrait de la base.
 Illuminate\Support\Facades\Schedule::command('journal:archiver')->monthlyOn(1, '03:00')->withoutOverlapping();
+// Sauvegarde de la nuit : base de données et pièces déposées (voir App\Support\Sauvegarde, docs/sauvegardes.md).
+// En cas d'échec, les administrateurs reçoivent un avis ; l'état est visible dans Administration > Sauvegardes.
+Illuminate\Support\Facades\Schedule::command('sauvegarde:lancer')->dailyAt((string) config('sauvegarde.heure', '02:00'));

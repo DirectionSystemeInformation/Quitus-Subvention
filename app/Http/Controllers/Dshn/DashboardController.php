@@ -83,8 +83,10 @@ class DashboardController extends Controller
 
         // Fédérations à suivre : recalculé à chaque ouverture ; une erreur de calcul ne bloque pas le tableau de bord.
         $aSuivre = rescue(fn () => FederationsASuivre::liste(), collect());
+        // Administrateur : alerte quand les sauvegardes de la nuit ne se font pas (échec, retard, jamais faites).
+        $sauvegarde = $isAdmin ? rescue(fn () => \App\Support\Sauvegarde::etat(), null, false) : null;
 
-        return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb', 'aSuivre'));
+        return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb', 'aSuivre', 'sauvegarde'));
     }
 
     /** Fédérations à suivre en Excel ou PDF : une ligne par fédération avec ses raisons, puis une ligne par raison. */

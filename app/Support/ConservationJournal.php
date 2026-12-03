@@ -60,13 +60,13 @@ final class ConservationJournal
 
             $csv = fopen('php://temp', 'w+');
             fwrite($csv, "\u{FEFF}");
-            fputcsv($csv, ['Identifiant', 'Date', 'Heure', 'Acteur', 'Action', 'Description', 'Élément', 'N° élément', 'Concerne', 'Fédération (n°)', 'Adresse IP', 'Détails'], ';');
+            fputcsv($csv, ['Identifiant', 'Date', 'Heure', 'Acteur', 'Action', 'Description', 'Élément', 'N° élément', 'Concerne', 'Fédération (n°)', 'Adresse IP', 'Détails'], ';', escape: '');
             $ids = [];
             $requete->chunk(1000, function ($logs) use ($csv, &$ids) {
                 foreach ($logs as $log) {
                     fputcsv($csv, [$log->id, $log->created_at->format('d/m/Y'), $log->created_at->format('H:i:s'), $log->causer_name ?? 'Système',
                         $log->action, $log->description, $log->subject_type, $log->subject_id, $log->subject_name, $log->federation_id, $log->ip,
-                        $log->details ? json_encode($log->details, JSON_UNESCAPED_UNICODE) : ''], ';');
+                        $log->details ? json_encode($log->details, JSON_UNESCAPED_UNICODE) : ''], ';', escape: '');
                     $ids[] = $log->id;
                 }
             });

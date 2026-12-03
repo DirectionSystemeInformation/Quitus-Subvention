@@ -9,6 +9,7 @@
         'session', 'rappel' => 'clock',
         'ouverture' => 'lock',
         'quitus' => 'download',
+        'sauvegarde' => 'database',
         default => 'bell',
     };
 @endphp

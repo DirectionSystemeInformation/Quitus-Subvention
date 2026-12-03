@@ -71,6 +71,20 @@ class JournalActiviteTest extends TestCase
         $this->assertStringNotContainsString('a soumis son programme', $csv);
     }
 
+    public function test_l_export_csv_suit_la_norme_meme_avec_barre_oblique_et_guillemets(): void
+    {
+        // Un guillemet précédé d'une barre oblique inverse (chemin Windows, texte copié) cassait la ligne dans Excel.
+        $description = 'a joint C:\dossier\"rapport final".pdf ; voir "annexe"';
+        ActivityLog::forceCreate(['causer_id' => $this->dshn->id, 'causer_name' => $this->dshn->name, 'action' => 'downloaded',
+            'description' => $description, 'created_at' => '2026-11-30 11:00:00', 'updated_at' => '2026-11-30 11:00:00']);
+
+        $csv = $this->actingAs($this->dshn)->get(route('dshn.activity-log.export', ['action' => 'downloaded']))->assertOk()->streamedContent();
+        $lignes = array_values(array_filter(explode("\n", $csv)));
+
+        $this->assertCount(2, $lignes);
+        $this->assertSame($description, str_getcsv($lignes[1], ';', '"', '')[5]);
+    }
+
     public function test_acces_reserve_a_la_dshn_et_a_l_administration(): void
     {
         $dgf = User::create(['name' => 'Agent DGF', 'email' => 'dgf@example.test', 'password' => 'Test-only-password', 'role' => 'dgf', 'status' => 'active']);

@@ -5,6 +5,13 @@
 @section('content')
     <x-page-heading title="Tableau de bord" eyebrow="Vue d’ensemble" :description="'Bonjour '.auth()->user()->name.'. Vue nationale : toutes fédérations, tous exercices.'" />
 
+    @if (($sauvegarde ?? null) && ($alerteSauvegarde = \App\Support\Sauvegarde::messageAlerte($sauvegarde)))
+        <div @class(['notice', 'dash-alerte-sauvegarde', 'notice-error' => $sauvegarde['alerte'] === 'echec', 'notice-warning' => $sauvegarde['alerte'] !== 'echec']) role="alert">
+            <span><strong>Sauvegardes :</strong> {{ $alerteSauvegarde }}</span>
+            <a class="btn" href="{{ route('admin.sauvegardes.index') }}"><x-ui-icon name="database" /> Voir les sauvegardes</a>
+        </div>
+    @endif
+
     @php $nextItem = $actionItems->first(); @endphp
     @if ($nextItem)
         <section class="platform-feature" aria-labelledby="priorityTitle">

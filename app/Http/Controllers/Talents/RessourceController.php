@@ -253,7 +253,7 @@ abstract class RessourceController extends Controller implements HasMiddleware
             if ($this->lieAuTalent) {
                 array_unshift($entetes, 'ID Talent', 'Nom & Prénom');
             }
-            fputcsv($out, $entetes, ';');
+            fputcsv($out, $entetes, ';', escape: '');
 
             $query->chunk(500, function ($lot) use ($out, $colonnes) {
                 foreach ($lot as $objet) {
@@ -261,7 +261,7 @@ abstract class RessourceController extends Controller implements HasMiddleware
                     if ($this->lieAuTalent) {
                         array_unshift($ligne, $objet->talent?->code, $objet->talent?->nom_complet);
                     }
-                    fputcsv($out, array_values($ligne), ';');
+                    fputcsv($out, array_values($ligne), ';', escape: '');
                 }
             });
             fclose($out);

@@ -52,7 +52,7 @@ class JournalSecuriteController extends Controller
         return response()->streamDownload(function () use ($requete) {
             $sortie = fopen('php://output', 'w');
             fwrite($sortie, "\u{FEFF}"); // BOM : accents corrects dans Excel
-            fputcsv($sortie, ['Date', 'Heure', 'Niveau', 'Événement', 'Description', 'Compte', 'Identifiant saisi', 'Adresse IP', 'Navigateur', 'Adresse demandée', 'Occurrences'], ';');
+            fputcsv($sortie, ['Date', 'Heure', 'Niveau', 'Événement', 'Description', 'Compte', 'Identifiant saisi', 'Adresse IP', 'Navigateur', 'Adresse demandée', 'Occurrences'], ';', escape: '');
             $requete->chunk(500, function ($evenements) use ($sortie) {
                 foreach ($evenements as $e) {
                     fputcsv($sortie, [
@@ -67,7 +67,7 @@ class JournalSecuriteController extends Controller
                         $e->user_agent,
                         $e->url,
                         $e->occurrences(),
-                    ], ';');
+                    ], ';', escape: '');
                 }
             });
             fclose($sortie);

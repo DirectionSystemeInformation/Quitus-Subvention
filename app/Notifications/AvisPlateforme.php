@@ -9,7 +9,7 @@ use Illuminate\Notifications\Notification;
  * Avis adressé à un utilisateur : affiché dans la cloche de la plateforme et,
  * si l'envoi est activé (config avis.courriel), envoyé aussi par courriel.
  *
- * Catégories : document, fiche, justification, session, ouverture, quitus, rappel.
+ * Catégories : document, fiche, justification, session, ouverture, quitus, rappel, sauvegarde.
  * Ton : info, succes, alerte.
  */
 class AvisPlateforme extends Notification

@@ -26,13 +26,7 @@ final class ExportStatistiques
 
     private static function pdf(string $titre, string $sousTitre, array $donnees, string $nomFichier): Response
     {
-        // La police du PDF (Helvetica, jeu WinAnsi) n'a ni le signe moins typographique ni la flèche.
-        array_walk_recursive($donnees, function (&$valeur) {
-            if (is_string($valeur)) {
-                $valeur = str_replace(['−', '→'], ['-', '>'], $valeur);
-            }
-        });
-
+        // Signe moins typographique, flèches… : remplacés pour la police du PDF par App\Support\DocumentPdf.
         return Pdf::loadView('pdf.statistiques', [
             'titre' => $titre, 'sousTitre' => $sousTitre, 'donnees' => $donnees, 'genereLe' => now(), 'auteur' => auth()->user(),
         ])->setPaper('a4')->download($nomFichier.'.pdf');

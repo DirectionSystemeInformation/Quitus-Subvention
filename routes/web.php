@@ -197,6 +197,8 @@ Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('ad
     Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
     Route::get('/securite/export', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'export'])
         ->middleware('journal.export:journal de sécurité')->name('securite.export');
+    Route::get('/sauvegardes', [\App\Http\Controllers\Admin\SauvegardeController::class, 'index'])->name('sauvegardes.index');
+    Route::post('/sauvegardes', [\App\Http\Controllers\Admin\SauvegardeController::class, 'store'])->middleware('throttle:10,60')->name('sauvegardes.store');
     Route::get('/statistiques-plateforme', [StatistiquesController::class, 'plateforme'])->name('plateforme');
     Route::get('/statistiques-plateforme/export', [StatistiquesController::class, 'plateforme'])->middleware('journal.export:statistiques de la plateforme')->name('plateforme.export');
     Route::put('/historique/conservation', [ActivityLogController::class, 'conservation'])->name('activity-log.conservation');

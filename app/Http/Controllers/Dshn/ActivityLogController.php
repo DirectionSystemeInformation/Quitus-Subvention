@@ -73,7 +73,7 @@ class ActivityLogController extends Controller
         return response()->streamDownload(function () use ($requete) {
             $sortie = fopen('php://output', 'w');
             fwrite($sortie, "\u{FEFF}"); // BOM : accents corrects dans Excel
-            fputcsv($sortie, ['Date', 'Heure', 'Acteur', 'Profil', 'Action', 'Description', 'Concerne', 'Élément', 'Adresse IP', 'Modifications (avant → après)'], ';');
+            fputcsv($sortie, ['Date', 'Heure', 'Acteur', 'Profil', 'Action', 'Description', 'Concerne', 'Élément', 'Adresse IP', 'Modifications (avant → après)'], ';', escape: '');
             $requete->chunk(500, function ($logs) use ($sortie) {
                 foreach ($logs as $log) {
                     fputcsv($sortie, [
@@ -87,7 +87,7 @@ class ActivityLogController extends Controller
                         $log->typeLibelle() ?? '',
                         $log->ip,
                         self::modificationsTexte($log),
-                    ], ';');
+                    ], ';', escape: '');
                 }
             });
             fclose($sortie);

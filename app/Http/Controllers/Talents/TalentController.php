@@ -286,13 +286,13 @@ class TalentController extends Controller implements HasMiddleware
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['ID Talent', 'Nom', 'Prénom(s)', 'Date Naissance', 'Genre', 'Nationalité(s)', 'Discipline', 'Spécialité',
-                'Type de Licence', 'N° Licence Nationale', 'Fédération', 'N° Licence Int.', 'Club Expatrié', 'Statut Carrière', 'Statut Profil'], ';');
+                'Type de Licence', 'N° Licence Nationale', 'Fédération', 'N° Licence Int.', 'Club Expatrié', 'Statut Carrière', 'Statut Profil'], ';', escape: '');
             $query->chunk(500, function ($lot) use ($out) {
                 foreach ($lot as $t) {
                     fputcsv($out, [$t->code, $t->nom, $t->prenoms, $t->date_naissance->format('Y-m-d'), $t->genre, $t->nationalites,
                         $t->discipline->nom, $t->specialite, $t->licenceInternationale?->type_licence ?? $t->licenceNationale?->type_licence,
                         $t->licenceNationale?->numero, $t->federation->nom, $t->licenceInternationale?->numero,
-                        $t->licenceInternationale?->club, $t->statut_carriere, $t->statut_profil], ';');
+                        $t->licenceInternationale?->club, $t->statut_carriere, $t->statut_profil], ';', escape: '');
                 }
             });
             fclose($out);
