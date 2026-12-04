@@ -183,7 +183,7 @@ class SecuriteTest extends TestCase
 
     public function test_la_gestion_des_comptes_exige_de_reconfirmer_son_mot_de_passe(): void
     {
-        $admin = $this->compte(['role' => 'admin', 'email' => 'admin@example.test']);
+        $admin = $this->compte(['role' => 'superadmin', 'email' => 'admin@example.test']);
 
         $this->actingAs($admin)->get(route('admin.users.index'))->assertRedirect(route('mot-de-passe.confirmer'));
         // Une création de compte sans confirmation est refusée

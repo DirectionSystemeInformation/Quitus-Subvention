@@ -95,8 +95,10 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        // Mot de passe publié (anciens comptes par défaut) ou trop faible pour la règle actuelle : à changer d'abord.
-        if (self::motDePasseAChanger($credentials['password'])) {
+        // Mot de passe temporaire (accès de secours), publié ou trop faible : à changer avant tout le reste.
+        if ($user->mot_de_passe_a_changer) {
+            $request->session()->put(\App\Http\Middleware\ExigerChangementMotDePasse::CLE, true);
+        } elseif (self::motDePasseAChanger($credentials['password'])) {
             $request->session()->put(\App\Http\Middleware\ExigerChangementMotDePasse::CLE, true);
             JournalSecurite::enregistrer('mot_de_passe_a_changer', 'critique', "{$user->name} s'est connecté avec un mot de passe public ou trop faible : changement exigé", $user);
         }

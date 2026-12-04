@@ -176,11 +176,6 @@ class FicheRenseignement extends Model
         return $total;
     }
 
-    public function totalCompetitions(): int
-    {
-        return (int) collect(array_keys(self::NIVEAUX))->sum(fn ($niveau) => $this->nombre("performance.competitions.$niveau"));
-    }
-
     public function modifiableParFederation(): bool
     {
         return in_array($this->statut, ['brouillon', 'a_corriger'], true);

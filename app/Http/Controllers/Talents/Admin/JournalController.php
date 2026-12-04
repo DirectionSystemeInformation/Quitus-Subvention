@@ -23,8 +23,14 @@ class JournalController extends Controller implements HasMiddleware
             'user_id' => ['nullable', 'integer'], 'du' => ['nullable', 'date'], 'au' => ['nullable', 'date'],
         ]);
 
+        // Administrateur métier : vue simplifiée (actions des agents, sans adresse IP ni événement du système).
+        // Super administrateur : journal complet.
+        $technique = $request->user()->isSuperAdmin();
+
         return view('suivi.admin.journal', [
+            'technique' => $technique,
             'activites' => JournalActivite::with('user')
+                ->when(! $technique, fn ($q) => $q->whereNotNull('user_id'))
                 ->when($filtres['module'] ?? null, fn ($q, $v) => $q->where('module', $v))
                 ->when($filtres['action'] ?? null, fn ($q, $v) => $q->where('action', $v))
                 ->when($filtres['user_id'] ?? null, fn ($q, $v) => $q->where('user_id', $v))
@@ -33,7 +39,7 @@ class JournalController extends Controller implements HasMiddleware
                 ->latest('created_at')->paginate(10)->withQueryString(),
             'modules' => JournalActivite::distinct()->orderBy('module')->pluck('module'),
             'actions' => JournalActivite::distinct()->orderBy('action')->pluck('action'),
-            'utilisateurs' => User::orderBy('name')->get(['id', 'name']),
+            'utilisateurs' => User::when(! $technique, fn ($q) => $q->where('role', '!=', 'superadmin'))->orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

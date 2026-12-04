@@ -33,6 +33,7 @@ class SecurityEvent extends Model
         'compte_cree' => 'Compte créé',
         'droits_modifies' => 'Droits modifiés',
         'compte_supprime' => 'Compte supprimé',
+        'acces_secours' => 'Accès de secours (compte administrateur débloqué)',
         'ip_non_autorisee' => 'Accès administrateur depuis une adresse non autorisée',
     ];
 

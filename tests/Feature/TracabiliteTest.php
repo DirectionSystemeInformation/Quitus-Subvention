@@ -32,6 +32,8 @@ class TracabiliteTest extends TestCase
 
     private User $admin;
 
+    private User $superadmin;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -56,6 +58,7 @@ class TracabiliteTest extends TestCase
         $this->dshn = $this->compte('dshn', 'Mariam Ouédraogo');
         $this->dgf = $this->compte('dgf', 'Aïcha Konaté');
         $this->admin = $this->compte('admin', 'Issouf Kaboré');
+        $this->superadmin = $this->compte('superadmin', 'Support technique');
     }
 
     private function compte(string $role, string $nom): User
@@ -91,7 +94,7 @@ class TracabiliteTest extends TestCase
 
     public function test_une_modification_de_compte_garde_les_valeurs_avant_apres_sans_le_mot_de_passe(): void
     {
-        $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => time()])
+        $this->actingAs($this->superadmin)->withSession(['auth.password_confirmed_at' => time()])
             ->put(route('admin.users.update', $this->dgf), ['name' => 'Aïcha Konaté', 'email' => 'aicha.konate@example.test', 'role' => 'dshn',
                 'password' => 'Nouveau-Mot2passe!', 'password_confirmation' => 'Nouveau-Mot2passe!'])
             ->assertSessionHasNoErrors();
@@ -166,10 +169,11 @@ class TracabiliteTest extends TestCase
         SecurityEvent::create(['type' => 'connexion_reussie', 'niveau' => 'info', 'user_id' => $this->dshn->id, 'ip' => '10.0.0.2', 'description' => 'Connexion']);
 
         $this->actingAs($this->dshn)->get('/admin/securite/export')->assertForbidden();
+        $this->actingAs($this->admin)->get('/admin/securite')->assertForbidden();
 
-        $this->actingAs($this->admin)->get(route('admin.securite.index', ['q' => 'pirate']))->assertOk()
+        $this->actingAs($this->superadmin)->get(route('admin.securite.index', ['q' => 'pirate']))->assertOk()
             ->assertSee('pirate@example.test')->assertDontSee('10.0.0.2');
-        $csv = $this->actingAs($this->admin)->get(route('admin.securite.export', ['type' => 'connexion_echouee']))->assertOk()->streamedContent();
+        $csv = $this->actingAs($this->superadmin)->get(route('admin.securite.export', ['type' => 'connexion_echouee']))->assertOk()->streamedContent();
         $this->assertStringStartsWith("\u{FEFF}Date;Heure;Niveau;Événement", $csv);
         $this->assertStringContainsString('10.0.0.9', $csv);
         $this->assertStringNotContainsString('10.0.0.2', $csv);
@@ -216,7 +220,9 @@ class TracabiliteTest extends TestCase
         $recente = $ancienne('2024-01-10 10:00:00');
 
         $this->actingAs($this->dshn)->put('/admin/historique/conservation', ['annees' => 3])->assertForbidden();
-        $this->actingAs($this->admin)->put(route('admin.activity-log.conservation'), ['annees' => 10])->assertSessionHasNoErrors();
+        // Administrateur métier : la conservation relève du super administrateur.
+        $this->actingAs($this->admin)->put(route('admin.activity-log.conservation'), ['annees' => 10])->assertForbidden();
+        $this->actingAs($this->superadmin)->put(route('admin.activity-log.conservation'), ['annees' => 10])->assertSessionHasNoErrors();
 
         $this->artisan('journal:archiver --simuler')->assertSuccessful();
         $this->assertSame(3, ActivityLog::where('causer_name', 'Ancien agent')->count());
@@ -244,9 +250,9 @@ class TracabiliteTest extends TestCase
             ->assertSee('class="market-table journal-tableau"', false)->assertSee('21–23 sur 23')
             ->assertSee('name="vue" value="tableau"', false);
 
-        $this->actingAs($this->admin)->get(route('admin.securite.index'))->assertOk()
+        $this->actingAs($this->superadmin)->get(route('admin.securite.index'))->assertOk()
             ->assertViewHas('vue', 'tableau')->assertViewHas('evenements', fn ($e) => $e->count() === 10)->assertSee('1–10 sur 23');
-        $this->actingAs($this->admin)->get(route('admin.securite.index', ['vue' => 'chronologie']))->assertOk()
+        $this->actingAs($this->superadmin)->get(route('admin.securite.index', ['vue' => 'chronologie']))->assertOk()
             ->assertSee('class="journal-liste"', false)->assertSee('Connexion 1');
     }
 }

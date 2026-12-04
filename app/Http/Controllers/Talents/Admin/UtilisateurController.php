@@ -33,13 +33,15 @@ class UtilisateurController extends Controller implements HasMiddleware
             'origine' => $origine,
             'utilisateurs' => User::with('roles')
                 ->when($origine === 'talents', fn ($q) => $q->where('role', 'talents'))
-                ->when($origine === 'quitus', fn ($q) => $q->where('role', '!=', 'talents')->whereHas('roles'))
+                // Le compte du super administrateur (techniciens) n'apparaît pas aux administrateurs.
+                ->when($origine === 'quitus', fn ($q) => $q->where('role', '!=', 'talents')->whereHas('roles')
+                    ->when(! $request->user()->isSuperAdmin(), fn ($q) => $q->where('role', '!=', 'superadmin')))
                 ->when($request->query('q'), fn ($q, $v) => $q->where(fn ($q) => $q->where('name', 'like', "%$v%")
                     ->orWhere('email', 'like', "%$v%")->orWhere('federation_name', 'like', "%$v%")))
                 ->when($request->query('role'), fn ($q, $v) => $q->role($v))
                 ->when($request->query('federation_id'), fn ($q, $v) => $q->where('talent_federation_id', $v))
                 ->orderBy('name')->paginate(10)->withQueryString(),
-            'roles' => Role::orderBy('name')->pluck('name'),
+            'roles' => Role::whereNotIn('name', RoleController::PROTEGES)->orderBy('name')->pluck('name'),
             'federations' => Federation::orderBy('sigle')->get(),
         ]);
     }
@@ -110,7 +112,7 @@ class UtilisateurController extends Controller implements HasMiddleware
     {
         return view('suivi.admin.utilisateurs.form', [
             'u' => $user,
-            'roles' => Role::where('name', '!=', 'Super administrateur')->orderBy('name')->pluck('name'),
+            'roles' => Role::whereNotIn('name', RoleController::PROTEGES)->orderBy('name')->pluck('name'),
             'federations' => Federation::orderBy('sigle')->get(),
         ]);
     }
@@ -125,7 +127,7 @@ class UtilisateurController extends Controller implements HasMiddleware
             'talent_federation_id' => ['nullable', Rule::exists('talent_federations', 'id')],
             'password' => [$user ? 'nullable' : 'required', 'confirmed', Password::defaults()],
             'roles' => ['array'],
-            'roles.*' => [Rule::exists('talent_roles', 'name'), Rule::notIn(['Super administrateur'])],
+            'roles.*' => [Rule::exists('talent_roles', 'name'), Rule::notIn(RoleController::PROTEGES)],
         ]);
         unset($donnees['roles']);
 

@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'mot-de-passe.confirme' => \App\Http\Middleware\ConfirmerMotDePasse::class,
             // Exports tracés dans le journal d'activité (qui a exporté quoi, avec quels filtres).
             'journal.export' => \App\Http\Middleware\TracerExport::class,
+            // Actions techniques retirées à l'administrateur métier (export du journal, rapport d'audit).
+            'refuser.admin.metier' => \App\Http\Middleware\RefuserAdminMetier::class,
         ]);
 
         // The framework default sends an already-authenticated user to the
@@ -34,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\EnsureCompteActif::class,
             \App\Http\Middleware\ExigerChangementMotDePasse::class,
             \App\Http\Middleware\SecurityHeaders::class,
+            // Super administrateur : écrans métier en consultation seule (dépannage).
+            \App\Http\Middleware\ConsultationSuperAdmin::class,
         ]);
 
         // Proxys de confiance (HTTPS terminé en amont) : lus dans config/trustedproxy.php (TRUSTED_PROXIES).

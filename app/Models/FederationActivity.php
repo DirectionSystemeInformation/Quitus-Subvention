@@ -68,15 +68,6 @@ class FederationActivity extends Model
         return ['prefix' => $this->axe_label, 'description' => null];
     }
 
-    public function dateRangeLabel(): ?string
-    {
-        if ($this->date_debut && $this->date_fin && ! $this->date_debut->isSameDay($this->date_fin)) {
-            return $this->date_debut->format('d/m/Y').' – '.$this->date_fin->format('d/m/Y');
-        }
-
-        return optional($this->date_debut ?? $this->date_fin)->format('d/m/Y');
-    }
-
     public function user()
     {
         return $this->belongsTo(User::class);

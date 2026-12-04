@@ -656,10 +656,11 @@ final class Statistiques
         return ['indicateurs' => $indicateurs, 'tableaux' => $tableaux];
     }
 
-    /** Statistiques de la plateforme (administration). */
+    /** Statistiques de la plateforme (super administrateur). */
     public static function plateforme(): array
     {
-        $roles = ['federation' => 'Fédérations', 'dshn' => 'DSHN', 'dgf' => 'DGF', 'dg' => 'DG', 'comite_arbitrage' => 'Comité', 'ministre' => 'Ministre', 'admin' => 'Administration', 'talents' => 'Suivi des talents'];
+        $roles = ['federation' => 'Fédérations', 'dshn' => 'DSHN', 'dgf' => 'DGF', 'dg' => 'DG', 'comite_arbitrage' => 'Comité', 'ministre' => 'Ministre',
+            'admin' => 'Administration', 'superadmin' => 'Super administrateur', 'talents' => 'Suivi des talents'];
         $parRole = User::selectRaw('role, COUNT(*) as total')->groupBy('role')->pluck('total', 'role');
         $statuts = User::where('role', 'federation')->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
 
@@ -671,17 +672,19 @@ final class Statistiques
         $moisJournal = collect(range(11, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i));
         $journal = ActivityLog::where('created_at', '>=', $moisJournal->first())->get(['created_at'])->countBy(fn ($l) => $l->created_at->format('Y-m'));
 
+        $kpis = [
+            ['Comptes', User::count(), 'bi-people', 'green', route('admin.users.index')],
+            ['Fédérations actives', (int) $statuts->get('active', 0), 'bi-building-check', 'green', route('admin.federations.index', ['statut' => 'active'])],
+            ['Comptes à valider', (int) $statuts->get('pending', 0), 'bi-person-plus', 'gold', route('admin.federations.index', ['statut' => 'pending'])],
+            ['Connexions (30 j)', (int) $connexions->sum(), 'bi-box-arrow-in-right', 'blue', route('admin.securite.index')],
+            ['Échecs de connexion (30 j)', SecurityEvent::whereIn('type', ['connexion_echouee', 'connexion_bloquee'])->where('created_at', '>=', $debut)->count(), 'bi-shield-exclamation', 'red', route('admin.securite.index')],
+            ['Actions (30 j)', ActivityLog::where('created_at', '>=', $debut)->count(), 'bi-activity', 'violet', route('admin.activity-log.index')],
+            ['Documents déposés', Report::where('status', '!=', 'brouillon')->count(), 'bi-file-earmark-text', 'gold', null],
+            ['Justifications transmises', FederationActivity::whereNotNull('submitted_at')->count(), 'bi-paperclip', 'blue', route('dgf.activities.index')],
+        ];
+
         return [
-            'kpis' => [
-                ['Comptes', User::count(), 'bi-people', 'green', route('admin.users.index')],
-                ['Fédérations actives', (int) $statuts->get('active', 0), 'bi-building-check', 'green', route('admin.federations.index', ['statut' => 'active'])],
-                ['Comptes à valider', (int) $statuts->get('pending', 0), 'bi-person-plus', 'gold', route('admin.federations.index', ['statut' => 'pending'])],
-                ['Connexions (30 j)', (int) $connexions->sum(), 'bi-box-arrow-in-right', 'blue', route('admin.securite.index')],
-                ['Échecs de connexion (30 j)', SecurityEvent::whereIn('type', ['connexion_echouee', 'connexion_bloquee'])->where('created_at', '>=', $debut)->count(), 'bi-shield-exclamation', 'red', route('admin.securite.index')],
-                ['Actions (30 j)', ActivityLog::where('created_at', '>=', $debut)->count(), 'bi-activity', 'violet', route('admin.activity-log.index')],
-                ['Documents déposés', Report::where('status', '!=', 'brouillon')->count(), 'bi-file-earmark-text', 'gold', null],
-                ['Justifications transmises', FederationActivity::whereNotNull('submitted_at')->count(), 'bi-paperclip', 'blue', route('dgf.activities.index')],
-            ],
+            'kpis' => $kpis,
             'roles' => [
                 'labels' => collect($roles)->filter(fn ($l, $r) => $parRole->has($r))->values()->all(),
                 'valeurs' => collect($roles)->keys()->filter(fn ($r) => $parRole->has($r))->map(fn ($r) => (int) $parRole->get($r))->values()->all(),

@@ -35,7 +35,7 @@ class SauvegardeTest extends TestCase
             'sauvegarde.dossier' => $this->racine.'/sauvegardes',
             'sauvegarde.fichiers' => [$this->racine.'/pieces/private', $this->racine.'/pieces/public'],
         ]);
-        $this->admin = User::create(['name' => 'Administrateur', 'email' => 'admin@example.test', 'password' => 'Test-only-password', 'role' => 'admin', 'status' => 'active']);
+        $this->admin = User::create(['name' => 'Administrateur', 'email' => 'admin@example.test', 'password' => 'Test-only-password', 'role' => 'superadmin', 'status' => 'active']);
     }
 
     protected function tearDown(): void
@@ -128,6 +128,7 @@ class SauvegardeTest extends TestCase
         $etat = Sauvegarde::etat();
         $this->assertSame('echec', $etat['alerte']);
         $this->assertStringStartsWith('La sauvegarde du '.now()->format('d/m/Y'), Sauvegarde::messageAlerte($etat));
+        $this->assertStringNotContainsString($this->racine, Sauvegarde::messageAlerte($etat)); // la cause technique reste dans le journal du serveur
         $this->assertSame([], Sauvegarde::copiesBase());
         $this->assertSame([], glob($this->racine.'/sauvegardes/base/*.partiel'));
         Notification::assertSentTo($this->admin, AvisPlateforme::class,
@@ -147,15 +148,16 @@ class SauvegardeTest extends TestCase
 
         $this->actingAs($this->admin)->post(route('admin.sauvegardes.store'))
             ->assertRedirect(route('admin.sauvegardes.index'))
-            ->assertSessionHas('status', fn (string $message) => str_starts_with($message, 'Sauvegarde faite en'));
+            ->assertSessionHas('status', fn (string $message) => str_starts_with($message, 'Sauvegarde terminée'));
         $copies = Sauvegarde::copiesBase();
         $this->assertCount(1, $copies);
-        $this->assertDatabaseHas('activity_logs', ['causer_id' => $this->admin->id, 'description' => 'a lancé une sauvegarde de la plateforme ('.$copies[0]['fichier'].')']);
+        $this->assertDatabaseHas('activity_logs', ['causer_id' => $this->admin->id, 'description' => 'a lancé une sauvegarde de la plateforme']);
 
         $this->actingAs($this->admin)->get(route('admin.sauvegardes.index'))->assertOk()
             ->assertDontSee('Aucune sauvegarde n’a encore été faite', false)
-            ->assertSee($copies[0]['fichier'])
-            ->assertSee($this->racine.'/sauvegardes');
+            ->assertSee('Copie complète des données')
+            ->assertDontSee($copies[0]['fichier'])            // ni nom de fichier
+            ->assertDontSee($this->racine);                   // ni chemin du serveur
     }
 
     public function test_alerte_du_tableau_de_bord_de_l_administrateur(): void

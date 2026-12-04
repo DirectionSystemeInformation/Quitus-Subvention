@@ -30,6 +30,9 @@
         $isUserCreation = old('_creation') === 'user';
     @endphp
 
+    {{-- Accès de secours aux comptes des administrateurs métier. --}}
+    @include('dshn.partials.comptes-secours')
+
     {{-- Forms live outside the table markup (a <form> is not a valid child of <tbody>/<tr>);
          inputs inside the table cells reference them via the HTML `form="..."` attribute. --}}
     @foreach ($users as $user)

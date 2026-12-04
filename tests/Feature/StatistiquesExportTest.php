@@ -135,7 +135,8 @@ class StatistiquesExportTest extends TestCase
 
     public function test_l_export_de_la_plateforme_est_reserve_a_l_administration(): void
     {
-        $this->actingAs($this->agent('admin'))->get(route('admin.plateforme.export', ['format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->actingAs($this->agent('superadmin'))->get(route('admin.plateforme.export', ['format' => 'pdf']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->actingAs($this->agent('admin'))->get(route('admin.plateforme.export', ['format' => 'pdf']))->assertForbidden();
         $this->actingAs($this->agent('dshn'))->get('/admin/statistiques-plateforme/export?format=xlsx')->assertForbidden();
     }
 

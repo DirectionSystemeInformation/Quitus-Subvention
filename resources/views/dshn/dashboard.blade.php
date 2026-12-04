@@ -68,10 +68,12 @@
             </div>
         </section>
 
-        <section class="dash-card span-5" aria-labelledby="categoriesTitle">
+        @php($voirJournal = ! auth()->user()->isAdminMetier())
+        <section @class(['dash-card', 'span-5' => $voirJournal, 'span-12' => ! $voirJournal]) aria-labelledby="categoriesTitle">
             <div class="dash-card-header"><h2 id="categoriesTitle">Fédérations par catégorie</h2>@if ($tdb['categories']['campagne'])<small>Campagne {{ $tdb['categories']['campagne'] }}</small>@endif</div>
             <div class="dash-card-body">@include('tableau-de-bord._graphique', ['id' => 'g_categories', 'type' => 'bar', 'd' => $tdb['categories'], 'serie' => 'Fédérations', 'hauteur' => 250, 'couleurs' => $tdb['categories']['couleurs']])</div>
         </section>
+        @if ($voirJournal)
         <section class="dash-card span-7" aria-labelledby="journalTitle">
             <div class="dash-card-header"><h2 id="journalTitle">Activité récente</h2>@if ($tdb['journalUrl'])<a href="{{ $tdb['journalUrl'] }}">Journal complet</a>@endif</div>
             <div class="dash-card-body">
@@ -84,6 +86,7 @@
                 </ul>
             </div>
         </section>
+        @endif
     </div>
 
     @include('tableau-de-bord._scripts')

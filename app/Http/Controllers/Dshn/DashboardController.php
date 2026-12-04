@@ -83,8 +83,9 @@ class DashboardController extends Controller
 
         // Fédérations à suivre : recalculé à chaque ouverture ; une erreur de calcul ne bloque pas le tableau de bord.
         $aSuivre = rescue(fn () => FederationsASuivre::liste(), collect());
-        // Administrateur : alerte quand les sauvegardes de la nuit ne se font pas (échec, retard, jamais faites).
-        $sauvegarde = $isAdmin ? rescue(fn () => \App\Support\Sauvegarde::etat(), null, false) : null;
+        // Super administrateur : alerte quand les sauvegardes de la nuit ne se font pas (échec, retard, jamais faites).
+        // L'administrateur métier ne la voit pas : les sauvegardes relèvent des techniciens.
+        $sauvegarde = Auth::user()->isSuperAdmin() ? rescue(fn () => \App\Support\Sauvegarde::etat(), null, false) : null;
 
         return view('dshn.dashboard', compact('stats', 'reportsTotal', 'activitiesTotal', 'actionItems', 'isAdmin', 'tdb', 'aSuivre', 'sauvegarde'));
     }
