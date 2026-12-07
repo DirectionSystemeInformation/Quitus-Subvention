@@ -1674,3 +1674,8 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .platform-app .dash-alerte-sauvegarde { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .platform-app .table-responsive table.sauvegardes-copies { min-width: 0; width: 100%; }
 .platform-app .sauvegardes-copies td:last-child, .platform-app .sauvegardes-copies th:last-child { text-align: right; white-space: nowrap; }
+
+/* PDF de l'arrêté de validation (liste des fédérations, fiche, validation du compte) */
+.arrete-pdf { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px solid var(--brand-200, #b9dcc8); border-radius: 999px; background: var(--brand-50, #eef7f1); color: var(--brand-700, #006233); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; text-decoration: none; vertical-align: 1px; }
+.arrete-pdf:hover, .arrete-pdf:focus-visible { background: var(--brand-600, #007a3d); border-color: var(--brand-600, #007a3d); color: #fff; }
+.arrete-absent { margin-left: 6px; color: var(--warning-strong, #92400e); font-size: 12px; }

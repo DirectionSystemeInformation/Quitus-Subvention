@@ -210,6 +210,7 @@ return [
         'federation_name' => 'nom de la fédération',
         'arrete_numero' => 'numéro d’arrêté',
         'arrete_date' => 'date de l’arrêté',
+        'arrete_fichier' => 'PDF de l’arrêté',
         'ids' => 'fédérations sélectionnées',
         'ids.*' => 'fédération sélectionnée',
         'rejection_reason' => 'motif du rejet',

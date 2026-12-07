@@ -10,6 +10,8 @@ use App\Support\PeriodeSaisie;
 use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -66,6 +68,16 @@ class FederationController extends Controller
         $evolution = \App\Support\EvolutionFederation::pour($federation, (int) (\App\Models\Campaign::max('annee_n1') ?? now()->year));
 
         return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus', 'evolution'));
+    }
+
+    /** PDF de l'arrêté de validation du MSJE joint à la demande de compte, ouvert dans le navigateur. */
+    public function arrete(User $federation)
+    {
+        abort_unless($federation->role === 'federation' && $federation->arrete_fichier, 404);
+        abort_unless(Storage::disk('local')->exists($federation->arrete_fichier), 404, 'Le fichier demandé est introuvable.');
+
+        return Storage::disk('local')->response($federation->arrete_fichier, 'Arrete-'.Str::slug($federation->federation_name).'.pdf',
+            ['Content-Type' => 'application/pdf']);
     }
 
     public function validate_(User $federation)
@@ -148,7 +160,17 @@ class FederationController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($federation->id)],
             'status' => ['required', Rule::in(['pending', 'active', 'rejected'])],
             'password' => ['nullable', 'confirmed', Password::defaults()],
+            // Remplacement du PDF de l'arrêté (pièce erronée, compte créé avant que le PDF soit demandé).
+            'arrete_fichier' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+        ], [
+            'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
+            'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
         ]);
+        $ancienArrete = null;
+        if ($request->hasFile('arrete_fichier')) {
+            $ancienArrete = $federation->arrete_fichier;
+            $federation->arrete_fichier = $request->file('arrete_fichier')->store(User::DOSSIER_ARRETES, 'local');
+        }
 
         $changes = [];
         if ($federation->federation_name !== $data['federation_name']) $changes[] = 'dénomination de la fédération';
@@ -157,6 +179,7 @@ class FederationController extends Controller
         if ($federation->email !== $data['email']) $changes[] = 'email';
         if ($federation->status !== $data['status']) $changes[] = 'statut';
         if (! empty($data['password'])) $changes[] = 'mot de passe';
+        if ($request->hasFile('arrete_fichier')) $changes[] = $ancienArrete ? "PDF de l'arrêté remplacé" : "PDF de l'arrêté joint";
 
         $federation->name = $data['federation_name'];
         $federation->federation_name = $data['federation_name'];
@@ -175,6 +198,9 @@ class FederationController extends Controller
 
         $modifications = ActivityLog::modifications($federation, ['federation_name' => 'Dénomination', 'arrete_numero' => "Numéro de l'arrêté", 'arrete_date' => "Date de l'arrêté", 'email' => 'E-mail', 'status' => 'Statut', 'password' => 'Mot de passe']);
         $federation->save();
+        if ($ancienArrete) {
+            Storage::disk('local')->delete($ancienArrete);
+        }
 
         if (! empty($changes)) {
             ActivityLog::record(
@@ -197,6 +223,9 @@ class FederationController extends Controller
         $name = $federation->federation_name;
         $id = $federation->id;
         $federation->delete();
+        if ($federation->arrete_fichier) {
+            Storage::disk('local')->delete($federation->arrete_fichier);
+        }
 
         ActivityLog::record('deleted', "a supprimé le compte de {$name}", $id, $name, sujet: $federation);
 

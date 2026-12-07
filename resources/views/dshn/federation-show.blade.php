@@ -42,6 +42,11 @@
         </h1>
         <p class="fed-arrete">
             <strong>Arrêté n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}
+            @if ($federation->arrete_fichier)
+                · <a class="table-link" href="{{ role_route('federations.arrete', $federation) }}" target="_blank" rel="noopener">Voir le PDF de l’arrêté</a>
+            @else
+                · <span class="arrete-absent">PDF de l’arrêté non joint</span>
+            @endif
         </p>
         <p>{{ $federation->email }} · inscrite le {{ $federation->created_at->format('d/m/Y') }}</p>
         @if ($federation->status === 'rejected' && $federation->rejection_reason)
@@ -74,7 +79,13 @@
                 <h2 class="card-title">Validation du compte</h2>
             </div>
             <p class="strength-text">Vérifiez l’arrêté avant de valider : <strong>n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}.</p>
+            @unless ($federation->arrete_fichier)
+                <p class="notice notice-warning">Demande faite avant que le PDF de l’arrêté soit demandé : obtenez-le auprès de la fédération, puis joignez-le dans « Modifier le compte » ci-dessous.</p>
+            @endunless
             <div class="btn-group">
+                @if ($federation->arrete_fichier)
+                    <a class="btn" href="{{ role_route('federations.arrete', $federation) }}" target="_blank" rel="noopener"><x-ui-icon name="eye" /> Ouvrir le PDF de l’arrêté</a>
+                @endif
                 <form method="POST" action="{{ role_route('federations.validate', $federation) }}">
                     @csrf
                     <button type="submit" class="btn primary">Valider le compte</button>
@@ -264,7 +275,7 @@
             <div class="card-header">
                 <h2 class="card-title">Modifier le compte</h2>
             </div>
-            <form method="POST" action="{{ role_route('federations.update', $federation) }}" class="form-grid">
+            <form method="POST" action="{{ role_route('federations.update', $federation) }}" class="form-grid" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <div class="form-group">
@@ -278,6 +289,11 @@
                 <div class="form-group">
                     <label class="form-label" for="fedArreteDate">Date de l’arrêté</label>
                     <input type="date" id="fedArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date', optional($federation->arrete_date)->format('Y-m-d')) }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fedArreteFichier">{{ $federation->arrete_fichier ? 'Remplacer le PDF de l’arrêté' : 'Joindre le PDF de l’arrêté' }} (facultatif)</label>
+                    <input type="file" id="fedArreteFichier" name="arrete_fichier" class="form-input" accept=".pdf,application/pdf" aria-describedby="fedArreteFichierAide">
+                    <small id="fedArreteFichierAide" class="form-hint">PDF, 5 Mo maximum.</small>
                 </div>
                 <div class="form-group">
                     <label class="form-label">E-mail</label>

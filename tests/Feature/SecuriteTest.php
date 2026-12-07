@@ -93,7 +93,9 @@ class SecuriteTest extends TestCase
 
     public function test_un_mot_de_passe_faible_est_refuse_a_l_inscription(): void
     {
-        $donnees = ['federation_name' => 'Fédération Test', 'arrete_numero' => '2026-001', 'arrete_date' => '2026-01-10', 'email' => 'test@example.test'];
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $donnees = ['federation_name' => 'Fédération Test', 'arrete_numero' => '2026-001', 'arrete_date' => '2026-01-10', 'email' => 'test@example.test',
+            'arrete_fichier' => \Illuminate\Http\UploadedFile::fake()->create('arrete.pdf', 120, 'application/pdf')];
 
         $this->post(route('register'), $donnees + ['password' => 'motdepasse', 'password_confirmation' => 'motdepasse'])
             ->assertSessionHasErrors('password');

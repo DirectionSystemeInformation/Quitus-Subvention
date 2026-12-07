@@ -1031,6 +1031,9 @@ https://templatemo.com/tm-609-crypto-vault
                 if (field.type === 'file') {
                     if (field.hasAttribute('required') && field.files.length === 0) {
                         message = 'Veuillez sélectionner un fichier.';
+                    } else if (field.dataset.maxMo && Array.from(field.files).some(function (f) { return f.size > parseFloat(field.dataset.maxMo) * 1024 * 1024; })) {
+                        // Taille vérifiée avant l'envoi : inutile de téléverser un fichier qui sera refusé.
+                        message = 'Le fichier dépasse ' + field.dataset.maxMo + ' Mo.';
                     }
                 } else if (field.hasAttribute('required') && !field.value.trim()) {
                     message = 'Ce champ est requis.';

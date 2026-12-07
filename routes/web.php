@@ -131,6 +131,7 @@ $backOfficeRoutes = function () {
 
     Route::get('/federations', [FederationController::class, 'index'])->name('federations.index');
     Route::get('/federations/{federation}', [FederationController::class, 'show'])->name('federations.show');
+    Route::get('/federations/{federation}/arrete', [FederationController::class, 'arrete'])->name('federations.arrete');
     Route::post('/federations/{federation}/valider', [FederationController::class, 'validate_'])->name('federations.validate');
     Route::post('/federations/valider-plusieurs', [FederationController::class, 'bulkValidate'])->name('federations.bulk-validate');
     Route::post('/federations/{federation}/rejeter', [FederationController::class, 'reject'])->name('federations.reject');

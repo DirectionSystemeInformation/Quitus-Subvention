@@ -16,7 +16,7 @@
 </head>
 <body class="auth-page">
     @php
-        $registerHasErrors = $errors->has('federation_name') || $errors->has('arrete_numero') || $errors->has('arrete_date') || $errors->has('email') || $errors->has('password_confirmation') || old('federation_name') || old('email') || request()->query('tab') === 'register';
+        $registerHasErrors = $errors->has('federation_name') || $errors->has('arrete_numero') || $errors->has('arrete_date') || $errors->has('arrete_fichier') || $errors->has('email') || $errors->has('password_confirmation') || old('federation_name') || old('email') || request()->query('tab') === 'register';
     @endphp
 
     <!-- Left Side - Branding -->
@@ -132,7 +132,7 @@
             </form>
 
             <!-- Register Form -->
-            <form class="auth-form creation-ui {{ $registerHasErrors ? 'active' : '' }}" id="registerForm" method="POST" action="{{ route('register') }}">
+            <form class="auth-form creation-ui {{ $registerHasErrors ? 'active' : '' }}" id="registerForm" method="POST" action="{{ route('register') }}" enctype="multipart/form-data">
                 @csrf
                 <p class="auth-required-hint">Tous les champs sont obligatoires. Votre demande sera examinée par la DSHN avant l'activation du compte.</p>
                 <fieldset class="creation-auth-section"><legend><span aria-hidden="true">01</span> Votre fédération</legend>
@@ -177,6 +177,20 @@
                     </div>
                     @error('arrete_date')
                         <p id="registerArreteDateError" class="field-error">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="registerArreteFichier" class="form-label">Arrêté de validation du MSJE (PDF)</label>
+                    <div class="form-input-wrapper">
+                        <svg aria-hidden="true" class="input-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+                        </svg>
+                        <input type="file" id="registerArreteFichier" name="arrete_fichier" class="form-input form-input-fichier" accept=".pdf,application/pdf" data-max-mo="5" aria-describedby="registerArreteFichierHint{{ $errors->has('arrete_fichier') ? ' registerArreteFichierError' : '' }}" @if ($errors->has('arrete_fichier')) aria-invalid="true" @endif required>
+                    </div>
+                    <p id="registerArreteFichierHint" class="form-field-hint">L’arrêté signé, scanné en PDF (5 Mo maximum). La DSHN le vérifie avant d’activer votre compte.@if ($registerHasErrors && $errors->any() && ! $errors->has('arrete_fichier')) Sélectionnez-le de nouveau : il n’est pas conservé après une erreur.@endif</p>
+                    @error('arrete_fichier')
+                        <p id="registerArreteFichierError" class="field-error">{{ $message }}</p>
                     @enderror
                 </div>
 

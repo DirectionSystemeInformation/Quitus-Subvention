@@ -85,3 +85,8 @@
     .auth-page .form-header h1 { font-size: 26px; }
     .auth-page .form-input { font-size: 16px; }
 }
+
+/* Champ fichier (PDF de l'arrêté) : même allure que les autres champs. */
+.auth-page .form-input-fichier { padding-top: 10px; padding-bottom: 10px; color: var(--ink-3, #5b6660); font-size: 14px; cursor: pointer; }
+.auth-page .form-input-fichier::file-selector-button { margin-right: 12px; padding: 7px 12px; border: 1px solid #cfd8d2; border-radius: 8px; background: #f3f6f4; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.auth-page .form-input-fichier:hover::file-selector-button { border-color: var(--brand-600, #007a3d); }

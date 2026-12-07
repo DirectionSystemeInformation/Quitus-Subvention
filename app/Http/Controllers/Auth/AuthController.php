@@ -127,20 +127,36 @@ class AuthController extends Controller
             'federation_name' => ['required', 'string', 'max:255'],
             'arrete_numero' => ['required', 'string', 'max:255', 'unique:users,arrete_numero'],
             'arrete_date' => ['required', 'date'],
+            // PDF de l'arrêté de validation du MSJE : la DSHN l'ouvre avant de valider le compte.
+            'arrete_fichier' => ['required', 'file', 'mimes:pdf', 'max:5120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
+        ], [
+            'arrete_fichier.required' => 'Joignez le PDF de l’arrêté de validation du MSJE.',
+            'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
+            'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
         ]);
 
-        $user = User::create([
-            'name' => $data['federation_name'],
-            'federation_name' => $data['federation_name'],
-            'arrete_numero' => $data['arrete_numero'],
-            'arrete_date' => $data['arrete_date'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'role' => 'federation',
-            'status' => 'pending',
-        ]);
+        // Rangé à part, hors de l'espace public ; ouvert seulement par la DSHN et l'administration.
+        $arrete = $request->file('arrete_fichier')->store(User::DOSSIER_ARRETES, 'local');
+
+        try {
+            $user = User::create([
+                'name' => $data['federation_name'],
+                'federation_name' => $data['federation_name'],
+                'arrete_numero' => $data['arrete_numero'],
+                'arrete_date' => $data['arrete_date'],
+                'arrete_fichier' => $arrete,
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+                'role' => 'federation',
+                'status' => 'pending',
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($arrete);
+
+            throw $e;
+        }
 
         ActivityLog::record(
             'created',

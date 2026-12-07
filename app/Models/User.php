@@ -15,6 +15,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
 
+    /** PDF des arrêtés de validation du MSJE joints aux demandes de compte (disque privé « local »). */
+    public const DOSSIER_ARRETES = 'federations/arretes';
+
     private ?FederationTalents $federationTalentsResolue = null;
 
     /**
@@ -31,6 +34,7 @@ class User extends Authenticatable
         'federation_name',
         'arrete_numero',
         'arrete_date',
+        'arrete_fichier',
         'rejection_reason',
         'talent_federation_id',
         'telephone',

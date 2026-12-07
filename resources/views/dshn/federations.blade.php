@@ -60,7 +60,13 @@
                         <tr>
                             <td><input type="checkbox" name="ids[]" value="{{ $federation->id }}" form="bulkValidateForm" class="js-pending-checkbox"></td>
                             <td><a href="{{ role_route('federations.show', $federation) }}" class="table-link">{{ $federation->federation_name }}</a></td>
-                            <td>{{ $federation->arrete_numero }}</td>
+                            <td>{{ $federation->arrete_numero }}
+                                @if ($federation->arrete_fichier)
+                                    <a class="arrete-pdf" href="{{ role_route('federations.arrete', $federation) }}" target="_blank" rel="noopener" title="Ouvrir le PDF de l’arrêté n° {{ $federation->arrete_numero }}">PDF</a>
+                                @else
+                                    <small class="arrete-absent">PDF non joint</small>
+                                @endif
+                            </td>
                             <td>{{ $federation->email }}</td>
                             <td>{{ $federation->created_at->format('d/m/Y') }}</td>
                             <td>
@@ -111,7 +117,11 @@
                 @forelse ($others as $federation)
                     <tr data-search-row>
                         <td><a href="{{ role_route('federations.show', $federation) }}" class="table-link">{{ $federation->federation_name }}</a></td>
-                        <td>{{ $federation->arrete_numero }}</td>
+                        <td>{{ $federation->arrete_numero }}
+                            @if ($federation->arrete_fichier)
+                                <a class="arrete-pdf" href="{{ role_route('federations.arrete', $federation) }}" target="_blank" rel="noopener" title="Ouvrir le PDF de l’arrêté n° {{ $federation->arrete_numero }}">PDF</a>
+                            @endif
+                        </td>
                         <td>{{ $federation->email }}</td>
                         <td><x-status-badge :status="$federation->status" /></td>
                         <td>{{ $federation->reports()->count() }}</td>
