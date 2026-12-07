@@ -21,8 +21,9 @@ class ExigerChangementMotDePasse
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user() && $request->session()->get(self::CLE) && ! $request->routeIs(...self::AUTORISEES)) {
-            return redirect()->route('profile.edit')->with('status',
-                'Par sécurité, choisissez un nouveau mot de passe avant de continuer : celui que vous utilisez est connu publiquement ou ne respecte plus les règles de la plateforme.');
+            return redirect()->route('profile.edit')->with('status', $request->user()->mot_de_passe_a_changer
+                ? 'Vous vous êtes connecté avec un mot de passe temporaire : choisissez votre propre mot de passe avant de continuer.'
+                : 'Par sécurité, choisissez un nouveau mot de passe avant de continuer : celui que vous utilisez est connu publiquement ou ne respecte plus les règles de la plateforme.');
         }
 
         return $next($request);

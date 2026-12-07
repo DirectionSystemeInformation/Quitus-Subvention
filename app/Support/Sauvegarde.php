@@ -129,23 +129,27 @@ final class Sauvegarde
     /** Message à montrer à l'administrateur quand les sauvegardes ne se font pas, sinon null. */
     public static function messageAlerte(array $etat): ?string
     {
-        $tache = 'Vérifiez que le serveur lance « php artisan schedule:run » chaque minute.';
+        // Texte compréhensible sans connaissance technique : le détail de l'erreur reste dans le journal du serveur.
+        $tache = 'La sauvegarde automatique ne s’est pas lancée : prévenez l’équipe technique.';
 
         return match ($etat['alerte']) {
-            'echec' => 'La sauvegarde du '.$etat['tentative']?->format('d/m/Y à H:i').' a échoué : '.$etat['erreur'],
+            'echec' => 'La sauvegarde du '.$etat['tentative']?->format('d/m/Y à H:i').' a échoué. '.self::ECHEC,
             'jamais' => 'Aucune sauvegarde n’a encore été faite. '.$tache,
             'retard' => 'La dernière sauvegarde date du '.$etat['reussite']->format('d/m/Y à H:i').'. '.$tache,
             default => null,
         };
     }
 
-    /** Avis « Sauvegarde en échec » aux administrateurs (cloche, et courriel si l'envoi est activé). */
+    /** Conduite à tenir après un échec ; la cause exacte est enregistrée dans le journal du serveur. */
+    public const ECHEC = 'Les données ne sont pas perdues, mais aucune nouvelle copie n’a été faite : prévenez l’équipe technique.';
+
+    /** Avis « Sauvegarde en échec » aux super administrateurs (cloche, et courriel si l'envoi est activé). */
     public static function avertirAdministrateurs(string $erreur): void
     {
-        rescue(fn () => Avis::envoyer(Avis::agents('admin'), new AvisPlateforme(
+        rescue(fn () => Avis::envoyer(Avis::agents('superadmin'), new AvisPlateforme(
             'sauvegarde',
             'Sauvegarde en échec',
-            'La sauvegarde du '.now()->format('d/m/Y à H:i').' a échoué : '.$erreur,
+            'La sauvegarde du '.now()->format('d/m/Y à H:i').' a échoué. '.self::ECHEC,
             route('admin.sauvegardes.index'),
             'alerte',
         )), report: false);
@@ -163,6 +167,15 @@ final class Sauvegarde
             .number_format($pieces['total'], 0, ',', ' ').' ('.self::taille($pieces['taille']).'), dont '
             .$pieces['copiees'].' '.self::pluriel($pieces['copiees'], 'copiée').' cette fois.'
             .($supprimees ? ' '.$supprimees.' '.self::pluriel($supprimees, 'ancienne copie').' de la base '.self::pluriel($supprimees, 'supprimée').'.' : '');
+    }
+
+    /** Message affiché à l'écran après « Sauvegarder maintenant » : sans détail technique. */
+    public static function resumeSimple(array $bilan): string
+    {
+        $pieces = (int) $bilan['fichiers']['total'];
+
+        return 'Sauvegarde terminée : toutes les données de la plateforme et '.number_format($pieces, 0, ',', ' ').' '
+            .self::pluriel($pieces, 'pièce').' '.self::pluriel($pieces, 'jointe').' ont été copiées.';
     }
 
     /** « 850 Ko », « 1,2 Mo », « 35 Mo ». */

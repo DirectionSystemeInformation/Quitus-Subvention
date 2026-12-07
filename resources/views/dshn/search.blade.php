@@ -9,7 +9,7 @@
 @section('content')
     <div class="page-header">
         <h1>Recherche</h1>
-        <p>Fédérations, rapports{{ auth()->user()->isAdmin() ? ' et activités' : '' }}</p>
+        <p>Fédérations, rapports et activités</p>
     </div>
 
     <form method="GET" action="{{ role_route('search.index') }}" class="topbar-search" style="max-width: 100%; margin-bottom: 24px;">
@@ -81,7 +81,7 @@
             @endif
         </div>
 
-        @if (auth()->user()->isAdmin())
+        {{-- L'agent DSHN suit les justifications depuis la fiche de la fédération ; l'administration ouvre la fiche DGF. --}}
             <div class="card">
                 <div class="card-header">
                     <h2 class="card-title">Activités ({{ $activities->count() }})</h2>
@@ -91,7 +91,7 @@
                 @else
                     <div class="transaction-list">
                         @foreach ($activities as $activity)
-                            <a href="{{ route('dgf.activities.show', $activity) }}" class="transaction-item" style="text-decoration:none; color:inherit;">
+                            <a href="{{ auth()->user()->isAdmin() ? route('dgf.activities.show', $activity) : role_route('federations.show', $activity->user).'#justificationTitre' }}" class="transaction-item" style="text-decoration:none; color:inherit;">
                                 <div class="transaction-icon transfer">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
@@ -110,6 +110,5 @@
                     </div>
                 @endif
             </div>
-        @endif
     @endif
 @endsection

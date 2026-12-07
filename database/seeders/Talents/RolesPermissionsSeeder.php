@@ -23,7 +23,8 @@ class RolesPermissionsSeeder extends Seeder
 
         // Rôles par défaut : modifiables ensuite depuis l'écran "Rôles & permissions".
         $roles = [
-            'Super administrateur' => Permission::pluck('name')->all(),
+            // Administrateur (rôle Quitus « admin ») : toutes les permissions.
+            'Administrateur' => Permission::pluck('name')->all(),
 
             'Ministère des Sports' => [
                 ...$toutVoir, 'acces.national', 'talents.valider', 'talents.exporter', 'performances.exporter',
@@ -61,6 +62,10 @@ class RolesPermissionsSeeder extends Seeder
             ],
 
             'Observateur national' => array_values(array_diff([...$toutVoir, 'acces.national'], ['medical.voir', 'journal.voir'])),
+
+            // Super administrateur de la plateforme (techniciens) : écrans métier en consultation seule
+            // pour le dépannage, et journal complet. Le suivi médical, confidentiel, reste hors de sa vue.
+            'Support technique' => array_values(array_diff([...$toutVoir, 'acces.national', 'journal.voir'], ['medical.voir'])),
         ];
 
         foreach ($roles as $nom => $permissions) {

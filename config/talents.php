@@ -32,7 +32,9 @@ return [
     // Les comptes complémentaires (role = talents) reçoivent leurs rôles depuis le portail talents.
     // Un rôle Quitus absent de cette liste (ex. dgf) n'a pas accès au portail talents.
     'correspondance_roles' => [
-        'admin' => 'Super administrateur',
+        'admin' => 'Administrateur',
+        // Super administrateur de la plateforme (techniciens) : consultation seule et journal complet.
+        'superadmin' => 'Support technique',
         'dshn' => 'Ministère des Sports',
         'federation' => 'Fédération',
         'ministre' => 'Observateur national',

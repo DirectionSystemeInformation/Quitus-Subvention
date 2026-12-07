@@ -17,7 +17,8 @@
         'downloaded' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><path d="M12 15V3"/>',
         'exported' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/>',
     ];
-    $voirIp = auth()->user()->isAdmin();
+    // Adresses IP : super administrateur seulement (la DSHN voit le journal sans elles).
+    $voirIp = auth()->user()->isSuperAdmin();
     $base = array_filter(['profil' => $filtres['profil'], 'type' => $filtres['type'], 'federation' => $filtres['federation'], 'q' => $filtres['q'] ?: null, 'vue' => $vue === 'tableau' ? 'tableau' : null]);
     $jour = function (string $date) {
         $d = \Illuminate\Support\Carbon::parse($date);
@@ -37,7 +38,7 @@
     <x-page-heading title="Journal d’activité" eyebrow="Traçabilité"
         description="Toutes les actions enregistrées sur la plateforme : qui a fait quoi, quand, et sur quel dossier.">
         <a class="btn" href="{{ role_route('activity-log.rapport', ['du' => $filtres['du']->format('Y-m-d'), 'au' => $filtres['au']->format('Y-m-d')]) }}" title="Synthèse de la période en PDF, à remettre à un contrôleur"><x-ui-icon name="file" /> Rapport d’audit (PDF)</a>
-        <a class="btn" href="{{ role_route('activity-log.export', request()->query()) }}"><x-ui-icon name="download" /> Exporter (Excel)</a>
+            <a class="btn" href="{{ role_route('activity-log.export', request()->query()) }}"><x-ui-icon name="download" /> Exporter (Excel)</a>
     </x-page-heading>
 
     <form method="GET" action="{{ role_route('activity-log.index') }}" class="card journal-filtres" role="search">
@@ -163,11 +164,11 @@
         @endif
     </section>
 
-    @if (auth()->user()->isAdmin())
+    @if (auth()->user()->isSuperAdmin())
         <section class="card journal-conservation" aria-labelledby="conservationTitre">
             <h2 id="conservationTitre" class="card-title">Conservation et archives</h2>
-            <p class="form-hint">Le journal reste consultable ici pendant la durée choisie. Au-delà, il est archivé chaque mois dans un fichier
-                compressé par année (dossier <code>storage/app/private/archives/journal-activite</code> du serveur), puis retiré de la base. Rien n’est perdu.</p>
+            <p class="form-hint">Le journal reste consultable ici pendant la durée choisie. Au-delà, il est mis aux archives
+                sur le serveur (une archive par année), puis retiré de cet écran. Rien n’est perdu : l’équipe technique peut le retrouver.</p>
             <form method="POST" action="{{ route('admin.activity-log.conservation') }}" class="btn-group" style="align-items: flex-end;">
                 @csrf
                 @method('PUT')
@@ -181,7 +182,7 @@
             </form>
             @if ($conservation['archives'])
                 <p class="form-hint" style="margin-top: 12px;">Archives produites :
-                    @foreach ($conservation['archives'] as $archive){{ $archive['fichier'] }} ({{ number_format($archive['taille'] / 1024, 0, ',', ' ') }} Ko)@if (! $loop->last), @endif @endforeach</p>
+                    @foreach ($conservation['archives'] as $archive){{ preg_match('/(\d{4})/', $archive['fichier'], $an) ? 'année '.$an[1] : 'archive' }} ({{ number_format($archive['taille'] / 1024, 0, ',', ' ') }} Ko)@if (! $loop->last), @endif @endforeach</p>
             @endif
         </section>
     @endif

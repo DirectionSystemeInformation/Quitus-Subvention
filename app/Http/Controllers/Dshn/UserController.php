@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -113,6 +114,27 @@ class UserController extends Controller
         }
 
         return back()->with('status', 'Compte mis à jour.');
+    }
+
+    /**
+     * Accès de secours (super administrateur) : réactive le compte d'un administrateur métier, ferme
+     * ses sessions et lui attribue un mot de passe temporaire, à changer à sa prochaine connexion.
+     */
+    public function secours(User $user)
+    {
+        abort_unless($user->isAdminMetier(), 404);
+
+        $motDePasse = Str::password(13).'aA1';
+        $etaitActif = $user->isActive();
+        $user->forceFill(['status' => 'active', 'password' => Hash::make($motDePasse), 'mot_de_passe_a_changer' => true])->save();
+        \App\Support\SessionsUtilisateur::fermerAutres($user);
+
+        \App\Support\JournalSecurite::enregistrer('acces_secours', 'critique',
+            "Accès de secours : compte {$user->email} débloqué et mot de passe temporaire attribué".($etaitActif ? '' : ' (compte réactivé)'),
+            Auth::user(), ['compte_id' => $user->id]);
+        ActivityLog::record('updated', "a débloqué le compte de {$user->name} (accès de secours)", $user->id, $user->name, sujet: $user);
+
+        return back()->with('secours', ['nom' => $user->name, 'mot_de_passe' => $motDePasse]);
     }
 
     public function destroy(User $user)

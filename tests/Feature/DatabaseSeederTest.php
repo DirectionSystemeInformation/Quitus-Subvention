@@ -29,7 +29,7 @@ class DatabaseSeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         // Rôles et listes de référence du portail.
-        foreach (['Super administrateur', 'Ministère des Sports', 'Fédération', 'Observateur national'] as $role) {
+        foreach (['Administrateur', 'Ministère des Sports', 'Fédération', 'Observateur national'] as $role) {
             $this->assertTrue(Role::where('name', $role)->exists(), "Rôle manquant : $role");
         }
         $this->assertGreaterThan(0, Referentiel::count());
@@ -37,7 +37,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame([$judo->id], Federation::pluck('user_id')->all());
         $this->assertTrue($judo->fresh()->hasRole('Fédération'));
         $this->assertTrue(User::where('email', 'dshn@sports.gov.bf')->firstOrFail()->hasRole('Ministère des Sports'));
-        $this->assertTrue(User::where('email', 'admin@sports.gov.bf')->firstOrFail()->hasRole('Super administrateur'));
+        $this->assertTrue(User::where('email', 'admin@sports.gov.bf')->firstOrFail()->hasRole('Administrateur'));
         // Aucune donnée fictive : pas d'athlète.
         $this->assertSame(0, \Illuminate\Support\Facades\DB::table('talents')->count());
 

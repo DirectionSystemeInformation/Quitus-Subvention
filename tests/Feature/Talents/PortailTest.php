@@ -56,7 +56,7 @@ class PortailTest extends TestCase
 
     public function test_les_roles_du_ministere_sont_relies_automatiquement(): void
     {
-        foreach (['admin' => 'Super administrateur', 'dshn' => 'Ministère des Sports', 'ministre' => 'Observateur national',
+        foreach (['admin' => 'Administrateur', 'dshn' => 'Ministère des Sports', 'ministre' => 'Observateur national',
             'dg' => 'Observateur national', 'comite_arbitrage' => 'Observateur national'] as $role => $roleTalents) {
             $user = $this->compte($role);
             $this->connexion($user)->assertRedirect(route('portails'));

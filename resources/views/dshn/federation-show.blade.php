@@ -270,7 +270,9 @@
                 </div>
             </form>
         </section>
+    @endif
 
+    {{-- Gestion du compte : agents DSHN et administration (mêmes actions sous /dshn et /admin). --}}
         <div class="card" style="margin-bottom: 24px;">
             <div class="card-header">
                 <h2 class="card-title">Modifier le compte</h2>
@@ -331,12 +333,13 @@
                 <button type="submit" class="btn danger">Supprimer ce compte</button>
             </form>
         </div>
-    @endif
 
     <div class="card">
         <div class="card-header">
             <h2 class="card-title">Historique</h2>
-            <a class="btn" href="{{ role_route('activity-log.index', ['federation' => $federation->id, 'periode' => 'tout']) }}">Tout l’historique dans le journal</a>
+            @unless (auth()->user()->isAdminMetier())
+                <a class="btn" href="{{ role_route('activity-log.index', ['federation' => $federation->id, 'periode' => 'tout']) }}">Tout l’historique dans le journal</a>
+            @endunless
         </div>
         @if ($logs->isEmpty())
             <x-empty-state icon="clock" title="Aucune action enregistrée pour cette fédération." />

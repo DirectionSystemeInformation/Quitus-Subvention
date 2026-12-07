@@ -39,6 +39,7 @@ class ActivityLogController extends Controller
         'comite_arbitrage' => 'Comité d’arbitrage',
         'ministre' => 'Cabinet du ministre',
         'admin' => 'Administration',
+        'superadmin' => 'Super administrateur',
     ];
 
     public function index(Request $request)
@@ -59,7 +60,7 @@ class ActivityLogController extends Controller
             'profils' => self::PROFILS,
             'types' => ActivityLog::TYPES,
             'vue' => $request->query('vue') === 'tableau' ? 'tableau' : 'chronologie',
-            'conservation' => ['annees' => ConservationJournal::annees(), 'archives' => $request->user()->isAdmin() ? ConservationJournal::archives() : []],
+            'conservation' => ['annees' => ConservationJournal::annees(), 'archives' => $request->user()->isSuperAdmin() ? ConservationJournal::archives() : []],
             'federations' => User::where('role', 'federation')->orderBy('federation_name')->pluck('federation_name', 'id'),
         ]);
     }
@@ -133,14 +134,17 @@ class ActivityLogController extends Controller
     /** Filtres validés ; période par défaut : les 30 derniers jours. */
     private function filtres(Request $request): array
     {
+        $profils = [...array_keys(self::PROFILS), 'systeme'];
+        $actions = array_keys(self::ACTIONS);
+        $types = array_keys(ActivityLog::TYPES);
         $data = $request->validate([
             'du' => ['nullable', 'date'],
             'au' => ['nullable', 'date'],
             'periode' => ['nullable', 'in:jour,7,30,90,tout'],
-            'profil' => ['nullable', 'in:'.implode(',', array_keys(self::PROFILS)).',systeme'],
-            'action' => ['nullable', 'in:'.implode(',', array_keys(self::ACTIONS))],
+            'profil' => ['nullable', 'in:'.implode(',', $profils)],
+            'action' => ['nullable', 'in:'.implode(',', $actions)],
             'q' => ['nullable', 'string', 'max:150'],
-            'type' => ['nullable', 'in:'.implode(',', array_keys(ActivityLog::TYPES))],
+            'type' => ['nullable', 'in:'.implode(',', $types)],
             'federation' => ['nullable', 'integer'],
         ]);
 

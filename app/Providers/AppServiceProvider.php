@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Portail « Suivi des talents » : le super administrateur passe toutes les permissions talents.
-        Gate::before(fn (User $user) => $user->hasRole('Super administrateur') ? true : null);
+        Gate::before(fn (User $user) => $user->hasRole('Administrateur') ? true : null);
 
         // Politique de mot de passe, appliquée partout (inscription, profil, réinitialisation, comptes créés
         // par l'administration) : 10 caractères minimum, majuscule, minuscule, chiffre et symbole.

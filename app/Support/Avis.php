@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Campaign;
 use App\Models\CampaignAllocation;
 use App\Models\FederationActivity;
 use App\Models\FicheRenseignement;
@@ -208,6 +209,29 @@ final class Avis
             'La DSHN a ouvert exceptionnellement '.$quoi
                 .($ouverture->expires_on ? ' jusqu’au '.$ouverture->expires_on->format('d/m/Y') : '').'. Motif : '.$ouverture->motif,
             $activites ? route('activities.index') : route('documents.index', ['type' => $ouverture->type, 'annee' => $ouverture->year]),
+            'succes',
+        ));
+    }
+
+    // ---------------------------------------------------------------- Campagne et comptes
+
+    /**
+     * Passage de main dans le circuit de la campagne : avis aux acteurs du rôle qui doit agir
+     * (DG, Comité d'arbitrage, Ministre ou DSHN).
+     */
+    public static function campagneTransmise(Campaign $campagne, string $role, string $titre, string $message, string $ton = 'info'): void
+    {
+        self::envoyer(self::agents($role), new AvisPlateforme('campagne', $titre, $message, route('campagnes.show', $campagne), $ton));
+    }
+
+    /** Compte d'une fédération validé par la DSHN : avis (et courriel si activé) à la fédération. */
+    public static function compteValide(User $federation): void
+    {
+        self::envoyer($federation, new AvisPlateforme(
+            'compte',
+            'Compte validé',
+            'La DSHN a validé votre compte : vous pouvez déposer vos rapports et programmes sur la plateforme.',
+            route('dashboard'),
             'succes',
         ));
     }

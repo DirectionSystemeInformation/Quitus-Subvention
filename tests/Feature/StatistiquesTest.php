@@ -133,12 +133,13 @@ class StatistiquesTest extends TestCase
             ->assertSeeInOrder(['Classement de la campagne 2027', 'Fédération Burkinabè de Judo', '72', 'B1', '500 000 FCFA', 'Délivré'])
             ->assertSeeInOrder(['Bilan d’exécution 2026', 'Fédération Burkinabè de Judo', '80 %'], false);
 
-        // Statistiques de la plateforme : administration seulement.
+        // Statistiques de la plateforme : super administrateur seulement.
         $this->get(route('admin.plateforme'))->assertForbidden();
         $admin = $this->agent('admin');
-        $this->actingAs($admin)->get(route('admin.plateforme', ['vue' => 'graphiques']))
+        $this->actingAs($admin)->get(route('admin.plateforme'))->assertForbidden();
+        $this->actingAs($this->agent('superadmin'))->get(route('admin.plateforme', ['vue' => 'graphiques']))
             ->assertOk()->assertSee('Statistiques de la plateforme')->assertSee('Connexions réussies par jour')->assertSee('Comptes par profil');
-        $this->get(route('admin.statistiques', ['annee' => 2027]))->assertOk();
+        $this->actingAs($admin)->get(route('admin.statistiques', ['annee' => 2027]))->assertOk();
 
         // La DGF n'accède pas aux statistiques DSHN.
         $this->actingAs($this->agent('dgf'))->get(route('dshn.statistiques'))->assertForbidden();

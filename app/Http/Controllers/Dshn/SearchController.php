@@ -39,16 +39,14 @@ class SearchController extends Controller
                 ->limit(20)
                 ->get();
 
-            if (auth()->user()->isAdmin()) {
-                $activities = FederationActivity::with('user')
-                    ->where(function ($q) use ($query) {
-                        $q->where('designation', 'like', "%{$query}%")
-                            ->orWhereHas('user', fn ($uq) => $uq->where('federation_name', 'like', "%{$query}%"));
-                    })
-                    ->latest()
-                    ->limit(20)
-                    ->get();
-            }
+            $activities = FederationActivity::with('user')
+                ->where(function ($q) use ($query) {
+                    $q->where('designation', 'like', "%{$query}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('federation_name', 'like', "%{$query}%"));
+                })
+                ->latest()
+                ->limit(20)
+                ->get();
         }
 
         return view('dshn.search', compact('query', 'federations', 'reports', 'activities'));

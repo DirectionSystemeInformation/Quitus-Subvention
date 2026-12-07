@@ -25,6 +25,8 @@ class DatabaseSeeder extends Seeder
         foreach ([
             ['admin@sports.gov.bf', 'Administrateur Principal', 'admin'],
             ['dshn@sports.gov.bf', 'Agent DSHN', 'dshn'],
+            // Super administrateur (techniciens) : journaux, sécurité, sauvegardes, accès de secours ; écrans métier en consultation.
+            ['superadmin@sports.gov.bf', 'Super administrateur', 'superadmin'],
         ] as [$email, $nom, $role]) {
             if (User::where('email', $email)->exists()) {
                 continue;

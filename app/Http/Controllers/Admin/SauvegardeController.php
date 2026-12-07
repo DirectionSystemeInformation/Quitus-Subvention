@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Support\Sauvegarde;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Throwable;
@@ -25,13 +26,16 @@ class SauvegardeController extends Controller
         try {
             $bilan = Sauvegarde::lancer();
         } catch (Throwable $e) {
-            return redirect()->route('admin.sauvegardes.index')->with('sauvegarde_erreur', $e->getMessage());
+            // La cause exacte va dans le journal du serveur ; l'écran affiche un message compréhensible.
+            Log::error('Sauvegarde à la demande en échec', ['erreur' => $e->getMessage()]);
+
+            return redirect()->route('admin.sauvegardes.index')->with('sauvegarde_erreur', Sauvegarde::ECHEC);
         }
         if ($bilan === null) {
             return redirect()->route('admin.sauvegardes.index')->with('status', 'Une sauvegarde est déjà en cours : réessayez dans quelques minutes.');
         }
-        ActivityLog::record('created', 'a lancé une sauvegarde de la plateforme ('.$bilan['base']['fichier'].')', null, 'Sauvegardes');
+        ActivityLog::record('created', 'a lancé une sauvegarde de la plateforme', null, 'Sauvegardes');
 
-        return redirect()->route('admin.sauvegardes.index')->with('status', Sauvegarde::resume($bilan));
+        return redirect()->route('admin.sauvegardes.index')->with('status', Sauvegarde::resumeSimple($bilan));
     }
 }

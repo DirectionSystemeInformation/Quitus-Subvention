@@ -51,10 +51,15 @@
             </header>
 
             <div class="platform-content">
+                @if (auth()->user()?->isSuperAdmin())
+                    <div class="notice notice-info notice-consultation" role="note"><strong>Mode consultation.</strong> Compte super administrateur : les écrans métier s’ouvrent en lecture seule, pour le dépannage.</div>
+                @endif
                 @if (session('status'))
                     <div id="flashStatus" class="notice notice-success" role="status">{{ session('status') }}</div>
                 @endif
-                @if ($errors->any())
+                @if ($errors->has('consultation'))
+                    <div class="notice notice-warning" role="alert">{{ $errors->first('consultation') }}</div>
+                @elseif ($errors->any())
                     <section id="flashErrors" class="notice notice-error" role="alert" tabindex="-1" aria-labelledby="errorSummaryTitle">
                         <h2 id="errorSummaryTitle">Vérifiez les informations saisies</h2>
                         <ul>

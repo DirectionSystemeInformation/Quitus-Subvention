@@ -65,6 +65,16 @@ class AuthController extends Controller
 
         RateLimiter::clear($cleCompte);
 
+        // Identifiants exacts mais compte non actif : refus tracé au journal de sécurité.
+        if (! $user->isActive()) {
+            $etat = match (true) {
+                $user->role === 'federation' && $user->status === 'pending' => 'compte en attente de validation',
+                $user->role === 'federation' && $user->status === 'rejected' => 'demande de compte rejetée',
+                default => 'compte désactivé',
+            };
+            JournalSecurite::enregistrer('connexion_refusee', 'info', "Connexion refusée pour {$user->name} : {$etat}", $user, [], $credentials['identifiant']);
+        }
+
         if ($user->role === 'federation' && $user->status === 'pending') {
             throw ValidationException::withMessages([
                 'identifiant' => "Votre compte est en attente de validation par la DSHN : vous pourrez vous connecter dès qu’il sera activé.",
@@ -95,8 +105,10 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        // Mot de passe publié (anciens comptes par défaut) ou trop faible pour la règle actuelle : à changer d'abord.
-        if (self::motDePasseAChanger($credentials['password'])) {
+        // Mot de passe temporaire (accès de secours), publié ou trop faible : à changer avant tout le reste.
+        if ($user->mot_de_passe_a_changer) {
+            $request->session()->put(\App\Http\Middleware\ExigerChangementMotDePasse::CLE, true);
+        } elseif (self::motDePasseAChanger($credentials['password'])) {
             $request->session()->put(\App\Http\Middleware\ExigerChangementMotDePasse::CLE, true);
             JournalSecurite::enregistrer('mot_de_passe_a_changer', 'critique', "{$user->name} s'est connecté avec un mot de passe public ou trop faible : changement exigé", $user);
         }

@@ -28,7 +28,7 @@
         <form method="POST" action="{{ route('suivi.roles.update', $role) }}" class="card">
             @csrf @method('PUT')
             <div class="card-header d-flex align-items-center">Permissions : {{ $role->name }}
-                @if ($role->name === 'Super administrateur')<span class="badge text-bg-secondary ms-2">verrouillé</span>@endif
+                @if (in_array($role->name, \App\Http\Controllers\Talents\Admin\RoleController::PROTEGES, true))<span class="badge text-bg-secondary ms-2">verrouillé</span>@endif
             </div>
             <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
                 <thead class="table-light"><tr><th>Module</th><th>Droits</th><th class="text-end">Tout</th></tr></thead>
@@ -50,7 +50,7 @@
                 @endforeach
                 </tbody>
             </table></div>
-            @unless ($role->name === 'Super administrateur')
+            @unless (in_array($role->name, \App\Http\Controllers\Talents\Admin\RoleController::PROTEGES, true))
                 <div class="card-footer bg-white d-flex">
                     <button class="btn btn-bf">Enregistrer les permissions</button>
                     @if ($role->users_count === 0)

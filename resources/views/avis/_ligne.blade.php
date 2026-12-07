@@ -10,6 +10,8 @@
         'ouverture' => 'lock',
         'quitus' => 'download',
         'sauvegarde' => 'database',
+        'campagne' => 'calendar',
+        'compte' => 'users',
         default => 'bell',
     };
 @endphp

@@ -51,6 +51,9 @@
                 <div class="platform-nav-group">
                     <p class="platform-nav-label">Autre portail</p>
                     <a class="platform-nav-link" href="{{ route(home_route_name(auth()->user())) }}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Quitus de subvention</span></a>
+                    @if (auth()->user()->isSuperAdmin())
+                        <a class="platform-nav-link" href="{{ route('admin.users.index') }}"><i class="bi bi-life-preserver" aria-hidden="true"></i><span>Comptes agents</span></a>
+                    @endif
                 </div>
             @endif
         </nav>
@@ -73,12 +76,17 @@
         </header>
 
         <div class="platform-content">
+            @if (auth()->user()->isSuperAdmin())
+                <div class="alert alert-info py-2"><i class="bi bi-eye" aria-hidden="true"></i> Mode consultation : en tant que super administrateur, vous consultez les écrans sans pouvoir valider, modifier, supprimer ni exporter.</div>
+            @endif
             @foreach (['succes' => 'success', 'erreur' => 'danger'] as $cle => $type)
                 @if (session($cle))
                     <div class="alert alert-{{ $type }} alert-dismissible fade show">{{ session($cle) }}<button class="btn-close" data-bs-dismiss="alert"></button></div>
                 @endif
             @endforeach
-            @if ($errors->any())
+            @if ($errors->has('consultation'))
+                <div class="alert alert-warning">{{ $errors->first('consultation') }}</div>
+            @elseif ($errors->any())
                 <div class="alert alert-danger"><strong>Veuillez corriger :</strong>
                     <ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
                 </div>

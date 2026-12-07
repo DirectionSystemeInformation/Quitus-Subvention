@@ -11,6 +11,7 @@ final class PlatformNavigation
         return match ($user->role) {
             'federation' => 'Espace fédération',
             'admin' => 'Administration',
+            'superadmin' => 'Super administrateur',
             'dshn' => 'Instruction DSHN',
             'dgf' => 'Contrôle DGF',
             'dg' => 'Direction générale',
@@ -38,6 +39,7 @@ final class PlatformNavigation
         }
 
         if ($user->isDshn()) {
+            // Mêmes écrans pour la DSHN et l'administration, sous deux préfixes d'URL (/dshn et /admin).
             $prefix = $user->isAdmin() ? 'admin.' : 'dshn.';
             $groups = ['Traitement' => [
                 ['dshn-dashboard', $prefix.'dashboard', 'Tableau de bord', 'grid'],
@@ -61,13 +63,19 @@ final class PlatformNavigation
                 ['ponderation', $prefix.'ponderation.index', 'Grille de pondération', 'scales'],
                 ['delais', $prefix.'delais.index', 'Délais et sessions', 'clock'],
             ];
-            if ($user->isAdmin()) {
+            // Volet Administration : super administrateur uniquement.
+            if ($user->isSuperAdmin()) {
                 $groups['Administration'] = [
                     ['users', 'admin.users.index', 'Comptes agents', 'users'],
                     ['activity-log', 'admin.activity-log.index', 'Journal d’activité', 'clock'],
+                    ['plateforme', 'admin.plateforme', 'Statistiques de la plateforme', 'chart'],
+                ];
+            }
+            // Actions techniques : super administrateur uniquement.
+            if ($user->isSuperAdmin()) {
+                $groups['Technique'] = [
                     ['securite', 'admin.securite.index', 'Journal de sécurité', 'lock'],
                     ['sauvegardes', 'admin.sauvegardes.index', 'Sauvegardes', 'database'],
-                    ['plateforme', 'admin.plateforme', 'Statistiques de la plateforme', 'chart'],
                 ];
             }
 

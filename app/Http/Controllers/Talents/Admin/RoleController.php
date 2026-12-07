@@ -15,6 +15,13 @@ use Spatie\Permission\Models\Role;
  */
 class RoleController extends Controller implements HasMiddleware
 {
+    /**
+     * Rôles attribués automatiquement depuis Quitus, non modifiables ici ni attribuables à un compte :
+     * Administrateur (toutes les permissions) et Support technique (super administrateur de la
+     * plateforme, consultation seule). Ils n'apparaissent pas dans l'écran « Rôles & permissions ».
+     */
+    public const PROTEGES = ['Administrateur', 'Support technique'];
+
     public static function middleware(): array
     {
         return [new Middleware('can:roles.gerer')];
@@ -22,7 +29,8 @@ class RoleController extends Controller implements HasMiddleware
 
     public function index(Request $request)
     {
-        $roles = Role::with('permissions')->withCount('users')->orderBy('id')->get();
+        // Rôles attribués automatiquement depuis Quitus (administrateur, super administrateur) : hors de cet écran.
+        $roles = Role::with('permissions')->withCount('users')->whereNotIn('name', self::PROTEGES)->orderBy('id')->get();
 
         return view('suivi.admin.roles', [
             'roles' => $roles,
@@ -33,7 +41,8 @@ class RoleController extends Controller implements HasMiddleware
 
     public function store(Request $request)
     {
-        $data = $request->validate(['name' => ['required', 'max:100', 'unique:roles,name'], 'copie_de' => ['nullable', 'exists:roles,id']]);
+        $data = $request->validate(['name' => ['required', 'max:100', Rule::unique('talent_roles', 'name'), Rule::notIn(self::PROTEGES)],
+            'copie_de' => ['nullable', Rule::exists('talent_roles', 'id')->whereNotIn('name', self::PROTEGES)]]);
         $role = Role::create(['name' => $data['name'], 'guard_name' => 'web']);
         if (! empty($data['copie_de'])) {
             $role->syncPermissions(Role::findById($data['copie_de'])->permissions);
@@ -44,7 +53,7 @@ class RoleController extends Controller implements HasMiddleware
 
     public function update(Request $request, Role $role)
     {
-        abort_if($role->name === 'Super administrateur', 422, 'Le rôle Super administrateur conserve toutes les permissions.');
+        abort_if(in_array($role->name, self::PROTEGES, true), 422, 'Ce rôle est protégé : ses permissions ne se modifient pas.');
         $data = $request->validate([
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::exists('talent_permissions', 'name')],
@@ -59,7 +68,7 @@ class RoleController extends Controller implements HasMiddleware
 
     public function destroy(Role $role)
     {
-        abort_if($role->name === 'Super administrateur' || $role->users()->exists(), 422, 'Rôle protégé ou encore attribué.');
+        abort_if(in_array($role->name, self::PROTEGES, true) || $role->users()->exists(), 422, 'Rôle protégé ou encore attribué.');
         $role->delete();
 
         return redirect()->route('suivi.roles.index')->with('succes', 'Rôle supprimé.');

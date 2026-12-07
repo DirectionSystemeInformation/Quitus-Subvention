@@ -167,10 +167,11 @@ $backOfficeRoutes = function () {
     Route::post('/fiches/{fiche}/valider', [DshnFicheController::class, 'valider'])->name('fiches.validate');
     Route::post('/fiches/{fiche}/corriger', [DshnFicheController::class, 'corriger'])->name('fiches.correct');
 
-    // Journal d'activité : actions enregistrées, filtres et export CSV.
-    Route::get('/historique', [ActivityLogController::class, 'index'])->name('activity-log.index');
-    Route::get('/historique/rapport-audit', [ActivityLogController::class, 'rapport'])->middleware('journal.export:rapport d’audit')->name('activity-log.rapport');
-    Route::get('/historique/export', [ActivityLogController::class, 'export'])->middleware('journal.export:journal d’activité')->name('activity-log.export');
+    // Journal d'activité : actions enregistrées, filtres et export CSV. DSHN et super administrateur ;
+    // l'administrateur métier n'y a pas accès (volet Administration réservé au super administrateur).
+    Route::get('/historique', [ActivityLogController::class, 'index'])->middleware('refuser.admin.metier')->name('activity-log.index');
+    Route::get('/historique/rapport-audit', [ActivityLogController::class, 'rapport'])->middleware(['refuser.admin.metier', 'journal.export:rapport d’audit'])->name('activity-log.rapport');
+    Route::get('/historique/export', [ActivityLogController::class, 'export'])->middleware(['refuser.admin.metier', 'journal.export:journal d’activité'])->name('activity-log.export');
 
     // Statistiques DSHN : campagne, répartition, documents, fiches de renseignement.
     Route::get('/statistiques', [StatistiquesController::class, 'dshn'])->name('statistiques');
@@ -194,22 +195,27 @@ Route::middleware(['auth', 'role:dshn'])->prefix('dshn')->name('dshn.')->group($
 Route::middleware(['auth', 'role:admin', 'admin.ip'])->prefix('admin')->name('admin.')->group(function () use ($backOfficeRoutes) {
     $backOfficeRoutes();
 
+    // Volet Administration (comptes, journal, statistiques de la plateforme) et actions techniques :
+    // super administrateur uniquement. L'administrateur métier garde les écrans métier.
+    Route::middleware('role:superadmin')->group(function () {
+        Route::get('/statistiques-plateforme', [StatistiquesController::class, 'plateforme'])->name('plateforme');
+        Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
+        Route::get('/securite/export', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'export'])
+            ->middleware('journal.export:journal de sécurité')->name('securite.export');
+        Route::get('/sauvegardes', [\App\Http\Controllers\Admin\SauvegardeController::class, 'index'])->name('sauvegardes.index');
+        Route::post('/sauvegardes', [\App\Http\Controllers\Admin\SauvegardeController::class, 'store'])->middleware('throttle:10,60')->name('sauvegardes.store');
+        Route::get('/statistiques-plateforme/export', [StatistiquesController::class, 'plateforme'])->middleware('journal.export:statistiques de la plateforme')->name('plateforme.export');
+        Route::put('/historique/conservation', [ActivityLogController::class, 'conservation'])->name('activity-log.conservation');
+    });
 
-    Route::get('/securite', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'index'])->name('securite.index');
-    Route::get('/securite/export', [\App\Http\Controllers\Admin\JournalSecuriteController::class, 'export'])
-        ->middleware('journal.export:journal de sécurité')->name('securite.export');
-    Route::get('/sauvegardes', [\App\Http\Controllers\Admin\SauvegardeController::class, 'index'])->name('sauvegardes.index');
-    Route::post('/sauvegardes', [\App\Http\Controllers\Admin\SauvegardeController::class, 'store'])->middleware('throttle:10,60')->name('sauvegardes.store');
-    Route::get('/statistiques-plateforme', [StatistiquesController::class, 'plateforme'])->name('plateforme');
-    Route::get('/statistiques-plateforme/export', [StatistiquesController::class, 'plateforme'])->middleware('journal.export:statistiques de la plateforme')->name('plateforme.export');
-    Route::put('/historique/conservation', [ActivityLogController::class, 'conservation'])->name('activity-log.conservation');
-
-    // Comptes et droits : mot de passe re-confirmé depuis moins de 15 minutes.
-    Route::middleware('mot-de-passe.confirme')->group(function () {
+    // Comptes et droits (super administrateur) : mot de passe re-confirmé depuis moins de 15 minutes.
+    Route::middleware(['role:superadmin', 'mot-de-passe.confirme'])->group(function () {
         Route::get('/comptes', [DshnUserController::class, 'index'])->name('users.index');
         Route::post('/comptes', [DshnUserController::class, 'store'])->name('users.store');
         Route::put('/comptes/{user}', [DshnUserController::class, 'update'])->name('users.update');
         Route::delete('/comptes/{user}', [DshnUserController::class, 'destroy'])->name('users.destroy');
+        // Accès de secours : le super administrateur débloque le compte d'un administrateur métier.
+        Route::post('/comptes/{user}/secours', [DshnUserController::class, 'secours'])->name('users.secours');
     });
 
 });
@@ -231,7 +237,7 @@ Route::middleware(['auth', 'role:dshn,admin,dg,comite_arbitrage,ministre'])
         Route::get('/{campaign}', [CampaignController::class, 'show'])->name('show');
 
         Route::post('/{campaign}/traitement', [CampaignController::class, 'advanceToPonderation'])->name('traitement');
-        Route::get('/{campaign}/ponderation/{allocation}', [CampaignController::class, 'ponderationFederation'])->name('ponderation.federation');
+        Route::get('/{campaign}/ponderation/{allocation}', [CampaignController::class, 'ponderationFederation'])->whereNumber('allocation')->name('ponderation.federation');
         Route::post('/{campaign}/ponderation', [CampaignController::class, 'updatePonderation'])->name('ponderation.update');
         Route::post('/{campaign}/ponderation/confirmer', [CampaignController::class, 'confirmPonderation'])->name('ponderation.confirm');
         Route::get('/{campaign}/evolution/{allocation}', [CampaignController::class, 'evolution'])->name('evolution');

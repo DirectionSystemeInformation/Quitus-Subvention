@@ -62,7 +62,7 @@ class PasswordResetController extends Controller
         $status = Password::reset(
             $data,
             function ($user, $password) {
-                $user->forceFill(['password' => Hash::make($password)])->save();
+                $user->forceFill(['password' => Hash::make($password), 'mot_de_passe_a_changer' => false])->save();
                 SessionsUtilisateur::fermerAutres($user);
                 \App\Support\JournalSecurite::enregistrer('mot_de_passe_reinitialise', 'avertissement', "Mot de passe réinitialisé par lien e-mail pour {$user->name}", $user);
 

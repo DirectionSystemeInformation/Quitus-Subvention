@@ -139,6 +139,8 @@ class PonderationController extends Controller
             }
         });
 
+        $this->journaliser('a modifié la grille de pondération', $bilan);
+
         return redirect()->to(role_route('ponderation.index'))->withFragment('criteres')
             ->with('status', $this->message('Grille de notation enregistrée', $bilan));
     }
@@ -290,6 +292,8 @@ class PonderationController extends Controller
             $this->reordonnerPaliers();
         });
 
+        $this->journaliser('a modifié les paliers de catégorisation', $bilan);
+
         return redirect()->to(role_route('ponderation.index'))->withFragment('paliers')
             ->with('status', $this->message('Paliers de catégorisation enregistrés', $bilan));
     }
@@ -315,6 +319,16 @@ class PonderationController extends Controller
         if ($erreurs) {
             throw ValidationException::withMessages(['paliers' => $erreurs]);
         }
+    }
+
+    /** Trace au journal d'activité un enregistrement de la grille ou des paliers (s'il change quelque chose). */
+    private function journaliser(string $action, array $bilan): void
+    {
+        if (! array_sum($bilan)) {
+            return;
+        }
+        $detail = mb_strtolower(rtrim(Str::after($this->message('', $bilan), ' : '), '.'));
+        ActivityLog::record('updated', "{$action} ({$detail})", null, 'Grille de pondération');
     }
 
     private function message(string $enregistre, array $bilan): string

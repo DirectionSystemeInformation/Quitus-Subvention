@@ -76,6 +76,7 @@ class ProfileController extends Controller
         }
 
         $user->password = Hash::make($data['password']);
+        $user->mot_de_passe_a_changer = false;
         $user->save();
         SessionsUtilisateur::fermerAutres($user, $request->session()->getId());
         $request->session()->forget(\App\Http\Middleware\ExigerChangementMotDePasse::CLE);

@@ -62,6 +62,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'mot_de_passe_a_changer' => 'boolean',
             'arrete_date' => 'date',
             'talent_preferences' => 'array',
         ];
@@ -72,14 +73,36 @@ class User extends Authenticatable
         return $this->role === 'federation';
     }
 
+    // Vrai aussi pour l'administration : elle reprend les écrans de traitement de la DSHN.
     public function isDshn(): bool
     {
-        return in_array($this->role, ['dshn', 'admin'], true);
+        return in_array($this->role, ['dshn', 'admin', 'superadmin'], true);
     }
 
+    /**
+     * Espace /admin : l'administrateur métier (« admin ») et le super administrateur (« superadmin »).
+     * Le super administrateur y consulte les écrans métier sans les modifier (ConsultationSuperAdmin) ;
+     * le volet Administration (comptes, journal, statistiques, sécurité, sauvegardes) n'est qu'à lui.
+     */
     public function isAdmin(): bool
     {
+        return in_array($this->role, ['admin', 'superadmin'], true);
+    }
+
+    /** Administrateur métier du ministère : toutes les actions métier, aucune action technique. */
+    public function isAdminMetier(): bool
+    {
         return $this->role === 'admin';
+    }
+
+    /**
+     * Super administrateur : techniciens chargés de la maintenance. Sécurité, sauvegardes, journaux
+     * complets et leurs exports, accès de secours aux comptes des administrateurs métier ;
+     * écrans métier en consultation seulement.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'superadmin';
     }
 
     public function isDg(): bool

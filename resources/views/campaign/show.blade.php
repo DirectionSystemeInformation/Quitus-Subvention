@@ -50,6 +50,9 @@
             @if ($apercu)
                 <ul class="eligibilite-apercu">
                     <li><strong>{{ $apercu['retenues']->count() }}</strong> {{ $apercu['retenues']->count() > 1 ? 'fédérations seront retenues' : 'fédération sera retenue' }}@if ($apercu['sans_rapport']), dont {{ $apercu['sans_rapport'] }} sans rapport exigé (pas de quitus {{ $campaign->annee_n1 - 1 }})@endif.</li>
+                    @if ($apercu['retenues']->isNotEmpty())
+                        <li>{{ $apercu['retenues']->count() > 1 ? 'Fédérations retenues' : 'Fédération retenue' }} : {{ $apercu['retenues']->pluck('federation_name')->join(', ', ' et ') }}.</li>
+                    @endif
                     @if ($apercu['rapport_attendu']->isNotEmpty())
                         <li class="is-attention">En attente de leur rapport d'activité {{ $campaign->annee_n1 - 1 }} validé : {{ $apercu['rapport_attendu']->pluck('federation_name')->join(', ', ' et ') }}. {{ $apercu['rapport_attendu']->count() > 1 ? 'Elles ne seront pas retenues' : 'Elle ne sera pas retenue' }} si vous lancez la pondération maintenant.</li>
                     @endif

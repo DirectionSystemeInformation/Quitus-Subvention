@@ -90,7 +90,10 @@ class JournalActiviteTest extends TestCase
         $dgf = User::create(['name' => 'Agent DGF', 'email' => 'dgf@example.test', 'password' => 'Test-only-password', 'role' => 'dgf', 'status' => 'active']);
         $this->actingAs($dgf)->get(route('dshn.activity-log.index'))->assertForbidden();
 
+        // Volet Administration : super administrateur ; l'administrateur métier n'a pas accès au journal.
         $admin = User::create(['name' => 'Administrateur', 'email' => 'admin@example.test', 'password' => 'Test-only-password', 'role' => 'admin', 'status' => 'active']);
-        $this->actingAs($admin)->get(route('admin.activity-log.index'))->assertOk()->assertSee('a validé le programme budgétisé 2027');
+        $this->actingAs($admin)->get(route('admin.activity-log.index'))->assertForbidden();
+        $superadmin = User::create(['name' => 'Support technique', 'email' => 'superadmin@example.test', 'password' => 'Test-only-password', 'role' => 'superadmin', 'status' => 'active']);
+        $this->actingAs($superadmin)->get(route('admin.activity-log.index'))->assertOk()->assertSee('a validé le programme budgétisé 2027');
     }
 }
