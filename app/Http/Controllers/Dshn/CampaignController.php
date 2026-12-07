@@ -777,6 +777,8 @@ class CampaignController extends Controller
 
         ActivityLog::record('updated', "a soumis la répartition de la campagne {$campaign->annee_n1} au DG", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
+        \App\Support\Avis::campagneTransmise($campaign, 'dg', "Répartition {$campaign->annee_n1} à pré-valider", "La DSHN vous a soumis la répartition de la subvention {$campaign->annee_n1} : elle attend votre pré-validation.");
+
         return back()->with('status', 'Répartition soumise au Directeur Général.');
     }
 
@@ -793,6 +795,8 @@ class CampaignController extends Controller
         ]);
 
         ActivityLog::record('validated', "a pré-validé la répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
+
+        \App\Support\Avis::campagneTransmise($campaign, 'comite_arbitrage', "Répartition {$campaign->annee_n1} à arbitrer", "Le Directeur Général a pré-validé la répartition de la subvention {$campaign->annee_n1} : elle attend l'arbitrage budgétaire.");
 
         return back()->with('status', 'Répartition pré-validée.');
     }
@@ -814,6 +818,8 @@ class CampaignController extends Controller
         ]);
 
         ActivityLog::record('rejected', "a rejeté la répartition de la campagne {$campaign->annee_n1} (motif : {$data['rejection_reason']})", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
+
+        \App\Support\Avis::campagneTransmise($campaign, 'dshn', "Répartition {$campaign->annee_n1} rejetée par le DG", "Le Directeur Général a rejeté la répartition de la subvention {$campaign->annee_n1}. Motif : {$data['rejection_reason']}", 'alerte');
 
         return back()->with('status', 'Répartition rejetée : retour à la DSHN.');
     }
@@ -858,6 +864,8 @@ class CampaignController extends Controller
 
         ActivityLog::record('updated', "a finalisé l'arbitrage de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
+        \App\Support\Avis::campagneTransmise($campaign, 'ministre', "Répartition {$campaign->annee_n1} à valider", "Le Comité d'arbitrage a finalisé la répartition de la subvention {$campaign->annee_n1} : elle attend votre validation.");
+
         return back()->with('status', 'Arbitrage finalisé : soumis au Ministre.');
     }
 
@@ -879,6 +887,8 @@ class CampaignController extends Controller
 
         ActivityLog::record('validated', "a validé la répartition de la campagne {$campaign->annee_n1}", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
 
+        \App\Support\Avis::campagneTransmise($campaign, 'comite_arbitrage', "Répartition {$campaign->annee_n1} validée par le Ministre", "Le Ministre a validé la répartition de la subvention {$campaign->annee_n1} : organisez la session d'arbitrage avec les fédérations.", 'succes');
+
         return back()->with('status', 'Répartition validée par le Ministre.');
     }
 
@@ -899,6 +909,8 @@ class CampaignController extends Controller
         ]);
 
         ActivityLog::record('rejected', "a rejeté la répartition de la campagne {$campaign->annee_n1} (motif : {$data['rejection_reason']})", $campaign->id, (string) $campaign->annee_n1, sujet: $campaign);
+
+        \App\Support\Avis::campagneTransmise($campaign, 'comite_arbitrage', "Répartition {$campaign->annee_n1} rejetée par le Ministre", "Le Ministre a rejeté la répartition de la subvention {$campaign->annee_n1}. Motif : {$data['rejection_reason']}", 'alerte');
 
         return back()->with('status', 'Répartition rejetée : retour au Comité d\'arbitrage.');
     }

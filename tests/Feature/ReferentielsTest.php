@@ -73,6 +73,51 @@ class ReferentielsTest extends TestCase
         $this->assertSame(1, substr_count($page, 'data-error-scope'));
     }
 
+    public function test_deux_axes_ne_peuvent_pas_avoir_le_meme_code(): void
+    {
+        $this->sousAxe();
+
+        $this->from(route('dshn.canevas.index'))
+            ->post(route('dshn.canevas.axes.store'), ['code' => 'I', 'label' => 'Doublon'])
+            ->assertRedirect(route('dshn.canevas.index'))
+            ->assertSessionHasErrors(['code' => 'Le code I est déjà utilisé dans le canevas.']);
+
+        $this->assertSame(1, CanvasAxe::where('code', 'I')->count());
+    }
+
+    public function test_un_axe_ne_peut_pas_prendre_le_code_d_un_autre_mais_garde_le_sien(): void
+    {
+        $premier = $this->sousAxe()->axe;
+        $second = CanvasAxe::create(['code' => 'II', 'label' => 'Haut niveau', 'sort_order' => 1]);
+
+        $this->from(route('dshn.canevas.index'))
+            ->put(route('dshn.canevas.axes.update', $second), ['code' => 'I', 'label' => 'Haut niveau'])
+            ->assertSessionHasErrors('code');
+        $this->assertSame('II', $second->fresh()->code);
+
+        $this->put(route('dshn.canevas.axes.update', $premier), ['code' => 'I', 'label' => 'Masse et relève'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Masse et relève', $premier->fresh()->label);
+    }
+
+    public function test_deux_sous_axes_ne_peuvent_pas_avoir_le_meme_code(): void
+    {
+        $sousAxe = $this->sousAxe();
+        $autreAxe = CanvasAxe::create(['code' => 'II', 'label' => 'Haut niveau', 'sort_order' => 1]);
+
+        // Le code d'un sous-axe est unique dans tout le canevas, même sous un autre axe.
+        $this->from(route('dshn.canevas.index'))
+            ->post(route('dshn.canevas.sous-axes.store', $autreAxe), ['code' => 'I.1', 'label' => 'Doublon'])
+            ->assertSessionHasErrors('code');
+        $this->assertSame(1, CanvasSousAxe::where('code', 'I.1')->count());
+
+        $autre = $sousAxe->axe->sousAxes()->create(['code' => 'I.2', 'label' => 'Détection', 'lignes_count' => 1, 'sort_order' => 1]);
+        $this->from(route('dshn.canevas.index'))
+            ->put(route('dshn.canevas.sous-axes.update', $autre), ['code' => 'I.1', 'label' => 'Détection'])
+            ->assertSessionHasErrors('code');
+        $this->assertSame('I.2', $autre->fresh()->code);
+    }
+
     public function test_la_grille_s_affiche_en_lecture_seule_avec_son_total(): void
     {
         $page = $this->get(route('dshn.ponderation.index'))

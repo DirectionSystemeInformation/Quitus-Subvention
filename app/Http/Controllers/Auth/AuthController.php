@@ -65,6 +65,16 @@ class AuthController extends Controller
 
         RateLimiter::clear($cleCompte);
 
+        // Identifiants exacts mais compte non actif : refus tracé au journal de sécurité.
+        if (! $user->isActive()) {
+            $etat = match (true) {
+                $user->role === 'federation' && $user->status === 'pending' => 'compte en attente de validation',
+                $user->role === 'federation' && $user->status === 'rejected' => 'demande de compte rejetée',
+                default => 'compte désactivé',
+            };
+            JournalSecurite::enregistrer('connexion_refusee', 'info', "Connexion refusée pour {$user->name} : {$etat}", $user, [], $credentials['identifiant']);
+        }
+
         if ($user->role === 'federation' && $user->status === 'pending') {
             throw ValidationException::withMessages([
                 'identifiant' => "Votre compte est en attente de validation par la DSHN : vous pourrez vous connecter dès qu’il sera activé.",

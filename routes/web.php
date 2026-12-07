@@ -236,7 +236,7 @@ Route::middleware(['auth', 'role:dshn,admin,dg,comite_arbitrage,ministre'])
         Route::get('/{campaign}', [CampaignController::class, 'show'])->name('show');
 
         Route::post('/{campaign}/traitement', [CampaignController::class, 'advanceToPonderation'])->name('traitement');
-        Route::get('/{campaign}/ponderation/{allocation}', [CampaignController::class, 'ponderationFederation'])->name('ponderation.federation');
+        Route::get('/{campaign}/ponderation/{allocation}', [CampaignController::class, 'ponderationFederation'])->whereNumber('allocation')->name('ponderation.federation');
         Route::post('/{campaign}/ponderation', [CampaignController::class, 'updatePonderation'])->name('ponderation.update');
         Route::post('/{campaign}/ponderation/confirmer', [CampaignController::class, 'confirmPonderation'])->name('ponderation.confirm');
         Route::get('/{campaign}/evolution/{allocation}', [CampaignController::class, 'evolution'])->name('evolution');

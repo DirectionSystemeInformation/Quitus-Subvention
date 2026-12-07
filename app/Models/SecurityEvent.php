@@ -18,6 +18,7 @@ class SecurityEvent extends Model
         'connexion_reussie' => 'Connexion réussie',
         'connexion_echouee' => 'Connexion échouée',
         'connexion_bloquee' => 'Connexion bloquée (trop de tentatives)',
+        'connexion_refusee' => 'Connexion refusée (compte en attente, rejeté ou désactivé)',
         'attaque_force_brute' => 'Attaque par force brute probable',
         'deconnexion' => 'Déconnexion',
         'compte_inactif_deconnecte' => 'Compte inactif déconnecté',

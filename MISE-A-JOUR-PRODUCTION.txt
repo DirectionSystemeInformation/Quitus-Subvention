@@ -1,0 +1,143 @@
+=====================================================================
+  MISE À JOUR DE LA PLATEFORME EN PRODUCTION (Quitus / Suivi des talents)
+=====================================================================
+
+Quand l'utiliser : la mise à jour est terminée en local et poussée sur
+la branche « main » de GitHub.
+
+Rappels :
+  - Toujours appeler « php8.5 » (jamais « php » seul : sur ce serveur,
+    « php » est la version 8.1 utilisée par d'autres projets).
+  - Ne jamais modifier le code directement sur le serveur : toute
+    correction passe par le PC, puis « main », puis « git pull ».
+  - Ne jamais lancer « apt upgrade », « apt autoremove »,
+    « a2enconf php8.5-fpm » ni « systemctl restart apache2 » : cela
+    toucherait les autres plateformes du serveur.
+  - Ne jamais partager le contenu du fichier .env (mots de passe, clé).
+
+
+---------------------------------------------------------------------
+0. SE CONNECTER
+---------------------------------------------------------------------
+  - Connecter le VPN FortiClient.
+  - Se connecter au serveur en SSH.
+  - Aller dans le dossier de la plateforme :
+
+      cd /var/www/quitus-talents
+
+
+---------------------------------------------------------------------
+1. SAUVEGARDER (base de données + pièces justificatives)
+---------------------------------------------------------------------
+      sudo -u www-data php8.5 artisan sauvegarde:lancer
+
+  La copie est rangée dans /var/backups/quitus-talents.
+  Si la sauvegarde échoue : NE PAS CONTINUER.
+
+
+---------------------------------------------------------------------
+2. METTRE LE SITE EN MAINTENANCE
+---------------------------------------------------------------------
+      php8.5 artisan down
+
+  Les visiteurs voient une page « maintenance en cours ».
+
+
+---------------------------------------------------------------------
+3. RÉCUPÉRER LA NOUVELLE VERSION
+---------------------------------------------------------------------
+      git status
+      git pull origin main
+
+  « git status » doit indiquer qu'aucun fichier n'est modifié.
+  Si des fichiers apparaissent comme modifiés : s'arrêter et demander
+  conseil avant le « git pull ».
+
+
+---------------------------------------------------------------------
+4. DÉPENDANCES
+---------------------------------------------------------------------
+      php8.5 $(command -v composer) install --no-dev --optimize-autoloader --no-interaction
+
+
+---------------------------------------------------------------------
+5. NOUVEAUX RÉGLAGES DU .env ?
+---------------------------------------------------------------------
+      diff <(grep -oE '^[A-Z_]+=' .env.example | sort) <(grep -oE '^[A-Z_]+=' .env | sort) | grep '^<'
+
+  - Rien ne s'affiche : rien à faire.
+  - Des noms s'affichent : ce sont des réglages nouveaux. Les ajouter
+    dans le .env (nano .env) avec la bonne valeur pour la production.
+
+
+---------------------------------------------------------------------
+6. BASE DE DONNÉES (nouvelles tables ou colonnes)
+---------------------------------------------------------------------
+      php8.5 artisan migrate --force
+
+   Puis, à chaque mise à jour (sans risque, rien n'est réinitialisé) :
+      php8.5 artisan db:seed --force
+
+   -> recrée les rôles et permissions du portail « Suivi des talents »
+      et crée les comptes initiaux qui n'existent pas encore.
+   -> Si un compte est créé (ex. superadmin@sports.gov.bf), son mot de
+      passe s'affiche UNE SEULE FOIS : le noter tout de suite, puis le
+      changer dans « Mon profil » à la première connexion.
+   -> Les comptes déjà existants ne sont jamais modifiés.
+   -> Attention : si admin@sports.gov.bf ou dshn@sports.gov.bf n'existent
+      pas sur le serveur, ils seront créés aussi. S'ils ne servent pas,
+      les désactiver dans « Administration > Comptes ».
+
+
+---------------------------------------------------------------------
+7. VIDER ET RECONSTRUIRE LES CACHES
+---------------------------------------------------------------------
+      php8.5 artisan optimize:clear
+      php8.5 artisan config:cache
+      php8.5 artisan route:cache
+      php8.5 artisan event:cache
+
+  (Ne pas utiliser « php8.5 artisan optimize » : sa dernière étape,
+  le cache des pages, échoue sur ce serveur. Les pages se mettent en
+  cache d'elles-mêmes à la première visite.)
+
+
+---------------------------------------------------------------------
+8. DROITS DES FICHIERS ET PRISE EN COMPTE DU NOUVEAU CODE
+---------------------------------------------------------------------
+      sudo chgrp -R www-data storage bootstrap/cache
+      sudo chmod -R ug+rwX storage bootstrap/cache
+      sudo systemctl reload php8.5-fpm
+
+  « reload php8.5-fpm » ne concerne que cette plateforme : les autres
+  sites (PHP 8.1, 8.2, 8.3) ne sont pas touchés.
+
+
+---------------------------------------------------------------------
+9. REMETTRE LE SITE EN LIGNE
+---------------------------------------------------------------------
+      php8.5 artisan up
+
+
+---------------------------------------------------------------------
+10. CONTRÔLER
+---------------------------------------------------------------------
+      curl -sk -o /dev/null -w "%{http_code}\n" https://127.0.0.1/login -H "Host: quitus-talents-05.msje-test.gov.bf"
+      sudo -u www-data php8.5 artisan securite:verifier | tail -2
+
+  Attendu : « 200 », puis « 0 point(s) bloquant(s) ».
+
+  Puis dans le navigateur : connexion, ouverture d'un PDF, export
+  Excel, Administration > Sauvegardes.
+
+
+---------------------------------------------------------------------
+EN CAS DE PROBLÈME
+---------------------------------------------------------------------
+  - Laisser (ou remettre) le site en maintenance :
+        php8.5 artisan down
+  - Lire la dernière erreur :
+        tail -50 storage/logs/laravel.log
+        sudo tail -20 /var/log/apache2/quitus-talents-error.log
+  - Ne pas improviser : la sauvegarde de l'étape 1 permet de revenir à
+    l'état d'avant la mise à jour (voir docs/sauvegardes.md).

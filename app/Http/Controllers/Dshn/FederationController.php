@@ -81,6 +81,7 @@ class FederationController extends Controller
             $federation->federation_name,
             sujet: $federation
         );
+        \App\Support\Avis::compteValide($federation);
 
         return back()->with('status', "Le compte de {$federation->federation_name} a été validé.");
     }
@@ -107,6 +108,7 @@ class FederationController extends Controller
                 $federation->federation_name,
                 sujet: $federation
             );
+            \App\Support\Avis::compteValide($federation);
         }
 
         $count = $federations->count();

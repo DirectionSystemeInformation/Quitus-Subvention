@@ -259,7 +259,9 @@
                 </div>
             </form>
         </section>
+    @endif
 
+    {{-- Gestion du compte : agents DSHN et administration (mêmes actions sous /dshn et /admin). --}}
         <div class="card" style="margin-bottom: 24px;">
             <div class="card-header">
                 <h2 class="card-title">Modifier le compte</h2>
@@ -315,7 +317,6 @@
                 <button type="submit" class="btn danger">Supprimer ce compte</button>
             </form>
         </div>
-    @endif
 
     <div class="card">
         <div class="card-header">
