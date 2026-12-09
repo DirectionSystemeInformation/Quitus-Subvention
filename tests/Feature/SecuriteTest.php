@@ -79,15 +79,19 @@ class SecuriteTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_une_federation_rejetee_pendant_sa_session_est_deconnectee(): void
+    public function test_une_federation_rejetee_pendant_sa_session_ne_peut_plus_que_corriger_sa_demande(): void
     {
         $federation = $this->compte(['role' => 'federation', 'email' => 'fede@example.test', 'federation_name' => 'Fédération Burkinabè de Judo']);
         $this->actingAs($federation)->get(route('dashboard'))->assertOk();
 
+        // Rejetée : plus rien d'accessible, sauf la correction de sa demande.
         $federation->forceFill(['status' => 'rejected'])->save();
-        $this->app['auth']->forgetGuards();
+        $this->actingAs($federation->fresh())->get(route('dashboard'))->assertRedirect(route('demande-compte.edit'));
+        $this->assertAuthenticated();
 
-        $this->get(route('dashboard'))->assertRedirect(route('login'));
+        // Remise en attente : session coupée.
+        $federation->forceFill(['status' => 'pending'])->save();
+        $this->actingAs($federation->fresh())->get(route('dashboard'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 

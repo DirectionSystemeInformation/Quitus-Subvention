@@ -67,7 +67,12 @@ class FederationController extends Controller
         // Évolution sur les dernières campagnes (score, subvention, réalisation, exécution).
         $evolution = \App\Support\EvolutionFederation::pour($federation, (int) (\App\Models\Campaign::max('annee_n1') ?? now()->year));
 
-        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus', 'evolution'));
+        // Demande corrigée après un rejet : ce que la fédération a changé (dernier renvoi), pour la réexaminer.
+        $correction = $federation->status === 'pending' && $federation->demande_corrigee_at
+            ? ActivityLog::where('federation_id', $federation->id)->where('description', 'like', 'a corrigé sa demande de compte%')->latest()->orderByDesc('id')->first()
+            : null;
+
+        return view('dshn.federation-show', compact('federation', 'reports', 'stats', 'logs', 'ouvertures', 'programmesQuitus', 'evolution', 'correction'));
     }
 
     /** PDF de l'arrêté de validation du MSJE joint à la demande de compte, ouvert dans le navigateur. */
@@ -147,8 +152,10 @@ class FederationController extends Controller
             $federation->federation_name,
             sujet: $federation
         );
+        // La fédération peut corriger sa demande à sa prochaine connexion ; avis (et courriel si activé).
+        \App\Support\Avis::compteRejete($federation);
 
-        return back()->with('status', "Le compte de {$federation->federation_name} a été rejeté.");
+        return back()->with('status', "Le compte de {$federation->federation_name} a été rejeté : la fédération pourra corriger sa demande et la renvoyer.");
     }
 
     public function update(Request $request, User $federation)
@@ -163,11 +170,8 @@ class FederationController extends Controller
             'status' => ['required', Rule::in(['pending', 'active', 'rejected'])],
             'password' => ['nullable', 'confirmed', Password::defaults()],
             // Remplacement du PDF de l'arrêté (pièce erronée, compte créé avant que le PDF soit demandé).
-            'arrete_fichier' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
-        ], [
-            'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
-            'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
-        ]);
+            'arrete_fichier' => ['nullable', ...User::REGLE_ARRETE_FICHIER],
+        ], User::MESSAGES_ARRETE_FICHIER);
         $ancienArrete = null;
         if ($request->hasFile('arrete_fichier')) {
             $ancienArrete = $federation->arrete_fichier;

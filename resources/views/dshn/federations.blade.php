@@ -59,7 +59,15 @@
                     @foreach ($pending as $federation)
                         <tr>
                             <td><input type="checkbox" name="ids[]" value="{{ $federation->id }}" form="bulkValidateForm" class="js-pending-checkbox"></td>
-                            <td><a href="{{ role_route('federations.show', $federation) }}" class="table-link">{{ $federation->federation_name }}</a></td>
+                            <td><a href="{{ role_route('federations.show', $federation) }}" class="table-link">{{ $federation->federation_name }}</a>
+                                @if ($federation->demande_corrigee_at)
+                                    {{-- Demande renvoyée après un rejet : le motif dit quoi vérifier. --}}
+                                    <span class="demande-corrigee">Corrigée</span>
+                                    @if ($federation->rejection_reason)
+                                        <small class="demande-motif-precedent">Rejet précédent : {{ \Illuminate\Support\Str::limit($federation->rejection_reason, 90) }}</small>
+                                    @endif
+                                @endif
+                            </td>
                             <td>{{ $federation->arrete_numero }}
                                 @if ($federation->arrete_fichier)
                                     <a class="arrete-pdf" href="{{ role_route('federations.arrete', $federation) }}" target="_blank" rel="noopener" title="Ouvrir le PDF de l’arrêté n° {{ $federation->arrete_numero }}">PDF</a>
@@ -68,14 +76,14 @@
                                 @endif
                             </td>
                             <td>{{ $federation->email }}</td>
-                            <td>{{ $federation->created_at->format('d/m/Y') }}</td>
+                            <td>{{ ($federation->demande_corrigee_at ?? $federation->created_at)->format('d/m/Y') }}</td>
                             <td>
                                 <div style="display:flex;gap:8px;align-items:center;">
                                     <form method="POST" action="{{ role_route('federations.validate', $federation) }}">
                                         @csrf
                                         <button type="submit" class="security-btn primary">Valider</button>
                                     </form>
-                                    <button type="button" class="security-btn js-reject-reason" data-action="{{ role_route('federations.reject', $federation) }}">Rejeter</button>
+                                    <button type="button" class="security-btn js-reject-reason" data-action="{{ role_route('federations.reject', $federation) }}" data-aide="La fédération verra ce motif à sa connexion : elle pourra corriger sa demande et la renvoyer.">Rejeter</button>
                                 </div>
                             </td>
                         </tr>

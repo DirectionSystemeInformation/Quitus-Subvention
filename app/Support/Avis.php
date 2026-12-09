@@ -236,6 +236,30 @@ final class Avis
         ));
     }
 
+    /** Demande de compte rejetée : la fédération apprend le motif et peut la corriger (courriel si activé). */
+    public static function compteRejete(User $federation): void
+    {
+        self::envoyer($federation, new AvisPlateforme(
+            'compte',
+            'Demande de compte à corriger',
+            'La DSHN a rejeté votre demande de compte'.($federation->rejection_reason ? ' (motif : '.$federation->rejection_reason.')' : '')
+                .'. Connectez-vous avec votre adresse et votre mot de passe pour la corriger et la renvoyer.',
+            route('demande-compte.edit'),
+            'alerte',
+        ));
+    }
+
+    /** Demande de compte corrigée et renvoyée par la fédération : avis aux agents de la DSHN. */
+    public static function demandeCorrigee(User $federation, ?string $motif): void
+    {
+        self::envoyer(self::agents('dshn'), new AvisPlateforme(
+            'compte',
+            'Demande de compte corrigée',
+            self::nom($federation).' a corrigé sa demande de compte et l’a renvoyée'.($motif ? ' (motif du rejet : '.$motif.')' : '').'.',
+            route('dshn.federations.show', $federation),
+        ));
+    }
+
     public static function quitusDelivre(CampaignAllocation $allocation, int $annee): void
     {
         $jours = Delais::joursPour($allocation);

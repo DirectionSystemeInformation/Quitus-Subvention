@@ -101,7 +101,8 @@
                 @csrf
                 <div class="form-group">
                     <label class="form-label" for="rejectReasonInput">Motif du rejet</label>
-                    <textarea name="rejection_reason" id="rejectReasonInput" class="form-input" rows="3" required placeholder="Expliquez le motif du rejet…"></textarea>
+                    <textarea name="rejection_reason" id="rejectReasonInput" class="form-input" rows="3" required placeholder="Expliquez le motif du rejet…" aria-describedby="rejectReasonAide"></textarea>
+                    <p class="form-hint" id="rejectReasonAide" hidden></p>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn" id="rejectReasonCancel">Annuler</button>

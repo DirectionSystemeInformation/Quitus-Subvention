@@ -155,14 +155,14 @@ class C_InstructionDshnTest extends RecetteTestCase
         });
         $this->etape(45, 2, function () use ($rugby) {
             $page = $this->envoyer('post', route('dshn.federations.reject', $rugby), ['rejection_reason' => 'Arrêté de reconnaissance expiré.'], route('dshn.federations.index'));
-            $this->voir($page, 'Le compte de Fédération Burkinabè de Rugby a été rejeté.');
+            $this->voir($page, 'Le compte de Fédération Burkinabè de Rugby a été rejeté : la fédération pourra corriger sa demande et la renvoyer.');
 
             return $this->messages($page);
         });
         $this->etape(45, 3, function () use ($rugby) {
             $this->deconnecter();
             $page = $this->connecter($rugby->email);
-            $this->voir($page, 'Motif : Arrêté de reconnaissance expiré.');
+            $this->voir($page, 'Corriger votre demande de compte', 'Motif : « Arrêté de reconnaissance expiré. »');
 
             return $this->messages($page);
         });

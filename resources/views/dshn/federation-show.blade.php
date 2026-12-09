@@ -52,6 +52,9 @@
         @if ($federation->status === 'rejected' && $federation->rejection_reason)
             <p style="color: var(--color-danger, #E5484D); margin-top: 8px;">Motif du rejet : {{ $federation->rejection_reason }}</p>
         @endif
+        @if ($federation->status === 'rejected')
+            <p class="strength-text">La fédération voit ce motif à sa connexion : elle peut corriger sa demande et la renvoyer.</p>
+        @endif
     </div>
 
     <div class="market-stats" style="margin-bottom: 24px;">
@@ -79,6 +82,27 @@
                 <h2 class="card-title">Validation du compte</h2>
             </div>
             <p class="strength-text">Vérifiez l’arrêté avant de valider : <strong>n° {{ $federation->arrete_numero ?: 'non renseigné' }}</strong>{{ $federation->arrete_date ? ' du '.$federation->arrete_date->format('d/m/Y') : '' }}.</p>
+            @if ($federation->demande_corrigee_at)
+                {{-- Demande renvoyée après un rejet : motif d'origine et ce que la fédération a changé. --}}
+                <div class="notice notice-info demande-corrigee-detail">
+                    <strong>Demande corrigée par la fédération le {{ $federation->demande_corrigee_at->format('d/m/Y à H:i') }}</strong>, après un rejet.
+                    @if ($motif = $correction?->details['motif_du_rejet'] ?? $federation->rejection_reason)
+                        <br>Motif du rejet : « {{ $motif }} »
+                    @endif
+                    @if (! empty($correction?->details['modifications']))
+                        <ul>
+                            @foreach ($correction->details['modifications'] as $champ => $valeurs)
+                                <li>{{ $champ }} : {{ \App\Models\ActivityLog::valeurLisible($champ, $valeurs['avant'] ?? null) }} → <strong>{{ \App\Models\ActivityLog::valeurLisible($champ, $valeurs['apres'] ?? null) }}</strong></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if ($correction && str_contains($correction->description, 'PDF de l'))
+                        <br>{{ str_contains($correction->description, 'remplacé') ? 'Nouveau PDF de l’arrêté joint.' : 'PDF de l’arrêté joint.' }}
+                    @elseif ($correction && empty($correction->details['modifications']))
+                        <br>Aucune information modifiée : la fédération maintient sa demande.
+                    @endif
+                </div>
+            @endif
             @unless ($federation->arrete_fichier)
                 <p class="notice notice-warning">Demande faite avant que le PDF de l’arrêté soit demandé : obtenez-le auprès de la fédération, puis joignez-le dans « Modifier le compte » ci-dessous.</p>
             @endunless
@@ -90,7 +114,7 @@
                     @csrf
                     <button type="submit" class="btn primary">Valider le compte</button>
                 </form>
-                <button type="button" class="btn danger js-reject-reason" data-action="{{ role_route('federations.reject', $federation) }}">Rejeter</button>
+                <button type="button" class="btn danger js-reject-reason" data-action="{{ role_route('federations.reject', $federation) }}" data-aide="La fédération verra ce motif à sa connexion : elle pourra corriger sa demande et la renvoyer.">Rejeter</button>
             </div>
         </div>
     @endif

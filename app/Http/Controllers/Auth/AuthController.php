@@ -65,29 +65,26 @@ class AuthController extends Controller
 
         RateLimiter::clear($cleCompte);
 
+        // Demande de compte rejetée : connexion limitée à la correction de la demande, où le motif est
+        // affiché (voir DemandeCompteController) ; toute autre page y ramène (EnsureCompteActif).
+        if ($user->demandeACorriger()) {
+            Auth::login($user);
+            $request->session()->regenerate();
+            JournalSecurite::enregistrer('connexion_reussie', 'info', "Connexion de {$user->name} pour corriger sa demande de compte rejetée", $user);
+            AccesTalents::synchroniser($user);
+
+            return redirect()->route('demande-compte.edit');
+        }
+
         // Identifiants exacts mais compte non actif : refus tracé au journal de sécurité.
         if (! $user->isActive()) {
-            $etat = match (true) {
-                $user->role === 'federation' && $user->status === 'pending' => 'compte en attente de validation',
-                $user->role === 'federation' && $user->status === 'rejected' => 'demande de compte rejetée',
-                default => 'compte désactivé',
-            };
+            $etat = $user->role === 'federation' && $user->status === 'pending' ? 'compte en attente de validation' : 'compte désactivé';
             JournalSecurite::enregistrer('connexion_refusee', 'info', "Connexion refusée pour {$user->name} : {$etat}", $user, [], $credentials['identifiant']);
         }
 
         if ($user->role === 'federation' && $user->status === 'pending') {
             throw ValidationException::withMessages([
                 'identifiant' => "Votre compte est en attente de validation par la DSHN : vous pourrez vous connecter dès qu’il sera activé.",
-            ]);
-        }
-
-        if ($user->role === 'federation' && $user->status === 'rejected') {
-            $reason = $user->rejection_reason
-                ? " Motif : {$user->rejection_reason}."
-                : '';
-
-            throw ValidationException::withMessages([
-                'identifiant' => "Votre demande de compte a été rejetée.{$reason} Veuillez contacter la Direction du Sport de Haut Niveau.",
             ]);
         }
 
@@ -140,14 +137,10 @@ class AuthController extends Controller
             'arrete_numero' => ['required', 'string', 'max:255', 'unique:users,arrete_numero'],
             'arrete_date' => ['required', 'date'],
             // PDF de l'arrêté de validation du MSJE : la DSHN l'ouvre avant de valider le compte.
-            'arrete_fichier' => ['required', 'file', 'mimes:pdf', 'max:5120'],
+            'arrete_fichier' => ['required', ...User::REGLE_ARRETE_FICHIER],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-        ], [
-            'arrete_fichier.required' => 'Joignez le PDF de l’arrêté de validation du MSJE.',
-            'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
-            'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
-        ]);
+        ], User::MESSAGES_ARRETE_FICHIER);
 
         // Rangé à part, hors de l'espace public ; ouvert seulement par la DSHN et l'administration.
         $arrete = $request->file('arrete_fichier')->store(User::DOSSIER_ARRETES, 'local');

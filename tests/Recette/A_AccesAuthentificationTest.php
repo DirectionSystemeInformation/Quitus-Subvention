@@ -8,7 +8,9 @@ use App\Models\SecurityEvent;
 use App\Models\User;
 use App\Notifications\AvisPlateforme;
 use App\Notifications\ResetPasswordNotification as ResetPassword;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 /** Cas 1 à 20 : accès à la plateforme, authentification, compte utilisateur et avis. */
 class A_AccesAuthentificationTest extends RecetteTestCase
@@ -32,20 +34,23 @@ class A_AccesAuthentificationTest extends RecetteTestCase
 
     public function test_cas_02_demande_de_creation_d_un_compte_federation(): void
     {
+        // PDF de l'arrêté de validation du MSJE demandé depuis le 07/12/2026 : rangé sur un disque de test.
+        Storage::fake('local');
+        $arrete = fn () => UploadedFile::fake()->create('arrete-tennis.pdf', 120, 'application/pdf');
         $this->etape(2, 1, function () {
             $page = $this->get('/login?tab=register')->assertOk();
-            foreach (['federation_name', 'arrete_numero', 'arrete_date', 'email', 'password', 'password_confirmation'] as $champ) {
+            foreach (['federation_name', 'arrete_numero', 'arrete_date', 'arrete_fichier', 'email', 'password', 'password_confirmation'] as $champ) {
                 $this->assertStringContainsString('name="'.$champ.'"', $page->getContent());
             }
             $this->voir($page, 'Créer un compte', 'Créer le compte fédération');
 
-            return 'Formulaire « Créer un compte » affiché : dénomination, numéro et date de l\'arrêté, e-mail, mot de passe et confirmation';
+            return 'Formulaire « Créer un compte » affiché : dénomination, numéro, date et PDF de l\'arrêté, e-mail, mot de passe et confirmation';
         });
 
         $donnees = ['federation_name' => 'Fédération Burkinabè de Tennis', 'arrete_numero' => '2024-0501/MSJE/SG', 'arrete_date' => '2024-05-02',
             'email' => 'tennis@recette.test', 'password' => self::MDP, 'password_confirmation' => self::MDP];
-        $this->etape(2, 2, function () use ($donnees) {
-            $page = $this->envoyer('post', '/register', $donnees, '/login?tab=register');
+        $this->etape(2, 2, function () use ($donnees, $arrete) {
+            $page = $this->envoyer('post', '/register', $donnees + ['arrete_fichier' => $arrete()], '/login?tab=register');
             $this->voir($page, 'Votre demande de compte a été enregistrée. Elle sera examinée par la DSHN avant activation.');
             $compte = User::where('email', 'tennis@recette.test')->firstOrFail();
             $this->assertSame('pending', $compte->status);
@@ -53,7 +58,7 @@ class A_AccesAuthentificationTest extends RecetteTestCase
 
             return $this->obtenu($page).'. Compte enregistré au statut « en attente » ; action tracée dans le journal d\'activité';
         });
-        $this->etape(2, 3, function () use ($donnees) {
+        $this->etape(2, 3, function () use ($donnees, $arrete) {
             $obtenus = [];
             $essais = [
                 'e-mail déjà enregistré' => [['arrete_numero' => '2024-0999/MSJE/SG'], 'email'],
@@ -63,7 +68,7 @@ class A_AccesAuthentificationTest extends RecetteTestCase
             ];
             foreach ($essais as $libelle => [$modif, $champ]) {
                 $avant = User::count();
-                $reponse = $this->from('/login?tab=register')->post('/register', $modif + $donnees);
+                $reponse = $this->from('/login?tab=register')->post('/register', $modif + $donnees + ['arrete_fichier' => $arrete()]);
                 $this->flushHeaders();
                 $reponse->assertSessionHasErrors($champ);
                 $this->assertSame($avant, User::count(), "Compte créé malgré : $libelle");
@@ -90,9 +95,10 @@ class A_AccesAuthentificationTest extends RecetteTestCase
     {
         $this->federation('Rugby', ['status' => 'rejected', 'rejection_reason' => 'Arrêté de reconnaissance illisible']);
         $this->etape(4, 1, function () {
+            // Depuis le 09/12/2026 : la fédération se connecte pour corriger et renvoyer sa demande.
             $page = $this->connecter('rugby@recette.test');
-            $this->voir($page, 'Votre demande de compte a été rejetée. Motif : Arrêté de reconnaissance illisible. Veuillez contacter la Direction du Sport de Haut Niveau.');
-            $this->assertGuest();
+            $this->voir($page, 'Corriger votre demande de compte', 'Motif : « Arrêté de reconnaissance illisible »');
+            $this->assertAuthenticated();
 
             return $this->messages($page);
         });

@@ -72,6 +72,7 @@ final class UiDatabase
             '2026_12_03_120000_contribution_partenaires_numerique.php',
             '2026_12_04_100000_ajouter_role_superadmin.php',
             '2026_12_07_100000_add_arrete_fichier_to_users_table.php',
+            '2026_12_09_100000_add_demande_corrigee_at_to_users_table.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }

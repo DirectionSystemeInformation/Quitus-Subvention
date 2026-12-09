@@ -18,6 +18,15 @@ class User extends Authenticatable
     /** PDF des arrêtés de validation du MSJE joints aux demandes de compte (disque privé « local »). */
     public const DOSSIER_ARRETES = 'federations/arretes';
 
+    /** Règle et messages du PDF de l'arrêté (inscription, correction de la demande, modification par la DSHN). */
+    public const REGLE_ARRETE_FICHIER = ['file', 'mimes:pdf', 'max:5120'];
+
+    public const MESSAGES_ARRETE_FICHIER = [
+        'arrete_fichier.required' => 'Joignez le PDF de l’arrêté de validation du MSJE.',
+        'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
+        'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
+    ];
+
     private ?FederationTalents $federationTalentsResolue = null;
 
     /**
@@ -64,8 +73,18 @@ class User extends Authenticatable
             'password' => 'hashed',
             'mot_de_passe_a_changer' => 'boolean',
             'arrete_date' => 'date',
+            'demande_corrigee_at' => 'datetime',
             'talent_preferences' => 'array',
         ];
+    }
+
+    /**
+     * Demande de compte rejetée par la DSHN : la fédération peut se connecter, mais seulement pour la
+     * corriger et la renvoyer (voir EnsureCompteActif et DemandeCompteController).
+     */
+    public function demandeACorriger(): bool
+    {
+        return $this->role === 'federation' && $this->status === 'rejected';
     }
 
     public function isFederation(): bool

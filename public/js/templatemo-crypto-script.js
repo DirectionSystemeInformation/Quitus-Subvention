@@ -326,11 +326,18 @@ https://templatemo.com/tm-609-crypto-vault
             if (opener) opener.focus();
         }
 
+        const aide = document.getElementById('rejectReasonAide');
+
         document.querySelectorAll('.js-reject-reason').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 form.action = btn.dataset.action;
                 opener = btn;
                 reasonInput.value = '';
+                // Précision propre au bouton (ex. demande de compte : la fédération pourra corriger).
+                if (aide) {
+                    aide.textContent = btn.dataset.aide || '';
+                    aide.hidden = !btn.dataset.aide;
+                }
                 modal.classList.add('active');
                 setTimeout(function() { reasonInput.focus(); }, 50);
             });

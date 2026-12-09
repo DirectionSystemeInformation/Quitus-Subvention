@@ -16,7 +16,9 @@ class ExigerChangementMotDePasse
     /** Clé de session posée à la connexion (voir AuthController). */
     public const CLE = 'securite.mot_de_passe_a_changer';
 
-    private const AUTORISEES = ['profile.edit', 'profile.update', 'profile.password', 'logout', 'mot-de-passe.confirmer'];
+    // Avec la correction d'une demande de compte rejetée : seul écran ouvert à ces comptes (EnsureCompteActif).
+    private const AUTORISEES = ['profile.edit', 'profile.update', 'profile.password', 'logout', 'mot-de-passe.confirmer',
+        'demande-compte.edit', 'demande-compte.update', 'demande-compte.arrete'];
 
     public function handle(Request $request, Closure $next): Response
     {

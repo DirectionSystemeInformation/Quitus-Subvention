@@ -52,6 +52,13 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
+// Demande de compte rejetée : la fédération la corrige et la renvoie (seul écran ouvert, voir EnsureCompteActif).
+Route::middleware('auth')->prefix('demande-de-compte')->name('demande-compte.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Auth\DemandeCompteController::class, 'edit'])->name('edit');
+    Route::put('/', [\App\Http\Controllers\Auth\DemandeCompteController::class, 'update'])->middleware('throttle:formulaires-publics')->name('update');
+    Route::get('/arrete', [\App\Http\Controllers\Auth\DemandeCompteController::class, 'arrete'])->name('arrete');
+});
+
 Route::middleware(['auth', 'role:federation'])->group(function () {
     Route::get('/tableau-de-bord', function () {
         return view('dashboard');

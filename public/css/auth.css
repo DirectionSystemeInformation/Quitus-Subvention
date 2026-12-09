@@ -90,3 +90,11 @@
 .auth-page .form-input-fichier { padding-top: 10px; padding-bottom: 10px; color: var(--ink-3, #5b6660); font-size: 14px; cursor: pointer; }
 .auth-page .form-input-fichier::file-selector-button { margin-right: 12px; padding: 7px 12px; border: 1px solid #cfd8d2; border-radius: 8px; background: #f3f6f4; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .auth-page .form-input-fichier:hover::file-selector-button { border-color: var(--brand-600, #007a3d); }
+
+/* Demande de compte à corriger : motif du rejet, PDF déjà joint, déconnexion. */
+.auth-page .demande-motif p { margin: 6px 0 0; }
+.auth-page .demande-pdf-actuel { margin: 0 0 8px; color: var(--ink-3, #5b6660); font-size: 13.5px; }
+.auth-page .demande-pdf-actuel a { color: var(--brand-700, #006233); font-weight: 600; }
+.auth-page .demande-deconnexion { margin-top: 18px; text-align: center; }
+.auth-page .auth-lien-bouton { padding: 6px 10px; border: 0; background: none; color: var(--ink-3, #5b6660); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.auth-page .auth-lien-bouton:hover, .auth-page .auth-lien-bouton:focus-visible { color: var(--brand-700, #006233); }
