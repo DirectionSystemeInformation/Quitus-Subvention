@@ -25,7 +25,7 @@
 @endphp
 
 @if ($errors->has('donnees.*'))
-    <div class="notice notice-error" role="alert">Vérifiez les champs signalés : {{ collect($errors->get('donnees.*'))->flatten()->unique()->take(3)->join(' ') }}</div>
+    <div class="notice notice-error" role="alert">Quelques montants sont à corriger : {{ collect($errors->get('donnees.*'))->flatten()->unique()->take(3)->join(' ') }}</div>
 @endif
 
 {{-- 01 · Exécution des programmes d'activités --}}

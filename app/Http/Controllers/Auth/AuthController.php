@@ -138,15 +138,27 @@ class AuthController extends Controller
         $data = $request->validate([
             'federation_name' => ['required', 'string', 'max:255'],
             'arrete_numero' => ['required', 'string', 'max:255', 'unique:users,arrete_numero'],
-            'arrete_date' => ['required', 'date'],
+            'arrete_date' => ['required', 'date', 'before_or_equal:today'],
             // PDF de l'arrêté de validation du MSJE : la DSHN l'ouvre avant de valider le compte.
             'arrete_fichier' => ['required', 'file', 'mimes:pdf', 'max:5120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
-            'arrete_fichier.required' => 'Joignez le PDF de l’arrêté de validation du MSJE.',
-            'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
-            'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
+            // Messages courts : ce qui ne va pas, et comment le corriger (les mêmes que dans le navigateur).
+            'federation_name.required' => 'Indiquez le nom de votre fédération.',
+            'arrete_numero.required' => 'Indiquez le numéro de l’arrêté, par exemple 2024-0123/MSJE/SG.',
+            'arrete_numero.unique' => 'Ce numéro d’arrêté a déjà un compte : connectez-vous, ou contactez la DSHN.',
+            'arrete_date.required' => 'Indiquez la date de l’arrêté.',
+            'arrete_date.date' => 'Date non reconnue : choisissez-la dans le calendrier.',
+            'arrete_date.before_or_equal' => 'La date de l’arrêté ne peut pas être dans le futur.',
+            'arrete_fichier.required' => 'Joignez l’arrêté scanné en PDF.',
+            'arrete_fichier.uploaded' => 'Le PDF n’a pas pu être envoyé : réessayez avec un fichier plus léger (5 Mo maximum).',
+            'arrete_fichier.file' => 'Le PDF n’a pas pu être envoyé : sélectionnez-le de nouveau.',
+            'arrete_fichier.mimes' => 'Le fichier doit être un PDF.',
+            'arrete_fichier.max' => 'Le PDF dépasse 5 Mo : réduisez-le, ou scannez-le en qualité plus basse.',
+            'email.required' => 'Indiquez votre adresse e-mail.',
+            'email.email' => 'Adresse incomplète : elle doit ressembler à nom@exemple.bf.',
+            'email.unique' => 'Cette adresse a déjà un compte : connectez-vous, ou utilisez « Mot de passe oublié ».',
         ]);
 
         // Rangé à part, hors de l'espace public ; ouvert seulement par la DSHN et l'administration.

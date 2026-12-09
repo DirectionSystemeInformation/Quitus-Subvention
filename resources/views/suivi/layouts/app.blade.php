@@ -87,7 +87,8 @@
             @if ($errors->has('consultation'))
                 <div class="alert alert-warning">{{ $errors->first('consultation') }}</div>
             @elseif ($errors->any())
-                <div class="alert alert-danger"><strong>Veuillez corriger :</strong>
+                @php($nbChampsACorriger = count($errors->getMessages()))
+                <div class="alert alert-danger" role="alert"><strong>{{ $nbChampsACorriger === 1 ? 'Un point est à corriger' : $nbChampsACorriger.' points sont à corriger' }} :</strong>
                     <ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
                 </div>
             @endif
@@ -107,6 +108,7 @@
 <script src="{{ asset('js/usermenu.js') }}"></script>
 <script src="{{ asset('js/comportements.js') }}"></script>
 <script src="{{ asset('js/pagination-tableaux.js') }}"></script>
+<script src="{{ asset_versionne('js/verification-formulaires.js') }}"></script>
 <script @nonce>
     document.querySelectorAll('select.recherche').forEach(el => new TomSelect(el, {allowEmptyOption: true, maxOptions: 500}));
     document.querySelectorAll('form[data-confirmer]').forEach(f => f.addEventListener('submit', e => {

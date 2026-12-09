@@ -68,5 +68,6 @@
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
     <script src="{{ asset_versionne('js/auth-fonds.js') }}"></script>
+    <script src="{{ asset_versionne('js/verification-formulaires.js') }}"></script>
 </body>
 </html>

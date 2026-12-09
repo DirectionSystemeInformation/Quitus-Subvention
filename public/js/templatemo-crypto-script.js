@@ -1030,23 +1030,23 @@ https://templatemo.com/tm-609-crypto-vault
 
                 if (field.type === 'file') {
                     if (field.hasAttribute('required') && field.files.length === 0) {
-                        message = 'Veuillez sélectionner un fichier.';
+                        message = 'Choisissez un fichier.';
                     } else if (field.dataset.maxMo && Array.from(field.files).some(function (f) { return f.size > parseFloat(field.dataset.maxMo) * 1024 * 1024; })) {
                         // Taille vérifiée avant l'envoi : inutile de téléverser un fichier qui sera refusé.
-                        message = 'Le fichier dépasse ' + field.dataset.maxMo + ' Mo.';
+                        message = 'Fichier trop lourd (' + field.dataset.maxMo + ' Mo maximum) : réduisez-le, ou scannez-le en qualité plus basse.';
                     }
                 } else if (field.hasAttribute('required') && !field.value.trim()) {
-                    message = 'Ce champ est requis.';
+                    message = field.tagName === 'SELECT' ? 'Choisissez une option dans la liste.' : 'Ce champ est à remplir.';
                 } else if (field.value) {
                     if (field.type === 'number') {
                         const val = parseFloat(field.value);
                         if (field.min !== '' && !isNaN(parseFloat(field.min)) && val < parseFloat(field.min)) {
-                            message = 'Valeur minimale : ' + field.min + '.';
+                            message = 'Saisissez une valeur d’au moins ' + field.min + '.';
                         } else if (field.max !== '' && !isNaN(parseFloat(field.max)) && val > parseFloat(field.max)) {
-                            message = 'Valeur maximale : ' + field.max + '.';
+                            message = 'Saisissez une valeur de ' + field.max + ' au maximum.';
                         }
                     } else if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)) {
-                        message = 'Adresse email invalide.';
+                        message = 'Adresse incomplète : elle doit ressembler à nom@exemple.bf.';
                     }
                 }
 

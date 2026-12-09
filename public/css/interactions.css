@@ -388,9 +388,9 @@
         animation: qt-bump .45s cubic-bezier(.16, 1.3, .3, 1);
     }
 
-    /* 5.8 Erreurs de saisie : le résumé apparaît en secouant légèrement. */
+    /* 5.8 Erreurs de saisie : le résumé apparaît en douceur (sans secousse, pour ne pas alarmer). */
     #flashErrors {
-        animation: qt-enter .4s cubic-bezier(.16, 1, .3, 1) both, qt-shake .45s .4s ease both;
+        animation: qt-enter .4s cubic-bezier(.16, 1, .3, 1) both;
     }
 
     .server-field-error {

@@ -60,8 +60,9 @@
                 @if ($errors->has('consultation'))
                     <div class="notice notice-warning" role="alert">{{ $errors->first('consultation') }}</div>
                 @elseif ($errors->any())
+                    @php($nbChampsACorriger = count($errors->getMessages()))
                     <section id="flashErrors" class="notice notice-error" role="alert" tabindex="-1" aria-labelledby="errorSummaryTitle">
-                        <h2 id="errorSummaryTitle">Vérifiez les informations saisies</h2>
+                        <h2 id="errorSummaryTitle">{{ $nbChampsACorriger === 1 ? 'Un point est à corriger' : $nbChampsACorriger.' points sont à corriger' }} : l’indication se trouve aussi sous le champ concerné.</h2>
                         <ul>
                             @foreach ($errors->getMessages() as $field => $messages)
                                 @foreach ($messages as $error)
@@ -113,6 +114,7 @@
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
     <script src="{{ asset_versionne('js/usermenu.js') }}"></script>
+    <script src="{{ asset_versionne('js/verification-formulaires.js') }}"></script>
     <script src="{{ asset_versionne('js/avis.js') }}"></script>
     <script src="{{ asset_versionne('js/comportements.js') }}"></script>
     @stack('scripts')

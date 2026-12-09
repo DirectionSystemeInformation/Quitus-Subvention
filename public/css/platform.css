@@ -183,8 +183,8 @@
 .platform-app .notice { display: block; margin-bottom: 20px; padding: 14px 18px; border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius); font-size: 14px; line-height: 1.55; }
 .platform-app .notice-success { background: var(--success-bg); border-color: var(--success-line); border-left-color: var(--success); color: var(--brand-800); }
 .platform-app .notice-error { background: var(--danger-bg); border-color: var(--danger-line); border-left-color: var(--danger); color: var(--danger-strong); }
-.platform-app .notice-error h2 { font-size: 15px; margin-bottom: 4px; color: inherit; }
-.platform-app .notice-error ul { margin: 0; padding-left: 18px; }
+.platform-app :is(.notice-error, .notice-warning) h2 { font-size: 15px; margin-bottom: 4px; color: inherit; }
+.platform-app :is(.notice-error, .notice-warning) ul { margin: 0; padding-left: 18px; }
 .platform-app .notice-warning { background: var(--warning-bg); border-color: var(--warning-line); border-left-color: var(--warning); color: var(--ink); }
 .platform-app .notice-info { background: var(--info-bg); border-color: var(--info-line); border-left-color: var(--info); color: var(--ink); }
 .platform-app .notice-consultation { padding: 10px 16px; font-size: 13px; }
