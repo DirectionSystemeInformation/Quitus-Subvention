@@ -200,14 +200,7 @@
                             <option value="rejected">Rejeté</option>
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Nouveau mot de passe (facultatif)</label>
-                        <input type="password" name="password" class="form-input">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Confirmer le mot de passe</label>
-                        <input type="password" name="password_confirmation" class="form-input">
-                    </div>
+                    <p class="form-hint mot-de-passe-personnel">Le mot de passe reste personnel à la fédération : en cas d’oubli, elle utilise « Mot de passe oublié ? » sur la page de connexion.</p>
                     <div class="modal-actions">
                         <button type="button" class="btn" id="editFederationCancel">Annuler</button>
                         <button type="submit" class="btn primary">Enregistrer</button>

@@ -18,7 +18,7 @@ class SecurityEvent extends Model
         'connexion_reussie' => 'Connexion réussie',
         'connexion_echouee' => 'Connexion échouée',
         'connexion_bloquee' => 'Connexion bloquée (trop de tentatives)',
-        'connexion_refusee' => 'Connexion refusée (compte en attente, rejeté ou désactivé)',
+        'connexion_refusee' => 'Connexion refusée (compte en attente ou désactivé)',
         'attaque_force_brute' => 'Attaque par force brute probable',
         'deconnexion' => 'Déconnexion',
         'compte_inactif_deconnecte' => 'Compte inactif déconnecté',
@@ -34,6 +34,7 @@ class SecurityEvent extends Model
         'compte_cree' => 'Compte créé',
         'droits_modifies' => 'Droits modifiés',
         'compte_supprime' => 'Compte supprimé',
+        'adresse_connexion_modifiee' => 'Adresse de connexion d’une fédération modifiée',
         'acces_secours' => 'Accès de secours (compte administrateur débloqué)',
         'ip_non_autorisee' => 'Accès administrateur depuis une adresse non autorisée',
     ];

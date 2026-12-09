@@ -52,4 +52,36 @@ class FederationAdminTest extends TestCase
         $this->assertSame('2021-03-15', $this->federation->arrete_date->toDateString());
         $this->assertSame('active', $this->federation->status);
     }
+
+    public function test_la_dshn_ne_peut_pas_changer_le_mot_de_passe_d_une_federation(): void
+    {
+        // Ni champ dans les formulaires…
+        $this->actingAs($this->dshn)->get(route('dshn.federations.show', $this->federation))->assertOk()
+            ->assertDontSee('name="password"', false)->assertSee('Le mot de passe reste personnel à la fédération');
+        $this->actingAs($this->dshn)->get(route('dshn.federations.index'))->assertOk()->assertDontSee('name="password"', false);
+
+        // … ni prise en compte si le mot de passe est envoyé quand même.
+        $motDePasse = $this->federation->fresh()->password;
+        $this->actingAs($this->dshn)->put(route('dshn.federations.update', $this->federation), [
+            'federation_name' => 'Fédération Burkinabè de Judo', 'arrete_numero' => $this->federation->arrete_numero,
+            'arrete_date' => $this->federation->arrete_date->toDateString(), 'email' => 'judo@example.test', 'status' => 'active',
+            'password' => 'Agent-Mot2passe!', 'password_confirmation' => 'Agent-Mot2passe!',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($motDePasse, $this->federation->fresh()->password);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Agent-Mot2passe!', $this->federation->fresh()->password));
+    }
+
+    public function test_changer_l_adresse_de_connexion_est_trace_au_journal_de_securite(): void
+    {
+        $this->actingAs($this->dshn)->put(route('dshn.federations.update', $this->federation), [
+            'federation_name' => 'Fédération Burkinabè de Judo', 'arrete_numero' => $this->federation->arrete_numero,
+            'arrete_date' => $this->federation->arrete_date->toDateString(), 'email' => 'secretariat.judo@example.test', 'status' => 'active',
+        ])->assertSessionHasNoErrors();
+
+        $evenement = \App\Models\SecurityEvent::where('type', 'adresse_connexion_modifiee')->firstOrFail();
+        $this->assertSame('avertissement', $evenement->niveau);
+        $this->assertSame($this->dshn->id, $evenement->user_id);
+        $this->assertStringContainsString('judo@example.test → secretariat.judo@example.test', $evenement->description);
+    }
 }

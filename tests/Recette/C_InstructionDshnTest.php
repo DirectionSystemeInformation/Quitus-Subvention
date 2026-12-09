@@ -221,11 +221,13 @@ class C_InstructionDshnTest extends RecetteTestCase
         });
         $this->etape(47, 2, function () use ($donnees) {
             $avant = $this->judo->fresh()->toArray();
-            $obtenus = [];
-            foreach (['e-mail déjà utilisé' => ['email' => $this->boxe->email], 'mots de passe différents' => ['password' => 'Nouveau-Mot2passe!', 'password_confirmation' => 'Autre-Mot2passe!']] as $libelle => $modif) {
-                $page = $this->envoyer('put', route('dshn.federations.update', $this->judo), $donnees($modif), route('dshn.federations.show', $this->judo));
-                $obtenus[] = $libelle.' → '.($this->messages($page) ?: 'aucun message');
-            }
+            $motDePasse = $this->judo->fresh()->password;
+            $page = $this->envoyer('put', route('dshn.federations.update', $this->judo), $donnees(['email' => $this->boxe->email]), route('dshn.federations.show', $this->judo));
+            $obtenus = ['e-mail déjà utilisé → '.($this->messages($page) ?: 'aucun message')];
+            // Depuis le 09/12/2026, la DSHN ne change plus le mot de passe d'une fédération : un mot de passe envoyé est ignoré.
+            $this->envoyer('put', route('dshn.federations.update', $this->judo), $donnees(['password' => 'Nouveau-Mot2passe!', 'password_confirmation' => 'Nouveau-Mot2passe!']), route('dshn.federations.show', $this->judo));
+            $this->assertSame($motDePasse, $this->judo->fresh()->password, 'Le mot de passe de la fédération a été changé par la DSHN');
+            $obtenus[] = 'mot de passe envoyé → ignoré, mot de passe de la fédération inchangé';
             $this->assertSame($avant['email'], $this->judo->fresh()->email);
             $this->assertSame($avant['updated_at'], $this->judo->fresh()->toArray()['updated_at'], 'Le compte a été modifié');
 

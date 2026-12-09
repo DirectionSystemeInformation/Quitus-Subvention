@@ -333,14 +333,7 @@
                         <option value="rejected" {{ $federation->status === 'rejected' ? 'selected' : '' }}>Rejeté</option>
                     </select>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Nouveau mot de passe (facultatif)</label>
-                    <input type="password" name="password" class="form-input">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Confirmer le mot de passe</label>
-                    <input type="password" name="password_confirmation" class="form-input">
-                </div>
+                <p class="form-hint full-width mot-de-passe-personnel">Le mot de passe reste personnel à la fédération : en cas d’oubli, elle utilise « Mot de passe oublié ? » sur la page de connexion. Le lien part à l’adresse e-mail ci-dessus.</p>
                 <div class="form-group full-width">
                     <button type="submit" class="btn primary">Enregistrer les modifications</button>
                 </div>

@@ -1675,3 +1675,7 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .demande-corrigee { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid #f3c969; border-radius: 999px; background: #fff7e0; color: #8a5a00; font-size: 11.5px; font-weight: 700; vertical-align: 1px; }
 .demande-motif-precedent { display: block; margin-top: 3px; color: var(--ink-3, #5b6660); font-size: 12px; line-height: 1.4; }
 .demande-corrigee-detail ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* Modifier le compte d'une fédération : le mot de passe reste personnel (pas de champ). */
+.form-grid .mot-de-passe-personnel { grid-column: 1 / -1; margin: 0; }
+.modal-box .mot-de-passe-personnel { margin: 4px 0 14px; }

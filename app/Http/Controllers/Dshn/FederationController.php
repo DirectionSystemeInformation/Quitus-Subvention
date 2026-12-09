@@ -9,11 +9,9 @@ use App\Models\User;
 use App\Support\PeriodeSaisie;
 use App\Support\ProgrammeAJustifier;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class FederationController extends Controller
 {
@@ -168,7 +166,8 @@ class FederationController extends Controller
             'arrete_date' => ['required', 'date'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($federation->id)],
             'status' => ['required', Rule::in(['pending', 'active', 'rejected'])],
-            'password' => ['nullable', 'confirmed', Password::defaults()],
+            // Pas de mot de passe : il reste personnel à la fédération (un agent ne doit pas pouvoir se
+            // connecter à sa place) ; en cas d'oubli, « Mot de passe oublié ? » sur la page de connexion.
             // Remplacement du PDF de l'arrêté (pièce erronée, compte créé avant que le PDF soit demandé).
             'arrete_fichier' => ['nullable', ...User::REGLE_ARRETE_FICHIER],
         ], User::MESSAGES_ARRETE_FICHIER);
@@ -184,9 +183,9 @@ class FederationController extends Controller
         if (optional($federation->arrete_date)->format('Y-m-d') !== $data['arrete_date']) $changes[] = "date de l'arrêté";
         if ($federation->email !== $data['email']) $changes[] = 'email';
         if ($federation->status !== $data['status']) $changes[] = 'statut';
-        if (! empty($data['password'])) $changes[] = 'mot de passe';
         if ($request->hasFile('arrete_fichier')) $changes[] = $ancienArrete ? "PDF de l'arrêté remplacé" : "PDF de l'arrêté joint";
 
+        $ancienneAdresse = $federation->email;
         $federation->name = $data['federation_name'];
         $federation->federation_name = $data['federation_name'];
         $federation->arrete_numero = $data['arrete_numero'];
@@ -198,14 +197,17 @@ class FederationController extends Controller
             $federation->rejection_reason = null;
         }
 
-        if (! empty($data['password'])) {
-            $federation->password = Hash::make($data['password']);
-        }
-
-        $modifications = ActivityLog::modifications($federation, ['federation_name' => 'Dénomination', 'arrete_numero' => "Numéro de l'arrêté", 'arrete_date' => "Date de l'arrêté", 'email' => 'E-mail', 'status' => 'Statut', 'password' => 'Mot de passe']);
+        $modifications = ActivityLog::modifications($federation, ['federation_name' => 'Dénomination', 'arrete_numero' => "Numéro de l'arrêté", 'arrete_date' => "Date de l'arrêté", 'email' => 'E-mail', 'status' => 'Statut']);
         $federation->save();
         if ($ancienArrete) {
             Storage::disk('local')->delete($ancienArrete);
+        }
+        // Adresse de connexion changée : c'est aussi l'adresse où part le lien « Mot de passe oublié ? ».
+        // Tracé au journal de sécurité pour qu'un détournement du compte se voie.
+        if ($ancienneAdresse !== $federation->email) {
+            \App\Support\JournalSecurite::enregistrer('adresse_connexion_modifiee', 'avertissement',
+                "Adresse de connexion de {$federation->federation_name} changée par {$request->user()->name} : {$ancienneAdresse} → {$federation->email}",
+                $request->user(), ['compte_id' => $federation->id, 'avant' => $ancienneAdresse, 'apres' => $federation->email]);
         }
 
         if (! empty($changes)) {
