@@ -70,7 +70,7 @@
                 $nbChampsACorriger = count(array_intersect(array_keys($errors->getMessages()), $champsDuFormulaire));
             @endphp
             @if ($registerHasErrors && $nbChampsACorriger > 0)
-                <div class="auth-feedback auth-feedback-error" role="alert">
+                <div class="auth-feedback auth-feedback-error" role="alert" data-rappel-serveur>
                     {{ $nbChampsACorriger === 1 ? 'Un champ est à corriger' : $nbChampsACorriger.' champs sont à corriger' }} : l’indication se trouve sous le champ concerné.
                 </div>
             @endif

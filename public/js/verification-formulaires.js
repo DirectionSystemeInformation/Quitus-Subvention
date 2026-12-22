@@ -26,6 +26,15 @@
         return isNaN(x) ? n : x.toLocaleString('fr-FR');
     }
 
+    // Champ à paliers (montant arrondi au millier, note au demi-point) : les valeurs acceptées les plus proches.
+    function valeursProches(el, pas) {
+        var base = parseFloat(el.min !== '' ? el.min : el.defaultValue) || 0;
+        var bas = base + Math.floor((parseFloat(el.value) - base) / pas) * pas;
+        var haut = bas + pas;
+        var choix = nombreLisible(bas) + (el.max !== '' && haut > parseFloat(el.max) ? '' : ' ou ' + nombreLisible(haut));
+        return 'Saisissez ' + choix + ' : les valeurs vont de ' + nombreLisible(pas) + ' en ' + nombreLisible(pas) + '.';
+    }
+
     function estCandidat(form) {
         if (form.dataset.verifPrete) return true;    // déjà pris en charge (novalidate posé par ce script)
         if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return false;
@@ -109,8 +118,9 @@
         }
         if (v.stepMismatch) {
             var pas = el.getAttribute('step') || '1';
-            if (pas.indexOf('.') === -1 && pas !== 'any') return 'Saisissez un nombre entier, sans virgule.';
-            return 'Trop de chiffres après la virgule : ' + (pas.split('.')[1] || '').length + ' au maximum.';
+            if (parseFloat(pas) === 1) return 'Saisissez un nombre entier, sans virgule.';
+            if (/^0?\.0*1$/.test(pas)) return 'Trop de chiffres après la virgule : ' + pas.split('.')[1].length + ' au maximum.';
+            return valeursProches(el, parseFloat(pas));
         }
         if (v.tooShort) return 'Au moins ' + el.minLength + ' caractères (actuellement ' + valeur.length + ').';
         if (v.tooLong) return el.maxLength + ' caractères au maximum : raccourcissez le texte.';

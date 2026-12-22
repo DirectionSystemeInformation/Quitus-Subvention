@@ -86,6 +86,7 @@ class CreationCompteMessagesTest extends TestCase
         $this->followingRedirects()->from(route('login', ['tab' => 'register']))
             ->post(route('register'), $this->demande(['federation_name' => '', 'email' => 'judo@']))
             ->assertSee('2 champs sont à corriger')
+            ->assertSee('data-rappel-serveur', false)      // retiré par creation-compte.js au prochain envoi : un seul rappel à la fois
             ->assertSee('Indiquez le nom de votre fédération.')
             ->assertDontSee('Vérifiez les informations saisies.')
             ->assertDontSee('fuite de données');

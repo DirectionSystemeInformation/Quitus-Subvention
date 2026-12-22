@@ -195,6 +195,7 @@
 .platform-app .modal-box { max-width: 480px; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
 .platform-app .modal-box h3 { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
 .platform-app .modal-box p { font-size: 15px; color: var(--ink-2); line-height: 1.6; }
+.platform-app .modal-box .field-error { font-size: 13px; color: var(--danger); }
 .platform-app .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 
 /* ---------- États vides ---------- */
@@ -1648,6 +1649,11 @@ span.tableau-pagination-bouton.is-active { color: #fff; }
 .delais-seuils .delais-jours .form-input { max-width: 110px; }
 .delais-seuils .delais-aide { margin: 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
 .delais-seuils-actions { grid-column: 1 / -1; }
+/* Vérification avant l'envoi : le rappel occupe toute la largeur d'un formulaire en grille,
+   et le message d'un champ suivi de son unité (« 7 jours ») passe dessous. */
+.platform-app form > [data-verif-resume] { grid-column: 1 / -1; }
+.platform-app .delais-jours { flex-wrap: wrap; }
+.platform-app .delais-jours > [data-verif] { order: 1; flex-basis: 100%; margin: 0; }
 
 /* Campagne, étape 6 : simulateur de répartition. */
 .simulateur { margin: 0 0 18px; padding: 16px 18px; border: 1px dashed var(--brand-200); border-radius: var(--radius); background: #f6fbf8; }

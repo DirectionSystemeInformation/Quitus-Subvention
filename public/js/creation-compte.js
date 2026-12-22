@@ -148,6 +148,10 @@
     majRegles();
 
     form.addEventListener('submit', function (e) {
+        // Le rappel du serveur portait sur l'envoi précédent : il laisse la place au nôtre.
+        var rappel = document.querySelector('[data-rappel-serveur]');
+        if (rappel) rappel.remove();
+
         var premier = null;
         var nb = 0;
         liste.forEach(function (el) {
