@@ -31,8 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // its own dashboard instead.
         $middleware->redirectUsersTo(fn () => route(portail_accueil(auth()->user())));
 
-        // En-têtes de protection sur toutes les réponses, pages d'erreur (404, 405…) comprises.
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        // En-têtes de protection sur toutes les réponses, pages d'erreur (404, 405…) comprises. En premier :
+        // l'envoi trop lourd (413) et la maintenance (503) sont refusés par les contrôles qui suivent.
+        $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
 
         // Jeton CSRF vérifié comme avant, sans le cookie XSRF-TOKEN lisible par JavaScript (inutilisé ici).
         $middleware->web(replace: [
@@ -65,9 +66,12 @@ return Application::configure(basePath: dirname(__DIR__))
             // Formulaire public envoyé trop souvent : retour au formulaire avec un message, comme pour
             // toute autre erreur de saisie (pas de page à part dont le contenu varierait d'un envoi à l'autre).
             if ($response->getStatusCode() === 429 && ! $request->expectsJson() && ! $request->isMethod('GET')) {
+                // Attente réelle : une minute pour un formulaire public, jusqu'à une heure pour les sauvegardes.
+                $minutes = max(1, (int) ceil((int) $response->headers->get('Retry-After') / 60));
+
                 return redirect()->back()
                     ->withInput($request->except(['password', 'password_confirmation', 'current_password', '_token']))
-                    ->withErrors(['trop_de_tentatives' => 'Trop d’envois en peu de temps : patientez une minute, puis réessayez.']);
+                    ->withErrors(['trop_de_tentatives' => 'Trop d’envois en peu de temps : patientez '.($minutes === 1 ? 'une minute' : "{$minutes} minutes").', puis réessayez.']);
             }
 
             if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {

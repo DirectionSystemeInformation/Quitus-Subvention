@@ -85,6 +85,17 @@
         }).filter(function (a, i, t) { return a && t.indexOf(a) === i; }).join(', ');
     }
 
+    // Dénomination, numéro d'arrêté : nomme le signe à enlever, d'après la liste donnée par le serveur.
+    function signeRefuse(el) {
+        var texte = el.value.trim();
+        if (!el.dataset.signesAcceptes || !texte) return '';
+        var signe = (texte.match(new RegExp('[^' + el.dataset.signesAcceptes + ']', 'u')) || [''])[0];
+        if (/\p{C}/u.test(signe)) return 'Un caractère invisible s’est glissé dans ce champ : effacez tout, puis retapez le texte.';
+        if (signe) return 'Le signe « ' + signe + ' » n’est pas accepté : enlevez-le ou remplacez-le.';
+        return /^[\p{L}\p{N}]/u.test(texte) ? '' : 'Commencez par une lettre ou un chiffre.';
+    }
+    window.QuitusFormulaires = { signeRefuse: signeRefuse };    // repris par creation-compte.js
+
     // Message pour un champ, ou '' s'il est correct.
     function message(el, form) {
         var v = el.validity;
@@ -150,7 +161,7 @@
             var manque = reglesMotDePasse(valeur);
             if (manque.length) return 'Il manque : ' + manque.join(', ') + '.';
         }
-        return '';
+        return signeRefuse(el);
     }
 
     function styleBootstrap(el) {

@@ -42,7 +42,8 @@
     }
 
     var REGLES = [
-        ['largeur', function (el, v) { v = nombre(v, 0, 100); if (v !== null) el.style.width = v + '%'; }],
+        // Une largeur déjà calculée par la page (grille de pondération, d'après la saisie en cours) est gardée.
+        ['largeur', function (el, v) { v = nombre(v, 0, 100); if (v !== null && !el.style.width) el.style.width = v + '%'; }],
         ['gauche', function (el, v) { v = nombre(v, 0, 100); if (v !== null) el.style.left = v + '%'; }],
         ['hauteur', function (el, v) { v = nombre(v, 0, 100); if (v !== null) el.style.height = v + '%'; }],
         ['hauteurPx', function (el, v) { v = nombre(v, 0, 2000); if (v !== null) el.style.height = v + 'px'; }],

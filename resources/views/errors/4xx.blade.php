@@ -1,9 +1,10 @@
+@php($tropLourd = $exception->getStatusCode() === 413)
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Demande non traitée · Quitus</title>
+    <title>{{ $tropLourd ? 'Fichiers trop lourds' : 'Demande non traitée' }} · Quitus</title>
     <link href="{{ asset_versionne('vendor/inter/inter.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
@@ -31,8 +32,13 @@
         <img src="{{ asset('img/armoiries.png') }}" alt="Armoiries du Burkina Faso" class="error-logo">
         <p class="error-country"><x-flag :width="24" label="" />Burkina Faso</p>
         <div class="error-code">Erreur {{ $exception->getStatusCode() }}</div>
-        <h1 class="error-title">Demande non traitée</h1>
-        <p class="error-text">Cette adresse ne peut pas être ouverte de cette façon.</p>
+        @if ($tropLourd)
+            <h1 class="error-title">Fichiers trop lourds</h1>
+            <p class="error-text">Cet envoi dépasse la taille acceptée ({{ intdiv(ini_parse_quantity(ini_get('post_max_size')), 1048576) }} Mo au total). Revenez à la page précédente, puis joignez des fichiers plus légers ou envoyez-les en plusieurs fois.</p>
+        @else
+            <h1 class="error-title">Demande non traitée</h1>
+            <p class="error-text">Cette adresse ne peut pas être ouverte de cette façon.</p>
+        @endif
         <a href="{{ url('/') }}" class="btn primary">Retour à l'accueil</a>
     </div>
 </body>

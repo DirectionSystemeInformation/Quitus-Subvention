@@ -139,8 +139,8 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'federation_name' => ['required', 'string', 'max:255', ...User::REGLE_FEDERATION_NAME],
-            'arrete_numero' => ['required', 'string', 'max:255', ...User::REGLE_ARRETE_NUMERO, 'unique:users,arrete_numero'],
+            'federation_name' => ['required', 'string', 'max:255', ...User::REGLE_TEXTE_OFFICIEL],
+            'arrete_numero' => ['required', 'string', 'max:255', ...User::REGLE_TEXTE_OFFICIEL, 'unique:users,arrete_numero'],
             'arrete_date' => ['required', 'date', 'before_or_equal:today'],
             // PDF de l'arrêté de validation du MSJE : la DSHN l'ouvre avant de valider le compte.
             'arrete_fichier' => ['required', ...User::REGLE_ARRETE_FICHIER],

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Tests\Support\UiDatabase;
 use Tests\TestCase;
 
@@ -74,6 +76,52 @@ class CreationCompteMessagesTest extends TestCase
         $this->post(route('register'), $this->demande(['arrete_numero' => '2026-046/MSJE/SG']))
             ->assertSessionHasErrors(['email' => 'Cette adresse a déjà un compte : connectez-vous, ou utilisez « Mot de passe oublié ».']);
         $this->assertSame(1, User::where('role', 'federation')->count());
+    }
+
+    // Ponctuation d'un vrai nom ou d'un vrai numéro, comme Word, un Mac ou un téléphone l'écrivent.
+    public function test_la_ponctuation_courante_est_acceptee_les_signes_techniques_refuses(): void
+    {
+        $accepte = fn (string $texte) => Validator::make(['x' => $texte], ['x' => User::REGLE_TEXTE_OFFICIEL])->passes();
+        foreach (['Fédération de Judo – Jujitsu', 'FBF : Fédération de Football', 'Fédération « Sport pour tous »', 'Fédération “Nahouri”', 'Fédération "Nahouri"',
+            'Boxe + Kick-boxing', 'Kung-Fu & Wushu (FBKW)', 'Judo / Jujitsu', "Jeu d'Awalé", 'Jeu d’Awalé', "Fe\u{0301}de\u{0301}ration de Tennis", "FBG\u{00A0}: Golf",
+            '2024-0123/MSJE/SG', 'N° 2024-0123/MSJE/SG', '2024–0123/MSJE & MATD', 'Arrêté n°2024_0123, art. 2 (modifié)'] as $texte) {
+            $this->assertTrue($accepte($texte), "Refusé à tort : {$texte}");
+        }
+        foreach (['=SOMME(A1)', '+226 70 00 00 00', '- Judo', "Judo' AND '1'='1", 'Judo <b>', 'Judo ; Karaté', 'Judo 100 %', 'Judo*'] as $texte) {
+            $this->assertFalse($accepte($texte), "Accepté à tort : {$texte}");
+        }
+
+        $this->post(route('register'), $this->demande(['federation_name' => 'Fédération « Judo – Jujitsu »', 'arrete_numero' => 'N° 2026–045/MSJE/SG']))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['federation_name' => 'Fédération « Judo – Jujitsu »', 'arrete_numero' => 'N° 2026–045/MSJE/SG']);
+        $this->post(route('register'), $this->demande(['federation_name' => 'Judo = Jujitsu', 'arrete_numero' => '2026;046', 'email' => 'autre@example.test']))
+            ->assertSessionHasErrors([
+                'federation_name' => 'Un signe n’est pas accepté : gardez les lettres, les chiffres et la ponctuation courante, en commençant par une lettre ou un chiffre.',
+                'arrete_numero' => 'Un signe n’est pas accepté : écrivez le numéro comme dans cet exemple, 2024-0123/MSJE/SG.',
+            ]);
+    }
+
+    // La fédération est prévenue avant l'envoi : son mot de passe et son PDF ne sont pas à ressaisir.
+    public function test_le_navigateur_applique_la_meme_regle_avant_l_envoi(): void
+    {
+        $rejetee = User::create(['name' => 'Judo', 'federation_name' => 'Judo', 'email' => 'rejet@example.test', 'password' => 'Test-only-password',
+            'role' => 'federation', 'status' => 'rejected', 'rejection_reason' => 'Numéro non conforme']);
+        foreach ([$this->get(route('login', ['tab' => 'register'])), $this->actingAs($rejetee)->get(route('demande-compte.edit'))] as $page) {
+            $html = $page->assertOk()->assertSee('js/verification-formulaires.js', false)->getContent();
+            foreach (['federation_name', 'arrete_numero'] as $champ) {
+                $this->assertMatchesRegularExpression('/<input[^>]*name="'.$champ.'"[^>]*data-signes-acceptes="'.preg_quote(e(User::SIGNES_ACCEPTES), '/').'"/', $html);
+            }
+        }
+    }
+
+    public function test_un_nom_avec_une_barre_oblique_ne_bloque_pas_le_pdf_du_programme(): void
+    {
+        $federation = User::create(['name' => 'Judo / Jujitsu', 'federation_name' => 'Judo / Jujitsu', 'email' => 'judo@example.test', 'password' => 'Test-only-password',
+            'role' => 'federation', 'status' => 'active', 'arrete_numero' => '2026-045/MSJE/SG']);
+        $programme = Report::create(['user_id' => $federation->id, 'type' => 'programme_budgetise', 'year' => 2026, 'status' => 'valide']);
+
+        $this->actingAs($federation)->get(route('activity-form.pdf', $programme))->assertOk()
+            ->assertDownload('programme-budgetise-judo-jujitsu-2026.pdf');
     }
 
     public function test_page_rappel_discret_et_verification_avant_envoi(): void

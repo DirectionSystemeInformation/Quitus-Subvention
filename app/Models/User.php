@@ -30,20 +30,24 @@ class User extends Authenticatable
     ];
 
     /**
-     * Formats acceptés à la demande de compte (liste de caractères autorisés, contrôlée côté serveur) :
-     * dénomination en lettres, chiffres, espaces et ponctuation courante d'un nom ; numéro d'arrêté
-     * en lettres, chiffres, « / », « - », « . », « _ » et « ° ». Tout autre caractère est refusé.
+     * Signes acceptés dans la dénomination et le numéro d'arrêté d'une demande de compte (liste de
+     * caractères autorisés) : lettres et accents, chiffres, espaces, tirets, apostrophes et guillemets
+     * de toutes formes (Word et les téléphones les changent d'eux-mêmes : – ’ « »), . , : & / + ° _ ( ).
+     * Tout autre signe (= < > % ; * …) est refusé ; le premier est une lettre ou un chiffre.
+     *
+     * Le navigateur applique la même liste avant l'envoi (attribut data-signes-acceptes des deux
+     * formulaires, lu par verification-formulaires.js) : son écriture doit rester valable en JavaScript.
      */
-    public const REGLE_FEDERATION_NAME = ['regex:/^[\pL\pN][\pL\pN\s\'’\-.,()&\/]*$/u'];
+    public const SIGNES_ACCEPTES = '\p{L}\p{M}\p{N}\s\p{Pd}\p{Pi}\p{Pf}−\'´".,:&\/+°_()';
 
-    public const REGLE_ARRETE_NUMERO = ['regex:/^[\pL\pN][\pL\pN\s\/\-._°]*$/u'];
+    public const REGLE_TEXTE_OFFICIEL = ['regex:/^[\p{L}\p{N}]['.self::SIGNES_ACCEPTES.']*$/u'];
 
     /** Messages de la demande de compte, à l'inscription comme à la correction après un rejet. */
     public const MESSAGES_DEMANDE_COMPTE = [
         'federation_name.required' => 'Indiquez le nom de votre fédération.',
-        'federation_name.regex' => 'Le nom ne peut contenir que des lettres, des chiffres, des espaces et les signes \' - . , ( ) & /.',
+        'federation_name.regex' => 'Un signe n’est pas accepté : gardez les lettres, les chiffres et la ponctuation courante, en commençant par une lettre ou un chiffre.',
         'arrete_numero.required' => 'Indiquez le numéro de l’arrêté, par exemple 2024-0123/MSJE/SG.',
-        'arrete_numero.regex' => 'Le numéro ne peut contenir que des lettres, des chiffres et les signes / - . _ °, par exemple 2024-0123/MSJE/SG.',
+        'arrete_numero.regex' => 'Un signe n’est pas accepté : écrivez le numéro comme dans cet exemple, 2024-0123/MSJE/SG.',
         'arrete_date.required' => 'Indiquez la date de l’arrêté.',
         'arrete_date.date' => 'Date non reconnue : choisissez-la dans le calendrier.',
         'arrete_date.before_or_equal' => 'La date de l’arrêté ne peut pas être dans le futur.',

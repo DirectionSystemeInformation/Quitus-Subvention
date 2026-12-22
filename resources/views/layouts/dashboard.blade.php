@@ -57,8 +57,8 @@
                 @if (session('status'))
                     <div id="flashStatus" class="notice notice-success" role="status">{{ session('status') }}</div>
                 @endif
-                @if ($errors->has('consultation'))
-                    <div class="notice notice-warning" role="alert">{{ $errors->first('consultation') }}</div>
+                @if ($errors->hasAny(['consultation', 'trop_de_tentatives']))
+                    <div class="notice notice-warning" role="alert">{{ $errors->first('consultation') ?: $errors->first('trop_de_tentatives') }}</div>
                 @elseif ($errors->any())
                     @php($nbChampsACorriger = count($errors->getMessages()))
                     <section id="flashErrors" class="notice notice-error" role="alert" tabindex="-1" aria-labelledby="errorSummaryTitle">

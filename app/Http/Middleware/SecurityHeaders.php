@@ -58,6 +58,12 @@ class SecurityHeaders
             $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }
 
+        // Page d'erreur détaillée de Laravel (APP_DEBUG=true, poste d'un développeur, jamais en production) :
+        // ses styles et ses scripts sont écrits dans la page, cette politique la rendrait illisible.
+        if (config('app.debug') && $response->getStatusCode() === 500) {
+            unset($headers['Content-Security-Policy']);
+        }
+
         foreach ($headers as $nom => $valeur) {
             if (! $response->headers->has($nom)) {
                 $response->headers->set($nom, $valeur);
@@ -65,10 +71,10 @@ class SecurityHeaders
         }
         // Pages et fichiers de la plateforme : jamais conservés en cache (navigateur, proxy), car ils
         // contiennent des données de compte. Seules les réponses qui fixent elles-mêmes une durée
-        // de cache (photo d'un athlète, par exemple) gardent la leur.
+        // de cache (photo d'un athlète, par exemple) gardent la leur ; un fichier téléchargé, que Laravel
+        // marque « public » sans durée (exports Excel des campagnes), n'est pas gardé non plus.
         if (! $response->headers->hasCacheControlDirective('max-age')
-            && ! $response->headers->hasCacheControlDirective('s-maxage')
-            && ! $response->headers->hasCacheControlDirective('public')) {
+            && ! $response->headers->hasCacheControlDirective('s-maxage')) {
             $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');

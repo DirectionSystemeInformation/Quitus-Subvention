@@ -46,9 +46,9 @@
         var v = (el.value || '').trim();
         switch (el) {
             case champs.federation:
-                return v ? '' : 'Indiquez le nom de votre fédération.';
+                return v ? window.QuitusFormulaires.signeRefuse(el) : 'Indiquez le nom de votre fédération.';
             case champs.numero:
-                return v ? '' : 'Indiquez le numéro de l’arrêté, par exemple 2024-0123/MSJE/SG.';
+                return v ? window.QuitusFormulaires.signeRefuse(el) : 'Indiquez le numéro de l’arrêté, par exemple 2024-0123/MSJE/SG.';
             case champs.date:
                 if (!v) return el.validity && el.validity.badInput ? 'Date incomplète : choisissez-la dans le calendrier.' : 'Indiquez la date de l’arrêté.';
                 return v > aujourdhui() ? 'La date de l’arrêté ne peut pas être dans le futur.' : '';

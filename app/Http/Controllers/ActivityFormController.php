@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ActivityFormController extends Controller
@@ -509,6 +510,6 @@ class ActivityFormController extends Controller
 
         ActivityLog::tracer('downloaded', 'a téléchargé le PDF du '.mb_strtolower(self::TITLES[$report->type])." {$report->year} de {$report->user->federation_name}", $report, $report->user->federation_name);
 
-        return $pdf->download(str_replace('_', '-', $report->type)."-{$report->user->federation_name}-{$report->year}.pdf");
+        return $pdf->download(Str::slug($report->type.' '.$report->user->federation_name).'-'.$report->year.'.pdf');
     }
 }

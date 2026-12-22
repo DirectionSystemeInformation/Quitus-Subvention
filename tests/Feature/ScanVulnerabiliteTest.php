@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
@@ -59,6 +60,51 @@ class ScanVulnerabiliteTest extends TestCase
         }
         $reponse->assertRedirect(route('login', ['tab' => 'register']))->assertSessionHasErrors('trop_de_tentatives');
         $this->get(route('login', ['tab' => 'register']))->assertSee('Trop d’envois en peu de temps');
+    }
+
+    // L'attente annoncée est la vraie : une minute pour un formulaire public, jusqu'à une heure pour les sauvegardes.
+    public function test_la_limite_d_envois_annonce_l_attente_reelle(): void
+    {
+        $agent = User::create(['name' => 'Technicien', 'email' => 'technicien@example.test', 'password' => 'Test-only-password', 'role' => 'superadmin', 'status' => 'active']);
+        foreach (range(1, 10) as $essai) {
+            RateLimiter::hit(sha1((string) $agent->id), 3600);
+        }
+        $this->actingAs($agent)->from(route('admin.sauvegardes.index'))->post(route('admin.sauvegardes.store'))
+            ->assertRedirect(route('admin.sauvegardes.index'))
+            ->assertSessionHasErrors(['trop_de_tentatives' => 'Trop d’envois en peu de temps : patientez 60 minutes, puis réessayez.']);
+        $this->get(route('admin.sauvegardes.index'))->assertSee('patientez 60 minutes')->assertDontSee('sous le champ concerné');
+
+        auth()->logout();
+        foreach (range(1, 6) as $essai) {
+            $reponse = $this->from(route('password.request'))->post(route('password.email'), ['email' => "x{$essai}@example.test"]);
+        }
+        $reponse->assertSessionHasErrors(['trop_de_tentatives' => 'Trop d’envois en peu de temps : patientez une minute, puis réessayez.']);
+    }
+
+    // Fichiers dépassant la limite du serveur : la page dit quoi faire, avec les mêmes protections que les autres.
+    public function test_un_envoi_trop_lourd_est_explique(): void
+    {
+        $page = $this->call('POST', route('register'), server: ['CONTENT_LENGTH' => PHP_INT_MAX, 'HTTP_ACCEPT' => 'text/html']);
+        $page->assertStatus(413)->assertSee('Fichiers trop lourds')
+            ->assertSee('Revenez à la page précédente')
+            ->assertDontSee('Cette adresse ne peut pas être ouverte');
+        $this->assertStringContainsString("script-src 'self' 'nonce-", (string) $page->headers->get('Content-Security-Policy'));
+
+        $this->post('/portails')->assertStatus(405)->assertSee('Cette adresse ne peut pas être ouverte de cette façon.');
+    }
+
+    // Page d'erreur détaillée de Laravel, sur le poste d'un développeur : lisible (ses styles sont écrits dans la page).
+    public function test_la_page_d_erreur_de_developpement_n_est_pas_bloquee(): void
+    {
+        Route::get('/essai-erreur', fn () => throw new \RuntimeException('Essai'))->middleware('web');
+
+        config(['app.debug' => true]);
+        $this->get('/essai-erreur')->assertStatus(500)->assertSee('RuntimeException')->assertHeaderMissing('Content-Security-Policy');
+        $this->assertNotNull($this->get('/login')->headers->get('Content-Security-Policy'));
+
+        config(['app.debug' => false]);
+        $page = $this->get('/essai-erreur')->assertStatus(500)->assertDontSee('RuntimeException');
+        $this->assertNotNull($page->headers->get('Content-Security-Policy'));
     }
 
     // Traversée de chemin / attribut contrôlable (GET /login?tab=…) : seules « login » et « register » comptent.

@@ -58,7 +58,7 @@
                             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
                             <circle cx="12" cy="7" r="4"/>
                         </svg>
-                        <input type="text" id="demandeFederation" name="federation_name" class="form-input" value="{{ old('federation_name', $federation->federation_name) }}" maxlength="255" @if ($errors->has('federation_name')) aria-invalid="true" aria-describedby="demandeFederationError" @endif required>
+                        <input type="text" id="demandeFederation" name="federation_name" class="form-input" value="{{ old('federation_name', $federation->federation_name) }}" maxlength="255" data-signes-acceptes="{{ \App\Models\User::SIGNES_ACCEPTES }}" @if ($errors->has('federation_name')) aria-invalid="true" aria-describedby="demandeFederationError" @endif required>
                     </div>
                     @error('federation_name')
                         <p id="demandeFederationError" class="field-error">{{ $message }}</p>
@@ -72,7 +72,7 @@
                             <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
                             <polyline points="14 2 14 8 20 8"/>
                         </svg>
-                        <input type="text" id="demandeArrete" name="arrete_numero" class="form-input" value="{{ old('arrete_numero', $federation->arrete_numero) }}" maxlength="255" spellcheck="false" @if ($errors->has('arrete_numero')) aria-invalid="true" aria-describedby="demandeArreteError" @endif required>
+                        <input type="text" id="demandeArrete" name="arrete_numero" class="form-input" value="{{ old('arrete_numero', $federation->arrete_numero) }}" maxlength="255" spellcheck="false" data-signes-acceptes="{{ \App\Models\User::SIGNES_ACCEPTES }}" @if ($errors->has('arrete_numero')) aria-invalid="true" aria-describedby="demandeArreteError" @endif required>
                     </div>
                     @error('arrete_numero')
                         <p id="demandeArreteError" class="field-error">{{ $message }}</p>

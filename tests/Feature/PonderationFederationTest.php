@@ -150,6 +150,17 @@ class PonderationFederationTest extends TestCase
             'numero_ligne' => $numero, 'designation' => $designation, 'montant' => $montant, 'date' => $debut, 'date_fin' => $fin]);
     }
 
+    public function test_les_exports_excel_de_la_campagne_ne_restent_pas_en_cache(): void
+    {
+        $this->campagne->update(['ministre_decision' => 'valide']);
+        foreach (['ponderation', 'recap', 'classement', 'repartition-definitive'] as $export) {
+            $reponse = $this->actingAs($this->dshn)->get(route("campagnes.{$export}.export", $this->campagne))->assertOk();
+            unlink($reponse->baseResponse->getFile()->getPathname());
+            $this->assertTrue($reponse->headers->hasCacheControlDirective('no-store'), $export);
+            $this->assertFalse($reponse->headers->hasCacheControlDirective('public'), $export);
+        }
+    }
+
     public function test_seule_la_dshn_pondere_et_seulement_a_l_etape_4(): void
     {
         $dg = User::create(['name' => 'DG', 'email' => 'dg@example.test', 'password' => 'Test-only-password', 'role' => 'dg', 'status' => 'active']);
