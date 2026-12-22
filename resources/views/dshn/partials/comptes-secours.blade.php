@@ -9,9 +9,9 @@
 
 @php($administrateurs = $users->filter->isAdminMetier())
 @if ($administrateurs->isNotEmpty())
-    <div class="card" style="margin-bottom: 24px;">
+    <div class="u-margin-bottom-24px card">
         <div class="card-header"><h2 class="card-title">Accès de secours des administrateurs</h2></div>
-        <p class="form-hint" style="margin: 0 0 12px;">Si un administrateur ne peut plus se connecter (mot de passe oublié, compte désactivé),
+        <p class="u-margin-0-0-12px form-hint">Si un administrateur ne peut plus se connecter (mot de passe oublié, compte désactivé),
             « Débloquer » réactive son compte, ferme ses sessions ouvertes et lui attribue un mot de passe temporaire.</p>
         <div class="table-responsive">
             <table class="market-table">

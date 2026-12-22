@@ -87,7 +87,7 @@
                                         <td>{{ $l['federation']->federation_name }}</td>
                                         <td class="is-amount">{{ $fcfa($l['montant_prevu']) }}</td>
                                         <td class="is-amount">{{ $fcfa($l['montant_valide']) }}</td>
-                                        <td class="stats-progression"><span>{{ \App\Support\Statistiques::decimal($taux) }} % · {{ $l['validees'] }}/{{ $l['activites'] }} activités</span><span class="stats-barre" role="img" aria-label="{{ \App\Support\Statistiques::decimal($taux) }} % exécuté"><span style="width: {{ $taux }}%"></span></span></td>
+                                        <td class="stats-progression"><span>{{ \App\Support\Statistiques::decimal($taux) }} % · {{ $l['validees'] }}/{{ $l['activites'] }} activités</span><span class="stats-barre" role="img" aria-label="{{ \App\Support\Statistiques::decimal($taux) }} % exécuté"><span data-largeur="{{ $taux }}"></span></span></td>
                                     </tr>
                                 @endforeach
                             </tbody>

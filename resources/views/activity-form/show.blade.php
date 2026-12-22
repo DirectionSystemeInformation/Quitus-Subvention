@@ -46,7 +46,7 @@
                     <div class="platform-panel"><x-empty-state icon="list" title="Aucune ligne renseignée." description="Les activités et leurs montants apparaîtront ici après leur enregistrement." /></div>
                 @else
                     @foreach ($axeGroups as $axeGroup)
-                        <article class="platform-panel" style="margin-bottom: 22px;">
+                        <article class="u-margin-bottom-22px platform-panel">
                             <h2 class="axe-heading">Axe {{ $axeGroup['number'] ?? $axeGroup['axe'] }}@if ($axeGroup['label_parts']['description']) : {{ $axeGroup['label_parts']['description'] }}@endif</h2>
                             @foreach ($axeGroup['sous_axes'] as $sousAxe)
                                 <h3 class="sousaxe-heading">{{ $sousAxe['sous_axe_code'] }} : {{ $sousAxe['sous_axe_label'] }}</h3>
@@ -81,12 +81,12 @@
                 @endif
             </section>
             @if ($bilan)
-                <section class="platform-panel" id="recordBilan" style="margin-top: 24px;" aria-labelledby="recordBilanTitre">
+                <section class="u-margin-top-24px platform-panel" id="recordBilan" aria-labelledby="recordBilanTitre">
                     <h2 id="recordBilanTitre">Prévu / réalisé {{ $report->year }}</h2>
                     @include('bilan.prevu-realise', ['bilan' => $bilan, 'compact' => false])
                 </section>
             @endif
-            <section class="platform-panel" id="recordRelated" style="margin-top: 24px;">
+            <section class="u-margin-top-24px platform-panel" id="recordRelated">
                 <h2>Les autres documents du dossier</h2>
                 @forelse ($relatedReports as $related)
                     <a class="record-related" href="{{ route('activity-form.show', $related) }}"><span>{{ $related->typeLabel() }} · {{ $related->year }}</span><x-status-badge :status="$related->status" /></a>

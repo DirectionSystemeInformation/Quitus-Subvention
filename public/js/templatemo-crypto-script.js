@@ -133,12 +133,12 @@ https://templatemo.com/tm-609-crypto-vault
     function initSettingsTabs() {
         document.querySelectorAll('.settings-tab').forEach(function(tab) {
             tab.addEventListener('click', function() {
-                // Remove active from all tabs
+                // Désactive chaque onglet
                 document.querySelectorAll('.settings-tab').forEach(function(t) {
                     t.classList.remove('active');
                 });
                 
-                // Remove active from all content
+                // Masque chaque contenu
                 document.querySelectorAll('.settings-content').forEach(function(c) {
                     c.classList.remove('active');
                 });
@@ -531,7 +531,7 @@ https://templatemo.com/tm-609-crypto-vault
                 });
 
                 if (emptyMessage) {
-                    emptyMessage.style.display = visibleCount === 0 ? '' : 'none';
+                    emptyMessage.hidden = visibleCount !== 0;
                 }
             }
 
@@ -541,7 +541,7 @@ https://templatemo.com/tm-609-crypto-vault
     }
 
     /* ========================================
-       Visual Tabs synced to a hidden filter <select>
+       Onglets visuels reliés à la liste de filtre masquée
     ======================================== */
     function initVisualTabs() {
         document.querySelectorAll('.js-visual-tabs').forEach(function (group) {

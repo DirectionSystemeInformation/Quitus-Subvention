@@ -63,7 +63,7 @@
                                     @foreach ($ligne['valeurs'] as $i => $valeur)
                                         <td @class(['is-meilleure' => $meilleure === $i])>
                                             {{ $valeur }}
-                                            @isset($ligne['barres'])<span class="budget-mini comparer-barre" aria-hidden="true"><span style="width: {{ round($ligne['barres'][$i]) }}%"></span></span>@endisset
+                                            @isset($ligne['barres'])<span class="budget-mini comparer-barre" aria-hidden="true"><span data-largeur="{{ round($ligne['barres'][$i]) }}"></span></span>@endisset
                                         </td>
                                     @endforeach
                                 </tr>

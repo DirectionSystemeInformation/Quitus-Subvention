@@ -35,7 +35,7 @@
                     @foreach ($budget['etapes'] as $etape)
                         <li @class(['budget-etape', 'is-'.$etape['cle'], 'is-vide' => $etape['montant'] === null])>
                             <span class="budget-etape-libelle">{{ $etape['libelle'] }}<small>{{ $etape['source'] }}</small></span>
-                            <span class="budget-barre" aria-hidden="true">@if ($etape['montant'] !== null)<span style="width: {{ max(1.5, round($etape['largeur'], 1)) }}%"></span>@endif</span>
+                            <span class="budget-barre" aria-hidden="true">@if ($etape['montant'] !== null)<span data-largeur="{{ max(1.5, round($etape['largeur'], 1)) }}"></span>@endif</span>
                             <span class="budget-etape-part">{{ $etape['part'] !== null ? AnalyseBudgetaire::pct($etape['part']) : '' }}</span>
                             <strong class="budget-etape-montant">{{ $etape['montant'] !== null ? TableauDeBord::fcfaCourt($etape['montant']) : $etape['attente'] }}</strong>
                         </li>
@@ -67,7 +67,7 @@
                             <td class="is-amount">{{ $l['final'] !== null ? $court($l['justifie']) : '-' }}</td>
                             <td class="is-amount budget-part">
                                 {{ AnalyseBudgetaire::pct($l['part_justifiee']) }}
-                                @if ($l['part_justifiee'] !== null)<span class="budget-mini" aria-hidden="true"><span @class(['is-bas' => $l['part_justifiee'] < $seuil]) style="width: {{ min(100, round($l['part_justifiee'])) }}%"></span></span>@endif
+                                @if ($l['part_justifiee'] !== null)<span class="budget-mini" aria-hidden="true"><span @class(['is-bas' => $l['part_justifiee'] < $seuil]) data-largeur="{{ min(100, round($l['part_justifiee'])) }}"></span></span>@endif
                             </td>
                         </tr>
                     @endforeach
@@ -118,8 +118,8 @@
                 <div class="budget-tete-actions"><span>{{ $concentration['nombre'] }} fédérations financées · {{ TableauDeBord::fcfaCourt($concentration['total']) }}</span></div>
             </header>
             <div class="budget-empile" role="img" aria-label="Part de chacune des cinq premières fédérations dans l’enveloppe">
-                @foreach ($concentration['premieres'] as $i => $p)<span class="is-rang-{{ $i }}" style="width: {{ round($p['part'], 2) }}%" title="{{ $p['nom'] }} : {{ AnalyseBudgetaire::pct($p['part']) }}"></span>@endforeach
-                @if ($concentration['nombre'] > 5)<span class="is-reste" style="width: {{ round(100 - $concentration['part_premieres'], 2) }}%"></span>@endif
+                @foreach ($concentration['premieres'] as $i => $p)<span class="is-rang-{{ $i }}" data-largeur="{{ round($p['part'], 2) }}" title="{{ $p['nom'] }} : {{ AnalyseBudgetaire::pct($p['part']) }}"></span>@endforeach
+                @if ($concentration['nombre'] > 5)<span class="is-reste" data-largeur="{{ round(100 - $concentration['part_premieres'], 2) }}"></span>@endif
             </div>
             <ol class="budget-empile-legende">
                 @foreach ($concentration['premieres'] as $i => $p)<li><i class="is-rang-{{ $i }}" aria-hidden="true"></i>{{ $p['nom'] }} <b>{{ AnalyseBudgetaire::pct($p['part']) }}</b></li>@endforeach
@@ -155,8 +155,8 @@
                 <figure class="budget-nuage">
                     {!! $efficience['nuage'] !!}
                     <figcaption class="budget-legende">
-                        <span><i style="background: {{ AnalyseBudgetaire::VERT }}"></i>Moins cher que la moyenne</span>
-                        <span><i style="background: {{ AnalyseBudgetaire::ORANGE }}"></i>Plus cher que la moyenne ou sans médaille</span>
+                        <span><i data-fond-couleur="{{ AnalyseBudgetaire::VERT }}"></i>Moins cher que la moyenne</span>
+                        <span><i data-fond-couleur="{{ AnalyseBudgetaire::ORANGE }}"></i>Plus cher que la moyenne ou sans médaille</span>
                         @if ($efficience['moyenne'])<span><i class="is-trait"></i>Moyenne nationale : {{ TableauDeBord::fcfaCourt($efficience['moyenne']) }} par point-médaille</span>@endif
                     </figcaption>
                 </figure>

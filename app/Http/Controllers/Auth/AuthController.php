@@ -20,9 +20,15 @@ class AuthController extends Controller
     /** Hachage bcrypt d'un mot de passe aléatoire, comparé quand l'identifiant n'existe pas. */
     private const HACHAGE_FICTIF = '$2y$12$v/3OVPap7eL.WugAqvOoCOO52IcJ/k5YoQWjxokHqz/08UYz8bS8W';
 
-    public function showLogin()
+    /** Onglets de la page de connexion : seules ces deux valeurs de ?tab= sont reconnues. */
+    private const ONGLETS = ['login', 'register'];
+
+    public function showLogin(Request $request)
     {
-        return view('auth.login');
+        // Liste blanche : toute autre valeur de ?tab= est ignorée (onglet « Connexion »), jamais réutilisée telle quelle.
+        $onglet = in_array($request->query('tab'), self::ONGLETS, true) ? $request->query('tab') : 'login';
+
+        return view('auth.login', ['onglet' => $onglet]);
     }
 
     public function login(Request $request)
@@ -133,8 +139,8 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'federation_name' => ['required', 'string', 'max:255'],
-            'arrete_numero' => ['required', 'string', 'max:255', 'unique:users,arrete_numero'],
+            'federation_name' => ['required', 'string', 'max:255', ...User::REGLE_FEDERATION_NAME],
+            'arrete_numero' => ['required', 'string', 'max:255', ...User::REGLE_ARRETE_NUMERO, 'unique:users,arrete_numero'],
             'arrete_date' => ['required', 'date', 'before_or_equal:today'],
             // PDF de l'arrêté de validation du MSJE : la DSHN l'ouvre avant de valider le compte.
             'arrete_fichier' => ['required', ...User::REGLE_ARRETE_FICHIER],

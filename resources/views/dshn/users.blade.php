@@ -4,7 +4,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
-    <style>
+    <style @nonce>
         .market-table td input, .market-table td select { min-width: 140px; }
         .market-table td.password-cell { min-width: 150px; }
     </style>
@@ -36,11 +36,11 @@
     {{-- Forms live outside the table markup (a <form> is not a valid child of <tbody>/<tr>);
          inputs inside the table cells reference them via the HTML `form="..."` attribute. --}}
     @foreach ($users as $user)
-        <form id="edit-user-{{ $user->id }}" method="POST" action="{{ role_route('users.update', $user) }}" style="display:none;">
+        <form id="edit-user-{{ $user->id }}" method="POST" action="{{ role_route('users.update', $user) }}" hidden>
             @csrf
             @method('PUT')
         </form>
-        <form id="delete-user-{{ $user->id }}" method="POST" action="{{ role_route('users.destroy', $user) }}" data-confirm="Supprimer le compte de {{ $user->name }} ?" style="display:none;">
+        <form id="delete-user-{{ $user->id }}" method="POST" action="{{ role_route('users.destroy', $user) }}" data-confirm="Supprimer le compte de {{ $user->name }} ?" hidden>
             @csrf
             @method('DELETE')
         </form>
@@ -67,7 +67,7 @@
         <div class="card-header">
             <h2 class="card-title">Comptes</h2>
             @if ($users->isNotEmpty())
-                <input type="search" class="form-input js-table-search" data-target="users-table" placeholder="Rechercher..." style="max-width: 260px;">
+                <input type="search" class="u-max-width-260px form-input js-table-search" data-target="users-table" placeholder="Rechercher...">
             @endif
         </div>
 
@@ -98,7 +98,7 @@
                         <td class="password-cell"><input type="password" name="password" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Facultatif" aria-label="Nouveau mot de passe de {{ $user->name }} (optionnel)"></td>
                         <td class="password-cell"><input type="password" name="password_confirmation" form="edit-user-{{ $user->id }}" class="form-input" placeholder="Confirmer"></td>
                         <td>
-                            <div style="display:flex; gap:6px;">
+                            <div class="u-display-flex u-gap-6px">
                                 <button type="submit" form="edit-user-{{ $user->id }}" class="icon-btn" title="Enregistrer">{!! $saveIcon !!}</button>
                                 <button type="submit" form="delete-user-{{ $user->id }}" class="icon-btn danger" title="Supprimer">{!! $trashIcon !!}</button>
                             </div>
@@ -108,6 +108,6 @@
             </tbody>
         </table>
         </div>
-        <x-empty-state icon="search" title="Aucun résultat." :compact="true" class="js-table-empty" data-target="users-table" style="display:none;" />
+        <x-empty-state icon="search" title="Aucun résultat." :compact="true" class="js-table-empty" data-target="users-table" hidden />
     </div>
 @endsection

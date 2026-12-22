@@ -29,10 +29,21 @@ class User extends Authenticatable
         'arrete_fichier.max' => 'Le PDF dépasse 5 Mo : réduisez-le, ou scannez-le en qualité plus basse.',
     ];
 
+    /**
+     * Formats acceptés à la demande de compte (liste de caractères autorisés, contrôlée côté serveur) :
+     * dénomination en lettres, chiffres, espaces et ponctuation courante d'un nom ; numéro d'arrêté
+     * en lettres, chiffres, « / », « - », « . », « _ » et « ° ». Tout autre caractère est refusé.
+     */
+    public const REGLE_FEDERATION_NAME = ['regex:/^[\pL\pN][\pL\pN\s\'’\-.,()&\/]*$/u'];
+
+    public const REGLE_ARRETE_NUMERO = ['regex:/^[\pL\pN][\pL\pN\s\/\-._°]*$/u'];
+
     /** Messages de la demande de compte, à l'inscription comme à la correction après un rejet. */
     public const MESSAGES_DEMANDE_COMPTE = [
         'federation_name.required' => 'Indiquez le nom de votre fédération.',
+        'federation_name.regex' => 'Le nom ne peut contenir que des lettres, des chiffres, des espaces et les signes \' - . , ( ) & /.',
         'arrete_numero.required' => 'Indiquez le numéro de l’arrêté, par exemple 2024-0123/MSJE/SG.',
+        'arrete_numero.regex' => 'Le numéro ne peut contenir que des lettres, des chiffres et les signes / - . _ °, par exemple 2024-0123/MSJE/SG.',
         'arrete_date.required' => 'Indiquez la date de l’arrêté.',
         'arrete_date.date' => 'Date non reconnue : choisissez-la dans le calendrier.',
         'arrete_date.before_or_equal' => 'La date de l’arrêté ne peut pas être dans le futur.',

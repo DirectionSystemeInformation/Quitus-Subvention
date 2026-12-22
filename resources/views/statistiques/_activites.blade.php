@@ -47,7 +47,7 @@
                                 <td class="is-amount">{{ $court($s['realise']) }}</td><td class="is-amount">{{ $s['realisees'] }}</td>
                                 <td class="is-amount budget-part">
                                     {{ AnalyseBudgetaire::pct($s['taux']) }}
-                                    @if ($s['taux'] !== null)<span class="budget-mini" aria-hidden="true"><span @class(['is-bas' => $s['taux'] < 70]) style="width: {{ min(100, round($s['taux'])) }}%"></span></span>@endif
+                                    @if ($s['taux'] !== null)<span class="budget-mini" aria-hidden="true"><span @class(['is-bas' => $s['taux'] < 70]) data-largeur="{{ min(100, round($s['taux'])) }}"></span></span>@endif
                                 </td>
                             </tr>
                         @endforeach
@@ -71,7 +71,7 @@
             <div @class(['portee-carte', 'is-'.$cle])>
                 <h3>{{ $p['libelle'] }}</h3>
                 <p class="portee-valeur">{{ TableauDeBord::fcfaCourt($p['realise']) }} <small>sur {{ TableauDeBord::fcfaCourt($p['prevu']) }} prévus</small></p>
-                <span class="budget-barre" aria-hidden="true"><span style="width: {{ $p['taux'] !== null ? min(100, max(1.5, round($p['taux'], 1))) : 0 }}%"></span></span>
+                <span class="budget-barre" aria-hidden="true"><span data-largeur="{{ $p['taux'] !== null ? min(100, max(1.5, round($p['taux'], 1))) : 0 }}"></span></span>
                 <p class="portee-detail">{{ AnalyseBudgetaire::pct($p['taux']) }} réalisé · {{ $p['realisees'] }} / {{ $p['prevues'] }} activités</p>
             </div>
         @endforeach

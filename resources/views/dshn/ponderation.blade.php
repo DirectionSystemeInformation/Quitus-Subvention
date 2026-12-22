@@ -143,7 +143,7 @@
                                         @endif
                                     </th>
                                     <td class="gp-points">
-                                        <span class="gp-share" aria-hidden="true"><span data-gp-share style="width: {{ $plusLourde > 0 ? round($sousTotal / $plusLourde * 100, 2) : 0 }}%"></span></span>
+                                        <span class="gp-share" aria-hidden="true"><span data-gp-share data-largeur="{{ $plusLourde > 0 ? round($sousTotal / $plusLourde * 100, 2) : 0 }}"></span></span>
                                         <strong data-gp-subtotal>{{ $nombre($sousTotal) }}</strong>
                                     </td>
                                     @if ($editionGrille)
@@ -257,26 +257,26 @@
             <div class="gp-scale-card">
                 <div class="gp-scale" data-gp-scale aria-hidden="true">
                     @if ($paliers->isNotEmpty() && (float) $paliers->first()->seuil_min > 0)
-                        <span class="gp-scale-seg is-unranked" style="flex-grow: {{ (float) $paliers->first()->seuil_min }}" title="Non classé"></span>
+                        <span class="gp-scale-seg is-unranked" data-croissance="{{ (float) $paliers->first()->seuil_min }}" title="Non classé"></span>
                     @endif
                     @foreach ($paliers as $index => $palier)
                         @php
                             $fin = (float) ($paliers[$index + 1]->seuil_min ?? $reference);
                             [$encre, $teinte] = $ton($palier->categorie);
                         @endphp
-                        <span class="gp-scale-seg" style="flex-grow: {{ max(0.5, $fin - (float) $palier->seuil_min) }}; --ink: {{ $encre }}; --tint: {{ $teinte }}" title="{{ $palier->code }} : de {{ $nombre($palier->seuil_min) }} à {{ $nombre($fin) }} points">{{ $palier->code }}</span>
+                        <span class="gp-scale-seg" data-croissance="{{ max(0.5, $fin - (float) $palier->seuil_min) }}" data-encre="{{ $encre }}" data-teinte="{{ $teinte }}" title="{{ $palier->code }} : de {{ $nombre($palier->seuil_min) }} à {{ $nombre($fin) }} points">{{ $palier->code }}</span>
                     @endforeach
                 </div>
                 <div class="gp-scale-cats" data-gp-scale-cats aria-hidden="true">
                     @if ($paliers->isNotEmpty() && (float) $paliers->first()->seuil_min > 0)
-                        <span style="flex-grow: {{ (float) $paliers->first()->seuil_min }}"></span>
+                        <span data-croissance="{{ (float) $paliers->first()->seuil_min }}"></span>
                     @endif
                     @foreach ($paliers->groupBy('categorie')->sortBy(fn ($groupe) => $groupe->min('seuil_min')) as $categorie => $groupe)
                         @php
                             $suivant = $paliers->first(fn ($palier) => (float) $palier->seuil_min > (float) $groupe->max('seuil_min'));
                             $fin = $suivant ? (float) $suivant->seuil_min : $reference;
                         @endphp
-                        <span style="flex-grow: {{ max(0.5, $fin - (float) $groupe->min('seuil_min')) }}; --ink: {{ $ton($categorie)[0] }}">Catégorie {{ $categorie }}</span>
+                        <span data-croissance="{{ max(0.5, $fin - (float) $groupe->min('seuil_min')) }}" data-encre="{{ $ton($categorie)[0] }}">Catégorie {{ $categorie }}</span>
                     @endforeach
                 </div>
                 <div class="gp-scale-axis" aria-hidden="true"><span>0</span><span>{{ $reference / 2 }}</span><span>{{ $reference }} points</span></div>
@@ -329,7 +329,7 @@
                                         @if ($editionPaliers)
                                             <input type="text" name="paliers[{{ $palier->id }}][code]" value="{{ old('paliers.'.$palier->id.'.code', $palier->code) }}" class="form-input gp-input-code" data-gp-code aria-label="Code du palier {{ $palier->code }}" maxlength="20" required>
                                         @else
-                                            <span class="gp-tier" style="--ink: {{ $encre }}; --tint: {{ $teinte }}">{{ $palier->code }}</span>
+                                            <span class="gp-tier" data-encre="{{ $encre }}" data-teinte="{{ $teinte }}">{{ $palier->code }}</span>
                                         @endif
                                     </td>
                                     <td>

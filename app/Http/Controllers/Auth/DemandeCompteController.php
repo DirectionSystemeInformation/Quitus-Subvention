@@ -41,8 +41,8 @@ class DemandeCompteController extends Controller
         }
 
         $data = $request->validate([
-            'federation_name' => ['required', 'string', 'max:255'],
-            'arrete_numero' => ['required', 'string', 'max:255', Rule::unique('users', 'arrete_numero')->ignore($federation->id)],
+            'federation_name' => ['required', 'string', 'max:255', ...User::REGLE_FEDERATION_NAME],
+            'arrete_numero' => ['required', 'string', 'max:255', ...User::REGLE_ARRETE_NUMERO, Rule::unique('users', 'arrete_numero')->ignore($federation->id)],
             'arrete_date' => ['required', 'date', 'before_or_equal:today'],
             // Obligatoire seulement si la demande n'avait pas encore de PDF (demandes antérieures au PDF).
             'arrete_fichier' => [$federation->arrete_fichier ? 'nullable' : 'required', ...User::REGLE_ARRETE_FICHIER],

@@ -103,7 +103,7 @@
                         <dt><x-ui-icon name="check" /> Quitus délivrés</dt>
                         <dd>{{ $synthese['quitus'] }} <span>/ {{ $synthese['retenues'] }}</span></dd>
                         @if ($synthese['retenues'])
-                            <span class="campagne-jauge" role="img" aria-label="{{ $synthese['quitus'] }} quitus sur {{ $synthese['retenues'] }}"><span style="width: {{ round($synthese['quitus'] / $synthese['retenues'] * 100) }}%"></span></span>
+                            <span class="campagne-jauge" role="img" aria-label="{{ $synthese['quitus'] }} quitus sur {{ $synthese['retenues'] }}"><span data-largeur="{{ round($synthese['quitus'] / $synthese['retenues'] * 100) }}"></span></span>
                         @else
                             <small>aucune fédération retenue</small>
                         @endif
@@ -153,7 +153,7 @@
                                     <small class="campagnes-sous">Rapports {{ $campaign->annee_n1 - 1 }} · Programmes {{ $campaign->annee_n1 }}</small>
                                 </td>
                                 <td class="campagnes-avancement">
-                                    <span class="campagne-jauge" aria-hidden="true"><span style="width: {{ $s['avancement'] }}%"></span></span>
+                                    <span class="campagne-jauge" aria-hidden="true"><span data-largeur="{{ $s['avancement'] }}"></span></span>
                                     <small>{{ $campaign->statut === 'termine' ? 'Circuit parcouru' : 'Étape '.$campaign->etape.' · '.$campaign->etapeLabel() }}</small>
                                 </td>
                                 <td class="is-amount">{{ $campaign->allocations_count }}</td>

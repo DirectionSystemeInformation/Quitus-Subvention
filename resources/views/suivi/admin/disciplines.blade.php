@@ -46,7 +46,7 @@
                             <span class="badge text-bg-light border d-inline-flex align-items-center gap-1">{{ $s->nom }}
                                 @can('disciplines.gerer')
                                     <form method="POST" action="{{ route('suivi.specialites.destroy', $s) }}" class="d-inline" data-confirmer="Supprimer la spécialité « {{ $s->nom }} » ?">@csrf @method('DELETE')
-                                        <button class="btn btn-link p-0 text-danger lh-1" style="font-size:.75rem" title="Supprimer">×</button></form>
+                                        <button class="u-font-size-75rem btn btn-link p-0 text-danger lh-1" title="Supprimer">×</button></form>
                                 @endcan
                             </span>
                         @empty

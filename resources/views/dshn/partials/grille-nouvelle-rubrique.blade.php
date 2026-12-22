@@ -4,7 +4,7 @@
     <tr class="gp-rubrique-row">
         <td class="gp-num"><span class="gp-new">Nouvelle</span></td>
         <th scope="rowgroup" class="gp-rubrique-cell"><input type="text" name="{{ $nom }}[label]" value="{{ $valeurs['label'] ?? '' }}" class="form-input gp-input-rubrique" placeholder="Libellé de la rubrique" aria-label="Libellé de la nouvelle rubrique" maxlength="255" required></th>
-        <td class="gp-points"><span class="gp-share" aria-hidden="true"><span data-gp-share style="width: 0%"></span></span><strong data-gp-subtotal>0</strong></td>
+        <td class="gp-points"><span class="gp-share" aria-hidden="true"><span data-gp-share data-largeur="0"></span></span><strong data-gp-subtotal>0</strong></td>
         <td class="gp-actions"><button type="button" class="gp-delete" data-gp-remove title="Retirer cette rubrique"><x-ui-icon name="trash" /><span class="sr-only">Retirer cette nouvelle rubrique et ses critères</span></button></td>
     </tr>
     @foreach ($valeurs['criteres'] ?? [] as $cle => $critere)

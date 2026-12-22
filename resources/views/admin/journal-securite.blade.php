@@ -18,7 +18,7 @@
     ]])
 
     @if ($ipSuspectes->isNotEmpty())
-        <section class="dash-card span-12" style="margin-bottom: 20px;">
+        <section class="u-margin-bottom-20px dash-card span-12">
             <div class="dash-card-header"><h2>Adresses les plus actives en échecs et refus (24 h)</h2></div>
             <div class="dash-card-body">
                 <ul class="dash-list">
@@ -33,7 +33,7 @@
     @endif
 
     <section class="card">
-        <form method="GET" class="btn-group" style="margin-bottom: 18px; align-items: flex-end; flex-wrap: wrap;">
+        <form method="GET" class="u-margin-bottom-18px u-align-items-flex-end u-flex-wrap-wrap btn-group">
             <div><label class="form-label" for="fPeriode">Période</label>
                 <select id="fPeriode" name="periode" class="form-select" data-envoi-auto>
                     @foreach (['jour' => 'Aujourd’hui', '7' => '7 jours', '30' => '30 jours', '90' => '3 mois', 'tout' => 'Tout (1 an)'] as $cle => $libelle)

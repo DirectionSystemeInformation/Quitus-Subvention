@@ -1,0 +1,47 @@
+/*
+ * Classes utilitaires remplaçant les anciens attributs style="" des pages : la politique de sécurité
+ * du contenu (CSP) n'autorise plus les styles écrits dans les pages. !important reproduit la priorité
+ * qu'avait le style en ligne sur les autres règles.
+ */
+
+[hidden] { display: none !important; }
+
+.u-align-items-center { align-items: center !important; }
+.u-align-items-flex-end { align-items: flex-end !important; }
+.u-background-var-bg-secondary-rgba-255-255-255-0-04 { background: var(--bg-secondary, rgba(255,255,255,0.04)) !important; }
+.u-color-inherit { color: inherit !important; }
+.u-color-var-color-danger-e5484d { color: var(--color-danger, #E5484D) !important; }
+.u-display-flex { display: flex !important; }
+.u-flex-wrap-wrap { flex-wrap: wrap !important; }
+.u-font-size-13px { font-size: 13px !important; }
+.u-font-size-75rem { font-size: .75rem !important; }
+.u-gap-10px { gap: 10px !important; }
+.u-gap-12px { gap: 12px !important; }
+.u-gap-16px { gap: 16px !important; }
+.u-gap-6px { gap: 6px !important; }
+.u-gap-8px { gap: 8px !important; }
+.u-height-240px { height: 240px !important; }
+.u-margin-0 { margin: 0 !important; }
+.u-margin-0-0-12px { margin: 0 0 12px !important; }
+.u-margin-bottom-0 { margin-bottom: 0 !important; }
+.u-margin-bottom-16px { margin-bottom: 16px !important; }
+.u-margin-bottom-18px { margin-bottom: 18px !important; }
+.u-margin-bottom-20px { margin-bottom: 20px !important; }
+.u-margin-bottom-22px { margin-bottom: 22px !important; }
+.u-margin-bottom-24px { margin-bottom: 24px !important; }
+.u-margin-top-12px { margin-top: 12px !important; }
+.u-margin-top-16px { margin-top: 16px !important; }
+.u-margin-top-18px { margin-top: 18px !important; }
+.u-margin-top-24px { margin-top: 24px !important; }
+.u-margin-top-6px { margin-top: 6px !important; }
+.u-margin-top-8px { margin-top: 8px !important; }
+.u-max-width-100 { max-width: 100% !important; }
+.u-max-width-140px { max-width: 140px !important; }
+.u-max-width-180px { max-width: 180px !important; }
+.u-max-width-260px { max-width: 260px !important; }
+.u-max-width-520px { max-width: 520px !important; }
+.u-min-width-110px { min-width: 110px !important; }
+.u-min-width-90px { min-width: 90px !important; }
+.u-text-align-center { text-align: center !important; }
+.u-text-decoration-none { text-decoration: none !important; }
+.u-width-32px { width: 32px !important; }

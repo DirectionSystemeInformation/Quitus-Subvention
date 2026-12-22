@@ -34,6 +34,13 @@ Route::get('/', function () {
     return view('landing', ['calendrier' => rescue(fn () => \App\Support\CalendrierDepot::accueil(), [])]);
 })->name('home');
 
+// Consignes aux moteurs de recherche (resources/robots.txt), servies par l'application pour porter
+// un en-tête de cache explicite : fichier public, conservé une journée.
+Route::get('/robots.txt', fn () => response(file_get_contents(resource_path('robots.txt')), 200, [
+    'Content-Type' => 'text/plain; charset=UTF-8',
+    'Cache-Control' => 'public, max-age=86400',
+]))->withoutMiddleware('web')->name('robots');
+
 // Choix du portail après connexion : Quitus (subventions) ou Suivi des talents.
 Route::get('/portails', PortailController::class)->middleware('auth')->name('portails');
 

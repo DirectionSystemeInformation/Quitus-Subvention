@@ -169,19 +169,19 @@
             <h2 id="conservationTitre" class="card-title">Conservation et archives</h2>
             <p class="form-hint">Le journal reste consultable ici pendant la durée choisie. Au-delà, il est mis aux archives
                 sur le serveur (une archive par année), puis retiré de cet écran. Rien n’est perdu : l’équipe technique peut le retrouver.</p>
-            <form method="POST" action="{{ route('admin.activity-log.conservation') }}" class="btn-group" style="align-items: flex-end;">
+            <form method="POST" action="{{ route('admin.activity-log.conservation') }}" class="u-align-items-flex-end btn-group">
                 @csrf
                 @method('PUT')
-                <div class="form-group" style="margin: 0;">
+                <div class="u-margin-0 form-group">
                     <label class="form-label" for="conservationAnnees">Durée de conservation (années)</label>
                     <input id="conservationAnnees" type="number" name="annees" min="{{ \App\Support\ConservationJournal::MIN_ANNEES }}" max="{{ \App\Support\ConservationJournal::MAX_ANNEES }}"
-                        class="form-input" style="max-width: 140px;" required value="{{ old('annees', $conservation['annees']) }}">
+                        class="u-max-width-140px form-input" required value="{{ old('annees', $conservation['annees']) }}">
                     @error('annees')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
                 <button type="submit" class="btn primary">Enregistrer</button>
             </form>
             @if ($conservation['archives'])
-                <p class="form-hint" style="margin-top: 12px;">Archives produites :
+                <p class="u-margin-top-12px form-hint">Archives produites :
                     @foreach ($conservation['archives'] as $archive){{ preg_match('/(\d{4})/', $archive['fichier'], $an) ? 'année '.$an[1] : 'archive' }} ({{ number_format($archive['taille'] / 1024, 0, ',', ' ') }} Ko)@if (! $loop->last), @endif @endforeach</p>
             @endif
         </section>

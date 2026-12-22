@@ -1,7 +1,7 @@
 @if (empty($d['labels']))
     @include('suivi.dashboard.widgets._vide')
 @else
-    <div style="height:240px"><canvas id="{{ $id }}"></canvas></div>
+    <div class="u-height-240px"><canvas id="{{ $id }}"></canvas></div>
     @push('widgets')
         <script @nonce>
             graphique(@json($id), 'bar', @json($d['labels']),

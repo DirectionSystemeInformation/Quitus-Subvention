@@ -35,7 +35,7 @@
     @if (! $quitus->programmeValide())
         <div class="card">
             <x-empty-state icon="file" title="Le programme réaménagé de cette fédération n’est pas encore validé." />
-            <p style="text-align: center; margin-top: 12px;"><a href="{{ route('campagnes.show', $campaign) }}" class="btn">Retour à la campagne</a></p>
+            <p class="u-text-align-center u-margin-top-12px"><a href="{{ route('campagnes.show', $campaign) }}" class="btn">Retour à la campagne</a></p>
         </div>
     @else
         <section class="quitus-summary" aria-label="Montants">

@@ -201,7 +201,7 @@
             <div class="card-body">
                 @forelse ($t->parcours as $p)
                     <div class="d-flex gap-3 pb-3 mb-3 border-bottom">
-                        <div class="text-success fw-bold text-nowrap" style="min-width:90px">{{ $p->saison }}</div>
+                        <div class="u-min-width-90px text-success fw-bold text-nowrap">{{ $p->saison }}</div>
                         <div class="flex-grow-1">
                             <strong>{{ $p->club }}</strong> <span class="text-muted">({{ $p->pays }})</span> {{ badge($p->statut_contractuel, 'light text-dark border') }}
                             <div class="small text-muted">Entraîneur : {{ $p->entraineur?->nom_complet ?? '-' }} · Scolarité : {{ $p->niveau_scolaire ?? '-' }}</div>

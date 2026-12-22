@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Choisir un portail - {{ config('app.name') }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ asset_versionne('vendor/inter/inter.css') }}" rel="stylesheet">
+    <link href="{{ asset_versionne('css/utilitaires.css') }}" rel="stylesheet">
+    <script src="{{ asset_versionne('js/styles-dynamiques.js') }}" defer></script>
     <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/portails.css') }}">
 </head>
@@ -20,7 +20,7 @@
 <body class="portails-page">
     <div class="portails-fonds" aria-hidden="true">
         @foreach (images_de_fond() as $image)
-            <div @class(['portails-fond', 'is-active' => $loop->first]) style="--fond: url('{{ $image }}');"></div>
+            <div @class(['portails-fond', 'is-active' => $loop->first]) data-fond-image="{{ $image }}"></div>
         @endforeach
     </div>
     <div class="portails-ruban" aria-hidden="true"></div>

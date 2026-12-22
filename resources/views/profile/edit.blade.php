@@ -28,7 +28,7 @@
 
                 @if ($user->isFederation())
                     @if ($identityLocked)
-                        <p class="strength-text" style="margin-bottom: 20px;">Ces informations ont été vérifiées lors de la validation de votre compte et ne sont plus modifiables directement. Contactez la DSHN pour toute correction.</p>
+                        <p class="u-margin-bottom-20px strength-text">Ces informations ont été vérifiées lors de la validation de votre compte et ne sont plus modifiables directement. Contactez la DSHN pour toute correction.</p>
 
                         <div class="form-group">
                             <label class="form-label">Dénomination de la fédération</label>
@@ -70,7 +70,7 @@
                     </div>
                 @endif
 
-                <div class="form-group" style="margin-bottom: 24px;">
+                <div class="u-margin-bottom-24px form-group">
                     <label class="form-label">E-mail</label>
                     <input type="email" name="email" class="form-input" value="{{ old('email', $user->email) }}" required>
                     @error('email')
@@ -112,13 +112,13 @@
                             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
-                    <p class="strength-text" style="margin-top: 6px;">8 caractères minimum, avec des lettres, au moins un chiffre et un caractère spécial.</p>
+                    <p class="u-margin-top-6px strength-text">8 caractères minimum, avec des lettres, au moins un chiffre et un caractère spécial.</p>
                     @error('password')
                         <p class="field-error">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <div class="form-group" style="margin-bottom: 20px;">
+                <div class="u-margin-bottom-20px form-group">
                     <label class="form-label">Confirmer le nouveau mot de passe</label>
                     <div class="form-input-wrapper">
                         <input type="password" name="password_confirmation" class="form-input" id="newPasswordConfirmInput" autocomplete="new-password">
@@ -126,7 +126,7 @@
                             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
-                    <p id="passwordMatchHint" class="strength-text" style="margin-top: 6px; display:none;"></p>
+                    <p id="passwordMatchHint" class="u-margin-top-6px strength-text" hidden></p>
                 </div>
 
                 <button type="submit" class="btn primary">Modifier le mot de passe</button>
@@ -145,11 +145,11 @@
 
             function checkMatch() {
                 if (!confirmPassword.value) {
-                    hint.style.display = 'none';
+                    hint.hidden = true;
                     return;
                 }
                 const matches = newPassword.value === confirmPassword.value;
-                hint.style.display = '';
+                hint.hidden = false;
                 hint.textContent = matches ? '✓ Les mots de passe correspondent' : 'Les mots de passe ne correspondent pas';
                 hint.style.color = matches ? 'var(--color-success)' : 'var(--color-danger)';
             }

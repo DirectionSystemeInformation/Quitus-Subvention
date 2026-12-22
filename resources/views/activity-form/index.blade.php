@@ -56,16 +56,16 @@
 
     @php $hasOtherYears = $reports->where('year', '!=', $selectedYear)->isNotEmpty(); @endphp
 
-    <div class="content-grid" style="margin-bottom: {{ $hasOtherYears ? '24px' : '0' }};">
+    <div @class(['content-grid', 'u-margin-bottom-24px' => $hasOtherYears, 'u-margin-bottom-0' => ! $hasOtherYears])>
         <div class="card">
             <div class="card-header">
                 <h2 class="card-title">{{ $shortTitle }} : {{ $selectedYear }}</h2>
             </div>
 
-            <div style="display:flex; align-items:center; gap:16px; flex-wrap: wrap; margin-bottom: 16px;">
+            <div class="u-display-flex u-align-items-center u-gap-16px u-flex-wrap-wrap u-margin-bottom-16px">
                 <x-status-badge :status="$selectedReport->status ?? 'manquant'" />
                 @if ($selectedReport && $selectedReport->status === 'rejete' && $selectedReport->rejection_reason)
-                    <span class="strength-text" style="color: var(--color-danger, #E5484D);">Motif : {{ $selectedReport->rejection_reason }}@if ($selectedReport->corrigeableParLigne() && ($n = $selectedReport->lignesACorriger()->count())) · {{ $n }} ligne{{ $n > 1 ? 's' : '' }} à corriger{{ '' }}@endif</span>
+                    <span class="u-color-var-color-danger-e5484d strength-text">Motif : {{ $selectedReport->rejection_reason }}@if ($selectedReport->corrigeableParLigne() && ($n = $selectedReport->lignesACorriger()->count())) · {{ $n }} ligne{{ $n > 1 ? 's' : '' }} à corriger{{ '' }}@endif</span>
                 @endif
             </div>
 
@@ -76,7 +76,7 @@
             @endif
 
             @if ($type === 'rapport_activite')
-                <p class="strength-text" style="margin-bottom: 16px;">Ce rapport est constitué automatiquement à partir de vos activités validées par la DGF.</p>
+                <p class="u-margin-bottom-16px strength-text">Ce rapport est constitué automatiquement à partir de vos activités validées par la DGF.</p>
             @endif
 
             @if ($reportStats)
@@ -163,7 +163,7 @@
                 </thead>
                 <tbody>
                     @foreach ($reports as $report)
-                        <tr style="{{ $report->year === $selectedYear ? 'background: var(--bg-secondary, rgba(255,255,255,0.04));' : '' }}">
+                        <tr @class(['u-background-var-bg-secondary-rgba-255-255-255-0-04' => $report->year === $selectedYear])>
                             <td>{{ $report->year }}</td>
                             <td><x-status-badge :status="$report->status" /></td>
                             <td>{{ $report->updated_at->format('d/m/Y H:i') }}</td>

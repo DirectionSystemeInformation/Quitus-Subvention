@@ -50,7 +50,7 @@
                         <li>
                             <span class="ens-barre-libelle">{{ $etiquette }}</span>
                             <span class="ens-barre-valeur">{{ $format($v, $montant) }}@if ($total > 0)<small>{{ \App\Support\Statistiques::decimal((float) $v / $total * 100) }} %</small>@endif</span>
-                            <span class="ens-barre" aria-hidden="true"><span style="width: {{ round((float) $v / $max * 100, 1) }}%"></span></span>
+                            <span class="ens-barre" aria-hidden="true"><span data-largeur="{{ round((float) $v / $max * 100, 1) }}"></span></span>
                         </li>
                     @endforeach
                 </ul>
@@ -68,7 +68,7 @@
                 <ol class="ens-tendance" role="list">
                     @foreach ($t['lignes'] as [$etiquette, $v])
                         <li title="{{ $etiquette }} : {{ $format($v, $montant) }}">
-                            <span class="ens-colonne" aria-hidden="true"><span style="height: {{ max(2, round((float) $v / $max * 100, 1)) }}%"></span></span>
+                            <span class="ens-colonne" aria-hidden="true"><span data-hauteur="{{ max(2, round((float) $v / $max * 100, 1)) }}"></span></span>
                             <span class="sr-only">{{ $etiquette }} : {{ $format($v, $montant) }}</span>
                             <small aria-hidden="true">{{ $etiquette }}</small>
                         </li>

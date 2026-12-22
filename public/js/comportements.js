@@ -1,7 +1,7 @@
 // Petits comportements déclarés par attributs data-*, à la place des gestionnaires en ligne
 // (onclick=, onchange=...) que la politique de sécurité du contenu (CSP) interdit.
 (function () {
-    // <select data-envoi-auto> : envoie le formulaire dès que la valeur change.
+    // Liste data-envoi-auto : envoie le formulaire dès que la valeur change.
     document.addEventListener('change', function (e) {
         var champ = e.target.closest('[data-envoi-auto]');
         if (champ && champ.form) {

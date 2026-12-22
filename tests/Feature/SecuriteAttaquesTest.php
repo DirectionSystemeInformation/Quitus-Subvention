@@ -95,7 +95,7 @@ class SecuriteAttaquesTest extends TestCase
 
     public function test_les_pages_privees_exigent_une_connexion(): void
     {
-        $publiques = ['/', 'login', 'mot-de-passe-oublie', 'up'];
+        $publiques = ['/', 'login', 'mot-de-passe-oublie', 'up', 'robots.txt'];
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($r) => in_array('GET', $r->methods()) && ! str_contains($r->uri(), '{') && ! in_array($r->uri(), $publiques, true) && ! str_starts_with($r->uri(), 'storage'));
 

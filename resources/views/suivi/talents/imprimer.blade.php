@@ -3,8 +3,10 @@
 <head>
     <meta charset="utf-8">
     <title>Fiche {{ $t->code }} - {{ $t->nom_complet }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
+    <link href="{{ asset_versionne('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset_versionne('css/utilitaires.css') }}" rel="stylesheet">
+    <script src="{{ asset_versionne('js/styles-dynamiques.js') }}" defer></script>
+    <style @nonce>
         body { font-size: 12px; } h2 { font-size: 14px; border-bottom: 2px solid #00843d; padding-bottom: 4px; margin-top: 18px; }
         .bandeau { border-top: 6px solid #c8102e; border-bottom: 6px solid #00843d; }
         @page { size: A4; margin: 14mm; }

@@ -116,7 +116,12 @@ class SecuriteTest extends TestCase
             $this->post(route('password.email'), ['email' => "x$essai@example.test"])->assertRedirect();
         }
 
-        $this->post(route('password.email'), ['email' => 'x6@example.test'])->assertStatus(429);
+        // Au-delà : renvoyé au formulaire avec un message, sans que la demande soit traitée.
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->from(route('password.request'))->post(route('password.email'), ['email' => 'x6@example.test'])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHasErrors('trop_de_tentatives');
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
     }
 
     public function test_changer_son_mot_de_passe_invalide_les_autres_sessions(): void

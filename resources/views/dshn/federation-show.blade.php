@@ -4,7 +4,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
-    <style>
+    <style @nonce>
         .log-icon { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary, rgba(255,255,255,0.08)); }
         .log-icon svg { width: 16px; height: 16px; }
         .log-icon.created, .log-icon.validated { color: var(--color-success, #5CBE8D); }
@@ -36,7 +36,7 @@
             <span class="breadcrumb-separator">/</span>
             <span class="breadcrumb-current">{{ $federation->federation_name }}</span>
         </nav>
-        <h1 style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h1 class="u-display-flex u-align-items-center u-gap-12px u-flex-wrap-wrap">
             {{ $federation->federation_name }}
             <x-status-badge :status="$federation->status" />
         </h1>
@@ -50,14 +50,14 @@
         </p>
         <p>{{ $federation->email }} · inscrite le {{ $federation->created_at->format('d/m/Y') }}</p>
         @if ($federation->status === 'rejected' && $federation->rejection_reason)
-            <p style="color: var(--color-danger, #E5484D); margin-top: 8px;">Motif du rejet : {{ $federation->rejection_reason }}</p>
+            <p class="u-color-var-color-danger-e5484d u-margin-top-8px">Motif du rejet : {{ $federation->rejection_reason }}</p>
         @endif
         @if ($federation->status === 'rejected')
             <p class="strength-text">La fédération voit ce motif à sa connexion : elle peut corriger sa demande et la renvoyer.</p>
         @endif
     </div>
 
-    <div class="market-stats" style="margin-bottom: 24px;">
+    <div class="u-margin-bottom-24px market-stats">
         <div class="market-stat">
             <div class="market-stat-label">Documents déposés</div>
             <div class="market-stat-value">{{ $stats['total'] }}</div>
@@ -77,7 +77,7 @@
     </div>
 
     @if ($federation->status === 'pending')
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Validation du compte</h2>
             </div>
@@ -119,7 +119,7 @@
         </div>
     @endif
 
-    <div class="card" style="margin-bottom: 24px;">
+    <div class="u-margin-bottom-24px card">
         <div class="card-header">
             <h2 class="card-title">Documents déposés</h2>
         </div>
@@ -297,7 +297,7 @@
     @endif
 
     {{-- Gestion du compte : agents DSHN et administration (mêmes actions sous /dshn et /admin). --}}
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Modifier le compte</h2>
             </div>
@@ -340,7 +340,7 @@
             </form>
         </div>
 
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Zone de danger</h2>
             </div>

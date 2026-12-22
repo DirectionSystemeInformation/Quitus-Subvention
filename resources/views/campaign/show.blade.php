@@ -15,7 +15,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-pages.css') }}">
-    <style>
+    <style @nonce>
         .repartition-bareme { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin-bottom: 20px; }
     </style>
 @endpush
@@ -42,7 +42,7 @@
     <div id="campaignWork">
     {{-- Étape 3 : Traitement --}}
     @if ($campaign->etape === 3 && $user->isDshn())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Traitement des rapports reçus</h2>
             </div>
@@ -76,7 +76,7 @@
             $maxParCritere = collect($criteres)->pluck('max', 'slug')->all();
             $libelleCritere = collect($criteres)->pluck('label', 'slug');
         @endphp
-        <div class="card ponderation-list-card" id="ponderation" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card ponderation-list-card" id="ponderation">
             <div class="card-header">
                 <h2 class="card-title">Pondération des activités</h2>
             </div>
@@ -85,7 +85,7 @@
             @else
                 <div class="ponderation-list-head">
                     <p>Fédérations prêtes pour la pondération : ouvrez-en une pour la noter. <strong>{{ $completes }} sur {{ $campaign->allocations->count() }}</strong> {{ $completes > 1 ? 'sont entièrement notées' : 'est entièrement notée' }}.</p>
-                    <div class="al-progress" role="img" aria-label="{{ $completes }} sur {{ $campaign->allocations->count() }} fédérations notées"><span style="width: {{ round($completes / max(1, $campaign->allocations->count()) * 100) }}%"></span></div>
+                    <div class="al-progress" role="img" aria-label="{{ $completes }} sur {{ $campaign->allocations->count() }} fédérations notées"><span data-largeur="{{ round($completes / max(1, $campaign->allocations->count()) * 100) }}"></span></div>
                 </div>
                 <div class="table-responsive">
                     <table class="market-table ponderation-list" data-pagination="10">
@@ -144,13 +144,13 @@
                 </div>
 
                 @if ($campaign->allocations->contains(fn ($allocation) => filled($allocation->criteres_scores)))
-                    <div class="btn-group" style="margin-top: 12px;">
+                    <div class="u-margin-top-12px btn-group">
                         <button type="button" class="btn info js-open-modal" data-modal="ponderationGrilleModal"><x-ui-icon name="file" /> Pondération par activité par fédération</button>
                         <button type="button" class="btn info js-open-modal" data-modal="ponderationRecapModal"><x-ui-icon name="file" /> Récapitulatif par rubrique par fédération</button>
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('campagnes.ponderation.confirm', $campaign) }}" data-campaign-advance data-confirm="{{ $completes < $campaign->allocations->count() ? (($n = $campaign->allocations->count() - $completes) > 1 ? $n.' fédérations n’ont pas tous leurs critères renseignés' : '1 fédération n’a pas tous ses critères renseignés').' : les critères vides comptent 0. ' : '' }}Confirmer les scores enregistrés et calculer les catégories ?" class="btn-group" style="margin-top: 12px;">
+                <form method="POST" action="{{ route('campagnes.ponderation.confirm', $campaign) }}" data-campaign-advance data-confirm="{{ $completes < $campaign->allocations->count() ? (($n = $campaign->allocations->count() - $completes) > 1 ? $n.' fédérations n’ont pas tous leurs critères renseignés' : '1 fédération n’a pas tous ses critères renseignés').' : les critères vides comptent 0. ' : '' }}Confirmer les scores enregistrés et calculer les catégories ?" class="u-margin-top-12px btn-group">
                     @csrf
                     <button type="submit" class="btn primary">Valider la pondération et calculer les catégories</button>
                 </form>
@@ -160,11 +160,11 @@
 
     {{-- Étape 5 et suivantes : documents de référence de la campagne --}}
     @if ($campaign->etape >= 5 && $user->isDshn() && $campaign->allocations->isNotEmpty())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">{{ $campaign->etape === 5 ? 'Catégorisation des fédérations' : 'Documents de la campagne' }}</h2>
             </div>
-            <p class="strength-text" style="margin-bottom: 16px;">
+            <p class="u-margin-bottom-16px strength-text">
                 @if ($campaign->etape === 5)
                     Les catégories sont calculées à partir du score de pondération, sur {{ 0 + $pointsMax }} points. Consultez le détail avant de confirmer.
                 @else
@@ -184,19 +184,19 @@
             </div>
 
             @if ($campaign->etape === 5)
-                <form method="POST" action="{{ route('campagnes.categorisation.confirm', $campaign) }}" class="btn-group" style="margin-top: 16px;">
+                <form method="POST" action="{{ route('campagnes.categorisation.confirm', $campaign) }}" class="u-margin-top-16px btn-group">
                     @csrf
                     <button type="submit" class="btn primary">Confirmer et passer à la répartition</button>
                 </form>
             @endif
         </div>
     @elseif ($campaign->etape === 5 && $user->isDshn())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Catégorisation des fédérations</h2>
             </div>
             <x-empty-state icon="users" title="Aucune fédération retenue pour cette campagne." :compact="true" />
-            <form method="POST" action="{{ route('campagnes.categorisation.confirm', $campaign) }}" class="btn-group" style="margin-top: 16px;">
+            <form method="POST" action="{{ route('campagnes.categorisation.confirm', $campaign) }}" class="u-margin-top-16px btn-group">
                 @csrf
                 <button type="submit" class="btn primary">Confirmer et passer à la répartition</button>
             </form>
@@ -205,7 +205,7 @@
 
     {{-- Étape 6 : Répartition --}}
     @if ($campaign->etape === 6 && $user->isDshn())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Répartition de la subvention</h2>
             </div>
@@ -240,7 +240,7 @@
                     <p data-campaign-save-state role="status">Enregistrez avant de poursuivre.</p><button type="submit" class="btn primary">Enregistrer la répartition</button>
                 </div>
             </form>
-            <form method="POST" action="{{ route('campagnes.submit-dg', $campaign) }}" data-campaign-advance class="btn-group" style="margin-top: 12px;"
+            <form method="POST" action="{{ route('campagnes.submit-dg', $campaign) }}" data-campaign-advance class="u-margin-top-12px btn-group"
                 data-confirm="Soumettre la répartition au Directeur Général ? Elle ne pourra plus être modifiée tant qu’il ne l’aura pas examinée.">
                 @csrf
                 <button type="submit" class="btn">Soumettre au Directeur Général</button>
@@ -250,12 +250,12 @@
 
     {{-- Étape 7 : Pré-validation DG --}}
     @if ($campaign->etape === 7)
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Pré-validation du Directeur Général</h2>
             </div>
             @if ($campaign->dg_rejection_reason && $campaign->dg_decision === 'rejete')
-                <p class="strength-text" style="color: var(--color-danger, #E5484D);">Précédent motif de rejet : {{ $campaign->dg_rejection_reason }}</p>
+                <p class="u-color-var-color-danger-e5484d strength-text">Précédent motif de rejet : {{ $campaign->dg_rejection_reason }}</p>
             @endif
             @if ($user->isDg())
                 <div class="btn-group">
@@ -273,12 +273,12 @@
 
     {{-- Étape 8 : Arbitrage --}}
     @if ($campaign->etape === 8 && $user->isComiteArbitrage())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Arbitrage de la répartition</h2>
             </div>
             @if ($campaign->ministre_rejection_reason && $campaign->ministre_decision === 'rejete')
-                <p class="strength-text" style="color: var(--color-danger, #E5484D);">Précédent motif de rejet du Ministre : {{ $campaign->ministre_rejection_reason }}</p>
+                <p class="u-color-var-color-danger-e5484d strength-text">Précédent motif de rejet du Ministre : {{ $campaign->ministre_rejection_reason }}</p>
             @endif
             <form method="POST" action="{{ route('campagnes.arbitrage.update', $campaign) }}" data-campaign-edit>
                 @csrf
@@ -332,7 +332,7 @@
                     <p data-campaign-save-state role="status">Enregistrez avant de poursuivre.</p><button type="submit" class="btn primary">Enregistrer l'arbitrage</button>
                 </div>
             </form>
-            <form method="POST" action="{{ route('campagnes.arbitrage.finalize', $campaign) }}" data-campaign-advance class="btn-group" style="margin-top: 12px;"
+            <form method="POST" action="{{ route('campagnes.arbitrage.finalize', $campaign) }}" data-campaign-advance class="u-margin-top-12px btn-group"
                 data-confirm="Finaliser l'arbitrage et soumettre au Ministre ?">
                 @csrf
                 <button type="submit" class="btn">Finaliser l'arbitrage</button>
@@ -342,7 +342,7 @@
 
     {{-- Étape 9 : Validation Ministre --}}
     @if ($campaign->etape === 9)
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Validation du Ministre</h2>
             </div>
@@ -363,7 +363,7 @@
 
     {{-- Étape 10 : Session d'arbitrage --}}
     @if ($campaign->etape === 10 && $user->isComiteArbitrage())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Session d'arbitrage avec les fédérations</h2>
             </div>
@@ -382,7 +382,7 @@
 
     {{-- Étape 11+ : Réception des réaménagements et délivrance du quitus --}}
     @if ($campaign->etape >= 11 && $user->isDshn())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Programmes réaménagés et délivrance du quitus</h2>
             </div>
@@ -533,7 +533,7 @@
                             <button type="button" class="btn btn-sm js-close-modal">Fermer</button>
                         </div>
                     </div>
-                    <p class="strength-text" style="margin-bottom: 16px;">
+                    <p class="u-margin-bottom-16px strength-text">
                         Validée par le Ministre le {{ optional($campaign->ministre_decided_at)->locale('fr')->translatedFormat('d F Y') }}.
                     </p>
                     <x-classement-federations :allocations="$campaign->allocations" :avec-montants-finaux="true" />

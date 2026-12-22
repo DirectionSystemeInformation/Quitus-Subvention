@@ -12,7 +12,7 @@
         <p>Fédérations, rapports et activités</p>
     </div>
 
-    <form method="GET" action="{{ role_route('search.index') }}" class="topbar-search" style="max-width: 100%; margin-bottom: 24px;">
+    <form method="GET" action="{{ role_route('search.index') }}" class="u-max-width-100 u-margin-bottom-24px topbar-search">
         <svg class="topbar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"/>
             <line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -23,7 +23,7 @@
     @if ($query === '')
         <x-empty-state icon="search" title="Saisissez un terme pour lancer la recherche." />
     @else
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Fédérations ({{ $federations->count() }})</h2>
             </div>
@@ -32,7 +32,7 @@
             @else
                 <div class="transaction-list">
                     @foreach ($federations as $federation)
-                        <a href="{{ role_route('federations.show', $federation) }}" class="transaction-item" style="text-decoration:none; color:inherit;">
+                        <a href="{{ role_route('federations.show', $federation) }}" class="u-text-decoration-none u-color-inherit transaction-item">
                             <div class="transaction-icon transfer">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
@@ -52,7 +52,7 @@
             @endif
         </div>
 
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Rapports ({{ $reports->count() }})</h2>
             </div>
@@ -61,7 +61,7 @@
             @else
                 <div class="transaction-list">
                     @foreach ($reports as $report)
-                        <a href="{{ route('activity-form.show', $report) }}" class="transaction-item" style="text-decoration:none; color:inherit;">
+                        <a href="{{ route('activity-form.show', $report) }}" class="u-text-decoration-none u-color-inherit transaction-item">
                             <div class="transaction-icon transfer">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
@@ -91,7 +91,7 @@
                 @else
                     <div class="transaction-list">
                         @foreach ($activities as $activity)
-                            <a href="{{ auth()->user()->isAdmin() ? route('dgf.activities.show', $activity) : role_route('federations.show', $activity->user).'#justificationTitre' }}" class="transaction-item" style="text-decoration:none; color:inherit;">
+                            <a href="{{ auth()->user()->isAdmin() ? route('dgf.activities.show', $activity) : role_route('federations.show', $activity->user).'#justificationTitre' }}" class="u-text-decoration-none u-color-inherit transaction-item">
                                 <div class="transaction-icon transfer">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>

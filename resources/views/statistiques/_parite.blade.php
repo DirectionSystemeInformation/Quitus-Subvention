@@ -41,7 +41,7 @@
                     <ol class="parite-serie" aria-label="Évolution sur quatre ans">
                         @foreach ($parite['serie'] as $an => $parts)
                             <li @class(['is-vide' => $parts[$cle]['part'] === null])>
-                                <span class="parite-colonne" aria-hidden="true"><span style="height: {{ $parts[$cle]['part'] !== null ? max(3, round($parts[$cle]['part'] / $max * 100)) : 0 }}%"></span></span>
+                                <span class="parite-colonne" aria-hidden="true"><span data-hauteur="{{ $parts[$cle]['part'] !== null ? max(3, round($parts[$cle]['part'] / $max * 100)) : 0 }}"></span></span>
                                 <b>{{ $parts[$cle]['part'] !== null ? AnalyseBudgetaire::pct($parts[$cle]['part']) : '-' }}</b>
                                 <small>{{ $an }}</small>
                             </li>

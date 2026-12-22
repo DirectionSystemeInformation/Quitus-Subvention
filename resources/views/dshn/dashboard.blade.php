@@ -59,7 +59,7 @@
                 @forelse ($tdb['campagnes'] as $c)
                     <div class="dash-campaign {{ $c['campagne']->statut === 'termine' ? 'is-done' : '' }}">
                         <div class="dash-campaign-top"><a href="{{ route('campagnes.show', $c['campagne']) }}">Campagne {{ $c['campagne']->annee_n1 }}</a><span>{{ $c['campagne']->statut === 'termine' ? 'Terminée' : 'Étape '.$c['campagne']->etape.' : '.$c['campagne']->etapeLabel() }}</span></div>
-                        <div class="dash-progress" role="progressbar" aria-valuenow="{{ $c['progression'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement de la campagne {{ $c['campagne']->annee_n1 }}"><span style="width: {{ max(4, $c['progression']) }}%"></span></div>
+                        <div class="dash-progress" role="progressbar" aria-valuenow="{{ $c['progression'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Avancement de la campagne {{ $c['campagne']->annee_n1 }}"><span data-largeur="{{ max(4, $c['progression']) }}"></span></div>
                         <div class="dash-campaign-meta"><span><strong>{{ $c['campagne']->allocations_count }}</strong> fédération{{ $c['campagne']->allocations_count > 1 ? 's' : '' }}</span>@if ($c['montant'] > 0)<span><strong>{{ TableauDeBord::fcfaCourt($c['montant']) }}</strong> alloués</span>@endif @if ($c['campagne']->etape >= 11)<span><strong>{{ $c['quitus'] }}</strong> quitus délivré{{ $c['quitus'] > 1 ? 's' : '' }}</span>@endif</div>
                     </div>
                 @empty

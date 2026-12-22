@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Connexion · Quitus</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ asset_versionne('vendor/inter/inter.css') }}" rel="stylesheet">
+    <link href="{{ asset_versionne('css/utilitaires.css') }}" rel="stylesheet">
+    <script src="{{ asset_versionne('js/styles-dynamiques.js') }}" defer></script>
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-login.css') }}">
@@ -16,7 +16,7 @@
 </head>
 <body class="auth-page">
     @php
-        $registerHasErrors = $errors->has('federation_name') || $errors->has('arrete_numero') || $errors->has('arrete_date') || $errors->has('arrete_fichier') || $errors->has('email') || $errors->has('password_confirmation') || old('federation_name') || old('email') || request()->query('tab') === 'register';
+        $registerHasErrors = $errors->has('federation_name') || $errors->has('arrete_numero') || $errors->has('arrete_date') || $errors->has('arrete_fichier') || $errors->has('email') || $errors->has('password_confirmation') || old('federation_name') || old('email') || ($onglet ?? 'login') === 'register';
     @endphp
 
     <!-- Left Side - Branding -->
@@ -130,7 +130,7 @@
                         <input type="checkbox" name="remember">
                         <span class="checkbox-label">Se souvenir de moi</span>
                     </label>
-                    <a href="{{ route('password.request') }}" style="font-size: 13px;">Mot de passe oublié ?</a>
+                    <a class="u-font-size-13px" href="{{ route('password.request') }}">Mot de passe oublié ?</a>
                 </div>
 
                 <button type="submit" class="submit-btn">Se connecter</button>

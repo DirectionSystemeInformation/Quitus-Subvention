@@ -61,7 +61,7 @@
                         <h2 id="programme{{ $programme->annee }}">Programme réaménagé {{ $programme->annee }} à justifier</h2>
                         <p>{{ $validees }} sur {{ $total }} {{ $total > 1 ? 'activités validées' : 'activité validée' }} par la DGF @if ($enRetard)<strong class="al-age is-danger">· {{ $enRetard }} en retard</strong>@endif · pièces à déposer {{ \App\Support\Delais::libelle($programme->jours()) }}</p>
                     </div>
-                    <div class="al-progress" role="img" aria-label="{{ $validees }} sur {{ $total }} activités validées"><span style="width: {{ $total ? round($validees / $total * 100) : 0 }}%"></span></div>
+                    <div class="al-progress" role="img" aria-label="{{ $validees }} sur {{ $total }} activités validées"><span data-largeur="{{ $total ? round($validees / $total * 100) : 0 }}"></span></div>
                 </header>
                 @if ($fermees)
                     <p class="al-delai-note is-ferme">

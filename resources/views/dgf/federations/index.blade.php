@@ -57,7 +57,7 @@
                                 <td class="stats-progression">
                                     @if ($l['activites'])
                                         <span><strong>{{ $l['validees'] }}</strong> validée{{ $l['validees'] > 1 ? 's' : '' }} · {{ $l['transmises'] }} transmise{{ $l['transmises'] > 1 ? 's' : '' }} / {{ $l['activites'] }}</span>
-                                        <span class="stats-barre" role="img" aria-label="{{ $part }} % des activités validées"><span style="width: {{ $part }}%"></span></span>
+                                        <span class="stats-barre" role="img" aria-label="{{ $part }} % des activités validées"><span data-largeur="{{ $part }}"></span></span>
                                     @else
                                         <span class="stats-muted">-</span>
                                     @endif

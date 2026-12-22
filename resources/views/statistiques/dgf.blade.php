@@ -71,7 +71,7 @@
                                         <td><a href="{{ route('dgf.federations.show', [$l['federation'], 'annee' => $annee]) }}" class="table-link">{{ $l['federation']->federation_name }}</a><small class="stats-sous">{{ $l['validees'] }} / {{ $l['activites'] }} activités validées</small></td>
                                         <td class="is-amount">{{ $fcfa($l['montant_prevu']) }}</td>
                                         <td class="is-amount">{{ $fcfa($l['montant_valide']) }}</td>
-                                        <td class="stats-progression"><span>{{ $taux }} %</span><span class="stats-barre" role="img" aria-label="{{ $taux }} % exécuté"><span style="width: {{ min(100, $taux) }}%"></span></span></td>
+                                        <td class="stats-progression"><span>{{ $taux }} %</span><span class="stats-barre" role="img" aria-label="{{ $taux }} % exécuté"><span data-largeur="{{ min(100, $taux) }}"></span></span></td>
                                     </tr>
                                 @endforeach
                             </tbody>

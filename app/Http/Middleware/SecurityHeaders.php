@@ -8,13 +8,10 @@ use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * En-têtes de sécurité ajoutés à toutes les réponses web.
+ * En-têtes de sécurité ajoutés à toutes les réponses, pages d'erreur comprises (middleware global).
  */
 class SecurityHeaders
 {
-    /** Sources externes autorisées : bibliothèques (jsDelivr) et polices (Google Fonts). */
-    private const CDN = 'https://cdn.jsdelivr.net';
-
     public function handle(Request $request, Closure $next): Response
     {
         // Jeton aléatoire propre à cette page, repris par @nonce sur chaque script intégré.
@@ -23,13 +20,14 @@ class SecurityHeaders
         $response = $next($request);
 
         $headers = [
-            // Politique de sécurité du contenu (anti-XSS) : seuls les scripts de la plateforme, de jsDelivr et
-            // ceux qui portent le jeton de la page s'exécutent. Un script injecté par un pirate est bloqué.
+            // Politique de sécurité du contenu (anti-XSS) : seuls les scripts et styles de la plateforme
+            // (bibliothèques et polices hébergées sur le serveur) et ceux qui portent le jeton de la page
+            // s'appliquent. Aucun style en ligne (attribut style="") : un style ou un script injecté est bloqué.
             'Content-Security-Policy' => implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}' ".self::CDN,
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com ".self::CDN,
-                "font-src 'self' data: https://fonts.gstatic.com ".self::CDN,
+                "script-src 'self' 'nonce-{$nonce}'",
+                "style-src 'self' 'nonce-{$nonce}'",
+                "font-src 'self' data:",
                 "img-src 'self' data: blob:",
                 "connect-src 'self'",
                 "worker-src 'self' blob:",
@@ -55,7 +53,8 @@ class SecurityHeaders
         ];
 
         // En production (HTTPS) : le navigateur refuse ensuite toute connexion non chiffrée pendant un an.
-        if (app()->isProduction() && $request->isSecure()) {
+        // Désactivable (SECURITE_HSTS=false) quand nginx l'envoie déjà : un seul en-tête HSTS par réponse.
+        if (config('securite.hsts') && app()->isProduction() && $request->isSecure()) {
             $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }
 
@@ -64,6 +63,22 @@ class SecurityHeaders
                 $response->headers->set($nom, $valeur);
             }
         }
+        // Pages et fichiers de la plateforme : jamais conservés en cache (navigateur, proxy), car ils
+        // contiennent des données de compte. Seules les réponses qui fixent elles-mêmes une durée
+        // de cache (photo d'un athlète, par exemple) gardent la leur.
+        if (! $response->headers->hasCacheControlDirective('max-age')
+            && ! $response->headers->hasCacheControlDirective('s-maxage')
+            && ! $response->headers->hasCacheControlDirective('public')) {
+            $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate, private');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', '0');
+        }
+
+        // Redirection : aucun contenu dans le corps (seule l'adresse de destination, dans l'en-tête Location).
+        if ($response->isRedirection() && $response->headers->has('Location') && ! $response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse) {
+            $response->setContent('');
+        }
+
         // Ne pas révéler la version de PHP (en-tête ajouté par PHP lui-même : expose_php).
         $response->headers->remove('X-Powered-By');
         if (! headers_sent()) {

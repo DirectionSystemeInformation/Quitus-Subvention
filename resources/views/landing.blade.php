@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quitus · Subventions des fédérations sportives</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ asset_versionne('vendor/inter/inter.css') }}" rel="stylesheet">
+    <link href="{{ asset_versionne('css/utilitaires.css') }}" rel="stylesheet">
+    <script src="{{ asset_versionne('js/styles-dynamiques.js') }}" defer></script>
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/app-enhancements.css') }}">
-    <style>
+    <style @nonce>
         body.landing-page { display: block; font-size: 16px; background: var(--canvas); color: var(--ink); -webkit-font-smoothing: antialiased; }
         .landing-page a { text-decoration: none; }
         .landing-page :focus-visible { outline: 2px solid var(--gold-500); outline-offset: 3px; }
@@ -154,7 +154,7 @@
         <section class="landing-hero" aria-labelledby="landing-title">
             {{-- Photos de toutes les disciplines : dossier public/img/fond (voir images_de_fond()). --}}
             @foreach (images_de_fond() as $image)
-                <div @class(['landing-hero-slide', 'active' => $loop->first]) style="--slide-image: url('{{ $image }}');"></div>
+                <div @class(['landing-hero-slide', 'active' => $loop->first]) data-diapo-image="{{ $image }}"></div>
             @endforeach
 
             <div class="landing-hero-content">
@@ -195,7 +195,7 @@
                         <p>{{ $echeance['texte'] }}</p>
                         @if ($echeance['detail'])<small>{{ $echeance['detail'] }}</small>@endif
                         @if ($echeance['progression'] !== null)
-                            <div class="landing-jauge" role="img" aria-label="Session écoulée à {{ $echeance['progression'] }} %"><span style="width: {{ max(2, $echeance['progression']) }}%"></span></div>
+                            <div class="landing-jauge" role="img" aria-label="Session écoulée à {{ $echeance['progression'] }} %"><span data-largeur="{{ max(2, $echeance['progression']) }}"></span></div>
                         @endif
                     </li>
                 @endforeach

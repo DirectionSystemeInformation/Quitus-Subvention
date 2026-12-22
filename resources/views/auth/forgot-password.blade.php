@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mot de passe oublié · Quitus</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ asset_versionne('vendor/inter/inter.css') }}" rel="stylesheet">
+    <link href="{{ asset_versionne('css/utilitaires.css') }}" rel="stylesheet">
+    <script src="{{ asset_versionne('js/styles-dynamiques.js') }}" defer></script>
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-style.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/tokens.css') }}">
     <link rel="stylesheet" href="{{ asset_versionne('css/templatemo-crypto-login.css') }}">
@@ -35,6 +35,9 @@
             @if (session('status'))
                 <div class="auth-feedback auth-feedback-success" role="status">{{ session('status') }}</div>
             @endif
+            @error('trop_de_tentatives')
+                <div class="auth-feedback auth-feedback-error" role="alert">{{ $message }}</div>
+            @enderror
 
             <form class="auth-form active" method="POST" action="{{ route('password.email') }}">
                 @csrf

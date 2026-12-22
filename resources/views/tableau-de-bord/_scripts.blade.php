@@ -1,6 +1,6 @@
 {{-- Chart.js et fabrique de graphiques, aux couleurs de la plateforme (même rendu que le suivi des talents) --}}
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="{{ asset_versionne('vendor/chartjs/chart.umd.min.js') }}"></script>
     <script @nonce>
         (() => {
             const PALETTE = ['#007a3d', '#c8191c', '#d4a900', '#1d5aa6', '#00a85a', '#e5672d', '#6b4fa3', '#88968f', '#0f8a8a', '#b8457a'];

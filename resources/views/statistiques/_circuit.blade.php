@@ -25,7 +25,7 @@
                 @foreach ($circuit['etapes'] as $e)
                     <li @class(['circuit-etape', 'is-en-cours' => $e['en_cours']])>
                         <span class="circuit-libelle"><b>{{ $e['etape'] }}.</b> {{ $e['libelle'] }}@if ($e['passages'] > 1)<small>{{ $e['passages'] }} passages</small>@endif</span>
-                        <span class="circuit-piste" aria-hidden="true">@foreach ($e['segments'] as $s)<span style="left: {{ min(98.5, round($s['decalage'], 2)) }}%; width: {{ max(1.5, min(100 - $s['decalage'], round($s['largeur'], 2))) }}%"></span>@endforeach</span>
+                        <span class="circuit-piste" aria-hidden="true">@foreach ($e['segments'] as $s)<span data-gauche="{{ min(98.5, round($s['decalage'], 2)) }}" data-largeur="{{ max(1.5, min(100 - $s['decalage'], round($s['largeur'], 2))) }}"></span>@endforeach</span>
                         <strong class="circuit-duree">{{ AnalyseCircuit::duree($e['jours']) }}{{ $e['en_cours'] ? ' (en cours)' : '' }}</strong>
                     </li>
                 @endforeach
@@ -112,7 +112,7 @@
                         <p class="depots-resume"><b>{{ AnalyseBudgetaire::pct($d['part_dernier_jour']) }}</b> le dernier jour · <b>{{ AnalyseBudgetaire::pct($d['part_trois_derniers']) }}</b> les trois derniers jours</p>
                         <ol class="depots-jours" aria-label="Transmissions par jour, du {{ $d['session']->ouvre_le->format('d/m') }} au {{ $d['session']->ferme_le->format('d/m') }}">
                             @foreach ($d['jours'] as $jour => $n)
-                                <li @class(['is-fin' => $loop->remaining < 3]) title="{{ \Illuminate\Support\Carbon::parse($jour)->format('d/m/Y') }} : {{ $n }}"><span style="height: {{ $n ? max(6, round($n / $max * 100)) : 0 }}%"></span></li>
+                                <li @class(['is-fin' => $loop->remaining < 3]) title="{{ \Illuminate\Support\Carbon::parse($jour)->format('d/m/Y') }} : {{ $n }}"><span data-hauteur="{{ $n ? max(6, round($n / $max * 100)) : 0 }}"></span></li>
                             @endforeach
                         </ol>
                         <p class="depots-axe"><span>{{ $d['session']->ouvre_le->format('d/m') }}</span><span>{{ $d['session']->ferme_le->format('d/m') }}</span></p>

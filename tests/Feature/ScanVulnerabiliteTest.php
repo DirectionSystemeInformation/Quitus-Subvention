@@ -1,0 +1,166 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
+use Tests\Support\UiDatabase;
+use Tests\TestCase;
+
+/**
+ * Points relevés par le scan de vulnérabilité (ZAP) de la plateforme de test, et leur correction.
+ */
+class ScanVulnerabiliteTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        UiDatabase::create();
+        RateLimiter::clear(sha1('formulaires-publics127.0.0.1'));
+    }
+
+    private function demande(array $champs = []): array
+    {
+        return [
+            'federation_name' => 'Fédération Burkinabè d\'Athlétisme', 'arrete_numero' => '2024-0123/MSJE/SG',
+            'arrete_date' => '2024-01-10', 'arrete_fichier' => UploadedFile::fake()->create('arrete.pdf', 50, 'application/pdf'),
+            'email' => 'athletisme@example.test', 'password' => 'Abcdef1!', 'password_confirmation' => 'Abcdef1!', ...$champs,
+        ];
+    }
+
+    // Injection SQL (POST /register) : les conditions « vraie » et « fausse » donnent la même réponse.
+    public function test_injection_sql_a_la_demande_de_compte_sans_effet(): void
+    {
+        foreach (['federation_name', 'arrete_numero'] as $champ) {
+            $vraie = $this->from(route('login', ['tab' => 'register']))->post(route('register'), $this->demande([$champ => "ZAP' AND '1'='1' --"]));
+            $fausse = $this->from(route('login', ['tab' => 'register']))->post(route('register'), $this->demande([$champ => "ZAP' AND '1'='2' --"]));
+
+            $vraie->assertRedirect(route('login', ['tab' => 'register']))->assertSessionHasErrors($champ);
+            $fausse->assertRedirect(route('login', ['tab' => 'register']))->assertSessionHasErrors($champ);
+            $this->assertSame($vraie->getContent(), $fausse->getContent());
+            RateLimiter::clear(sha1('formulaires-publics127.0.0.1'));
+        }
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_les_noms_et_numeros_d_arrete_habituels_restent_acceptes(): void
+    {
+        $this->post(route('register'), $this->demande())->assertRedirect(route('login'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['federation_name' => 'Fédération Burkinabè d\'Athlétisme', 'arrete_numero' => '2024-0123/MSJE/SG']);
+    }
+
+    // Formulaire public envoyé trop souvent : même forme de réponse (redirection), pas de page à part.
+    public function test_la_limite_d_envois_renvoie_au_formulaire(): void
+    {
+        foreach (range(1, 6) as $essai) {
+            $reponse = $this->from(route('login', ['tab' => 'register']))->post(route('register'), $this->demande(['email' => 'x']));
+        }
+        $reponse->assertRedirect(route('login', ['tab' => 'register']))->assertSessionHasErrors('trop_de_tentatives');
+        $this->get(route('login', ['tab' => 'register']))->assertSee('Trop d’envois en peu de temps');
+    }
+
+    // Traversée de chemin / attribut contrôlable (GET /login?tab=…) : seules « login » et « register » comptent.
+    public function test_le_parametre_tab_est_limite_a_une_liste(): void
+    {
+        foreach (['login', '../../etc/passwd', 'register"><script>', 'abcdef'] as $valeur) {
+            $page = $this->get('/login?tab='.urlencode($valeur))->assertOk()->getContent();
+            $this->assertStringNotContainsString('passwd', $page);
+            $this->assertStringNotContainsString('<script>', $page);
+        }
+    }
+
+    // CSP : présente partout (pages d'erreur comprises), sans 'unsafe-inline' ni source externe.
+    public function test_la_csp_est_stricte_sur_toutes_les_reponses(): void
+    {
+        foreach (['/', '/login', '/mot-de-passe-oublie', '/sitemap.xml', '/dgf', '/mes-documents', '/reinitialiser-mot-de-passe', '/robots.txt', '/activites'] as $url) {
+            $csp = $this->get($url)->headers->get('Content-Security-Policy');
+            $this->assertNotNull($csp, "CSP absente sur $url");
+            $this->assertStringNotContainsString('unsafe-inline', $csp, $url);
+            $this->assertStringNotContainsString('https://', $csp, $url);
+            $this->assertMatchesRegularExpression("/style-src 'self' 'nonce-[^']+'/", $csp);
+        }
+    }
+
+    // Aucun style écrit dans les pages, aucune ressource externe (intégrité garantie : tout est servi par la plateforme).
+    public function test_les_vues_n_ont_ni_style_en_ligne_ni_ressource_externe(): void
+    {
+        $fautes = [];
+        foreach (File::allFiles(resource_path('views')) as $vue) {
+            if (str_contains($vue->getPathname(), DIRECTORY_SEPARATOR.'pdf'.DIRECTORY_SEPARATOR)) {
+                continue; // PDF produits sur le serveur, jamais affichés comme pages web
+            }
+            $contenu = $vue->getContents();
+            if (preg_match('/\sstyle\s*=/', $contenu) || preg_match('/<style(?![^>]*@nonce)[^>]*>/', $contenu)
+                || preg_match('#(src|href)="https?://(?!www\.w3\.org)#', $contenu)) {
+                $fautes[] = $vue->getRelativePathname();
+            }
+        }
+        $this->assertSame([], $fautes);
+    }
+
+    // Cookie sans HttpOnly : le cookie XSRF-TOKEN n'est plus envoyé ; la session reste HttpOnly.
+    public function test_aucun_cookie_lisible_par_javascript(): void
+    {
+        $reponse = $this->get('/login');
+        foreach ($reponse->headers->getCookies() as $cookie) {
+            $this->assertNotSame('XSRF-TOKEN', $cookie->getName());
+            $this->assertTrue($cookie->isHttpOnly(), $cookie->getName());
+        }
+    }
+
+    // Redirection volumineuse : le corps d'une redirection est vide.
+    public function test_les_redirections_n_ont_pas_de_corps(): void
+    {
+        foreach (['/activites', '/admin', '/tableau-de-bord', '/portails'] as $url) {
+            $reponse = $this->get($url)->assertRedirect(route('login'));
+            $this->assertSame('', $reponse->getContent(), $url);
+        }
+    }
+
+    // HSTS : un seul composant l'envoie ; l'application peut laisser ce rôle à nginx.
+    public function test_hsts_desactivable_quand_le_serveur_web_l_envoie(): void
+    {
+        $this->app['env'] = 'production';
+        config(['securite.hsts' => true]);
+        $this->get('https://localhost/login')->assertHeader('Strict-Transport-Security');
+        config(['securite.hsts' => false]);
+        $this->get('https://localhost/login')->assertHeaderMissing('Strict-Transport-Security');
+    }
+
+    // Horodatage Unix : la version des fichiers est une empreinte, pas une date.
+    public function test_aucun_horodatage_unix_dans_les_pages(): void
+    {
+        foreach (['/', '/login', '/mot-de-passe-oublie', '/sitemap.xml'] as $url) {
+            $this->assertDoesNotMatchRegularExpression('/\b1[6-9]\d{8}\b/', $this->get($url)->getContent(), $url);
+        }
+        $this->assertMatchesRegularExpression('/\?v=[0-9a-f]{12}$/', asset_versionne('css/utilitaires.css'));
+    }
+
+    // Commentaires suspects : aucun des mots repérés par ZAP dans les commentaires des scripts servis.
+    public function test_aucun_commentaire_suspect_dans_les_scripts(): void
+    {
+        $mots = '/\b(TODO|FIXME|BUGS?|XXX|QUERY|DB|ADMIN|ADMINISTRATOR|USER|USERNAME|SELECT|WHERE|FROM|LATER|DEBUG)\b/i';
+        foreach ([...File::glob(public_path('js/*.js')), ...File::glob(public_path('vendor/*/*.js'))] as $script) {
+            preg_match_all('#/\*.*?\*/|(?<![:\'"\\\\])//[^\n]*#s', file_get_contents($script), $commentaires);
+            foreach ($commentaires[0] as $commentaire) {
+                $this->assertDoesNotMatchRegularExpression($mots, $commentaire, basename($script));
+            }
+        }
+    }
+
+    // Cache : pages jamais conservées ; robots.txt public, avec une durée explicite.
+    public function test_directives_de_cache(): void
+    {
+        $page = $this->get('/login');
+        foreach (['no-cache', 'no-store', 'must-revalidate', 'private'] as $directive) {
+            $this->assertTrue($page->headers->hasCacheControlDirective($directive), $directive);
+        }
+        $robots = $this->get('/robots.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+        $this->assertSame('86400', (string) $robots->headers->getCacheControlDirective('max-age'));
+        $this->assertTrue($robots->headers->hasCacheControlDirective('public'));
+        $this->assertStringContainsString('Disallow: /admin', $robots->getContent());
+        $this->assertTrue(Route::has('robots'));
+    }
+}

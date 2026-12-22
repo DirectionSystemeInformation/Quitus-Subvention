@@ -2,7 +2,7 @@
 @if (empty($d['labels']) || array_sum($d['valeurs']) == 0)
     @include('suivi.dashboard.widgets._vide')
 @else
-    <div style="height:{{ $hauteur ?? 240 }}px"><canvas id="{{ $id }}"></canvas></div>
+    <div data-hauteur-px="{{ $hauteur ?? 240 }}"><canvas id="{{ $id }}"></canvas></div>
     @push('widgets')
         <script @nonce>
             graphique(@json($id), @json($type), @json($d['labels']),

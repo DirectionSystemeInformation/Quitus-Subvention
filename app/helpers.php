@@ -51,14 +51,21 @@ if (! function_exists('role_route')) {
 
 if (! function_exists('asset_versionne')) {
     /**
-     * URL d'un fichier de public/ suivie de sa date de modification (?v=…) : le navigateur
+     * URL d'un fichier de public/ suivie d'une empreinte de son contenu (?v=…) : le navigateur
      * recharge la feuille de style ou le script dès qu'il change, sans Ctrl+F5.
+     * Empreinte plutôt que date de modification : aucune date du serveur n'est divulguée.
      */
     function asset_versionne(string $chemin): string
     {
+        static $empreintes = [];
         $fichier = public_path($chemin);
+        if (! is_file($fichier)) {
+            return asset($chemin);
+        }
+        $cle = $fichier.'|'.filemtime($fichier).'|'.filesize($fichier);
+        $empreintes[$cle] ??= substr(hash_file('sha256', $fichier), 0, 12);
 
-        return asset($chemin).(is_file($fichier) ? '?v='.filemtime($fichier) : '');
+        return asset($chemin).'?v='.$empreintes[$cle];
     }
 }
 

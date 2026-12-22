@@ -6,7 +6,7 @@
     <x-page-heading title="Confirmez votre mot de passe" eyebrow="Zone sensible"
         description="Vous accédez à la gestion des comptes ou des droits. Par sécurité, saisissez à nouveau votre mot de passe. Cette confirmation reste valable 15 minutes." />
 
-    <section class="card" style="max-width: 520px;">
+    <section class="u-max-width-520px card">
         <form method="POST" action="{{ route('mot-de-passe.confirmer') }}">
             @csrf
             <div class="form-group">
@@ -15,7 +15,7 @@
                     @error('password') aria-invalid="true" aria-describedby="confirmPasswordError" @enderror>
                 @error('password')<p id="confirmPasswordError" class="field-error">{{ $message }}</p>@enderror
             </div>
-            <div class="btn-group" style="margin-top: 18px;">
+            <div class="u-margin-top-18px btn-group">
                 <button type="submit" class="btn primary">Confirmer</button>
                 <a href="{{ route(home_route_name(auth()->user())) }}" class="btn">Annuler</a>
             </div>

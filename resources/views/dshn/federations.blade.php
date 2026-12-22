@@ -17,7 +17,7 @@
         $others = $federations->where('status', '!=', 'pending');
     @endphp
 
-    <div class="market-stats" style="margin-bottom: 24px;">
+    <div class="u-margin-bottom-24px market-stats">
         <div class="market-stat">
             <div class="market-stat-label">En attente de validation</div>
             <div class="market-stat-value">{{ $pending->count() }}</div>
@@ -33,7 +33,7 @@
     </div>
 
     @if ($pending->isNotEmpty())
-        <div class="card" style="margin-bottom: 24px;">
+        <div class="u-margin-bottom-24px card">
             <div class="card-header">
                 <h2 class="card-title">Demandes en attente</h2>
                 <button type="submit" form="bulkValidateForm" class="btn primary" id="bulkValidateBtn" disabled>Valider la sélection (<span id="bulkSelectedCount">0</span>)</button>
@@ -47,7 +47,7 @@
             <table class="market-table" data-pagination="10">
                 <thead>
                     <tr>
-                        <th style="width:32px;"><input type="checkbox" id="selectAllPending"></th>
+                        <th class="u-width-32px"><input type="checkbox" id="selectAllPending"></th>
                         <th>Fédération</th>
                         <th>N° arrêté</th>
                         <th>E-mail</th>
@@ -78,7 +78,7 @@
                             <td>{{ $federation->email }}</td>
                             <td>{{ ($federation->demande_corrigee_at ?? $federation->created_at)->format('d/m/Y') }}</td>
                             <td>
-                                <div style="display:flex;gap:8px;align-items:center;">
+                                <div class="u-display-flex u-gap-8px u-align-items-center">
                                     <form method="POST" action="{{ role_route('federations.validate', $federation) }}">
                                         @csrf
                                         <button type="submit" class="security-btn primary">Valider</button>
@@ -97,14 +97,14 @@
     <div class="card">
         <div class="card-header">
             <h2 class="card-title">Toutes les fédérations</h2>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <select class="form-select js-table-status-filter" data-target="federations-table" aria-label="Filtrer les fédérations par statut" style="max-width: 180px;">
+            <div class="u-display-flex u-gap-10px u-flex-wrap-wrap">
+                <select class="u-max-width-180px form-select js-table-status-filter" data-target="federations-table" aria-label="Filtrer les fédérations par statut">
                     <option value="">Tous les statuts</option>
                     <option value="pending">En attente</option>
                     <option value="active">Actif</option>
                     <option value="rejected">Rejeté</option>
                 </select>
-                <input type="search" class="form-input js-table-search" data-target="federations-table" placeholder="Rechercher..." style="max-width: 260px;">
+                <input type="search" class="u-max-width-260px form-input js-table-search" data-target="federations-table" placeholder="Rechercher...">
             </div>
         </div>
         <div class="table-responsive">
@@ -135,7 +135,7 @@
                         <td>{{ $federation->reports()->count() }}</td>
                         @if (auth()->user()->isDshn())
                             <td>
-                                <div style="display:flex; gap:6px;">
+                                <div class="u-display-flex u-gap-6px">
                                     <button type="button" class="icon-btn js-edit-federation"
                                         data-id="{{ $federation->id }}"
                                         data-federation-name="{{ $federation->federation_name }}"
@@ -166,7 +166,7 @@
             </tbody>
         </table>
         </div>
-        <x-empty-state icon="search" title="Aucun résultat." :compact="true" class="js-table-empty" data-target="federations-table" style="display:none;" />
+        <x-empty-state icon="search" title="Aucun résultat." :compact="true" class="js-table-empty" data-target="federations-table" hidden />
     </div>
 
     @if (auth()->user()->isDshn())

@@ -31,11 +31,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // its own dashboard instead.
         $middleware->redirectUsersTo(fn () => route(portail_accueil(auth()->user())));
 
-        // Sécurité : compte désactivé déconnecté immédiatement, en-têtes de protection sur toutes les pages.
+        // En-têtes de protection sur toutes les réponses, pages d'erreur (404, 405…) comprises.
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
+        // Jeton CSRF vérifié comme avant, sans le cookie XSRF-TOKEN lisible par JavaScript (inutilisé ici).
+        $middleware->web(replace: [
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class => \App\Http\Middleware\VerifierJetonCsrf::class,
+        ]);
+
+        // Sécurité : compte désactivé déconnecté immédiatement.
         $middleware->web(append: [
             \App\Http\Middleware\EnsureCompteActif::class,
             \App\Http\Middleware\ExigerChangementMotDePasse::class,
-            \App\Http\Middleware\SecurityHeaders::class,
             // Super administrateur : écrans métier en consultation seule (dépannage).
             \App\Http\Middleware\ConsultationSuperAdmin::class,
         ]);
@@ -53,6 +60,14 @@ return Application::configure(basePath: dirname(__DIR__))
             };
             if ($evenement) {
                 \App\Support\JournalSecurite::enregistrer(...$evenement, user: $request->user());
+            }
+
+            // Formulaire public envoyé trop souvent : retour au formulaire avec un message, comme pour
+            // toute autre erreur de saisie (pas de page à part dont le contenu varierait d'un envoi à l'autre).
+            if ($response->getStatusCode() === 429 && ! $request->expectsJson() && ! $request->isMethod('GET')) {
+                return redirect()->back()
+                    ->withInput($request->except(['password', 'password_confirmation', 'current_password', '_token']))
+                    ->withErrors(['trop_de_tentatives' => 'Trop d’envois en peu de temps : patientez une minute, puis réessayez.']);
             }
 
             if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {
