@@ -135,12 +135,19 @@ class AuthController extends Controller
         $data = $request->validate([
             'federation_name' => ['required', 'string', 'max:255'],
             'arrete_numero' => ['required', 'string', 'max:255', 'unique:users,arrete_numero'],
-            'arrete_date' => ['required', 'date'],
+            'arrete_date' => ['required', 'date', 'before_or_equal:today'],
             // PDF de l'arrêté de validation du MSJE : la DSHN l'ouvre avant de valider le compte.
             'arrete_fichier' => ['required', ...User::REGLE_ARRETE_FICHIER],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-        ], User::MESSAGES_ARRETE_FICHIER);
+        ], [
+            // Messages courts : ce qui ne va pas, et comment le corriger (les mêmes que dans le navigateur).
+            ...User::MESSAGES_DEMANDE_COMPTE,
+            'arrete_numero.unique' => 'Ce numéro d’arrêté a déjà un compte : connectez-vous, ou contactez la DSHN.',
+            'email.required' => 'Indiquez votre adresse e-mail.',
+            'email.email' => 'Adresse incomplète : elle doit ressembler à nom@exemple.bf.',
+            'email.unique' => 'Cette adresse a déjà un compte : connectez-vous, ou utilisez « Mot de passe oublié ».',
+        ]);
 
         // Rangé à part, hors de l'espace public ; ouvert seulement par la DSHN et l'administration.
         $arrete = $request->file('arrete_fichier')->store(User::DOSSIER_ARRETES, 'local');

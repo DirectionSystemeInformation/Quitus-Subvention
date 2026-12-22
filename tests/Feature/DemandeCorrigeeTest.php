@@ -67,10 +67,13 @@ class DemandeCorrigeeTest extends TestCase
         Notification::fake();
         $this->actingAs($this->federation);
 
-        // Numéro déjà pris par une autre fédération, fichier qui n'est pas un PDF : refusés.
-        $this->put(route('demande-compte.update'), $this->correction(['arrete_numero' => '2025-99/MSJE']))->assertSessionHasErrors('arrete_numero');
+        // Numéro déjà pris par une autre fédération, date à venir, fichier qui n'est pas un PDF : refusés.
+        $this->put(route('demande-compte.update'), $this->correction(['arrete_numero' => '2025-99/MSJE']))
+            ->assertSessionHasErrors(['arrete_numero' => 'Ce numéro d’arrêté est celui d’un autre compte : vérifiez-le, ou contactez la DSHN.']);
+        $this->put(route('demande-compte.update'), $this->correction(['arrete_date' => now()->addDay()->toDateString()]))
+            ->assertSessionHasErrors(['arrete_date' => 'La date de l’arrêté ne peut pas être dans le futur.']);
         $this->put(route('demande-compte.update'), $this->correction(['arrete_fichier' => UploadedFile::fake()->image('arrete.png')]))
-            ->assertSessionHasErrors(['arrete_fichier' => 'L’arrêté doit être un fichier PDF.']);
+            ->assertSessionHasErrors(['arrete_fichier' => 'Le fichier doit être un PDF.']);
         $this->assertSame('rejected', $this->federation->fresh()->status);
 
         $this->put(route('demande-compte.update'), $this->correction(['arrete_fichier' => UploadedFile::fake()->create('arrete-signe.pdf', 200, 'application/pdf')]))
@@ -123,8 +126,22 @@ class DemandeCorrigeeTest extends TestCase
 
         $this->actingAs($this->federation)->get(route('demande-compte.edit'))->assertOk()->assertSee('Arrêté de validation du MSJE (PDF)');
         $this->actingAs($this->federation)->put(route('demande-compte.update'), $this->correction())
-            ->assertSessionHasErrors(['arrete_fichier' => 'Joignez le PDF de l’arrêté de validation du MSJE.']);
+            ->assertSessionHasErrors(['arrete_fichier' => 'Joignez l’arrêté scanné en PDF.']);
         $this->assertSame('rejected', $this->federation->fresh()->status);
+    }
+
+    public function test_la_page_de_correction_signale_les_erreurs_comme_l_inscription(): void
+    {
+        $this->rejeter();
+        $this->actingAs($this->federation)->get(route('demande-compte.edit'))->assertOk()
+            ->assertSee('js/verification-formulaires.js', false)
+            ->assertSee('max="'.now()->toDateString().'"', false);
+
+        $this->followingRedirects()->from(route('demande-compte.edit'))
+            ->put(route('demande-compte.update'), $this->correction(['federation_name' => '', 'arrete_numero' => '']))
+            ->assertSee('data-verif-resume>2 champs sont à corriger', false)
+            ->assertSee('Indiquez le nom de votre fédération.')
+            ->assertDontSee('Vérifiez les informations saisies.');
     }
 
     public function test_seule_une_demande_rejetee_se_corrige(): void

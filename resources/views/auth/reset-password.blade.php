@@ -69,7 +69,7 @@
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                             <path d="M7 11V7a5 5 0 0110 0v4"/>
                         </svg>
-                        <input type="password" name="password" class="form-input" id="resetPassword" placeholder="10 caractères : majuscule, minuscule, chiffre, symbole" autocomplete="new-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="resetPasswordError" @endif required>
+                        <input type="password" name="password" class="form-input" id="resetPassword" placeholder="8 caractères minimum : lettres, chiffres et caractère spécial" autocomplete="new-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="resetPasswordError" @endif required>
                         <button type="button" class="password-toggle" data-target="resetPassword" aria-controls="resetPassword" aria-label="Afficher le mot de passe" aria-pressed="false">
                             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -111,5 +111,6 @@
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
     <script src="{{ asset_versionne('js/auth-fonds.js') }}"></script>
+    <script src="{{ asset_versionne('js/verification-formulaires.js') }}"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\ServiceProvider;
@@ -38,13 +39,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $user->hasRole('Administrateur') ? true : null);
 
         // Politique de mot de passe, appliquée partout (inscription, profil, réinitialisation, comptes créés
-        // par l'administration) : 10 caractères minimum, majuscule, minuscule, chiffre et symbole.
-        // En production, refus en plus des mots de passe connus des fuites publiques (service Have I Been
-        // Pwned interrogé de façon anonyme : seuls les 5 premiers caractères de l'empreinte sont envoyés).
-        Password::defaults(function () {
-            $regle = Password::min(10)->letters()->mixedCase()->numbers()->symbols();
+        // par l'administration) : 8 caractères minimum, avec au moins une lettre, un chiffre et un caractère spécial.
+        Password::defaults(fn () => Password::min(8)->letters()->numbers()->symbols());
 
-            return $this->app->isProduction() ? $regle->uncompromised() : $regle;
+        // Taille maximale d'un fichier lisible : « 5 Mo » plutôt que « 5120 Ko » (:max_mo dans les messages).
+        Validator::replacer('max', function (string $message, string $attribute, string $rule, array $parameters) {
+            $ko = (float) ($parameters[0] ?? 0);
+            $taille = $ko >= 1024
+                ? str_replace('.', ',', rtrim(rtrim(number_format($ko / 1024, 1, '.', ''), '0'), '.')).' Mo'
+                : ((int) $ko).' Ko';
+
+            return str_replace([':max_mo', ':max'], [$taille, $parameters[0] ?? ''], $message);
         });
 
         // En production : adresses en HTTPS, et jamais de mode débogage (il afficherait le code,

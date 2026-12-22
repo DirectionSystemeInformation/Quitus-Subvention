@@ -25,7 +25,7 @@
         </div>
         <div class="col-md-6">
             <label class="form-label">Mot de passe {{ $u->exists ? '(laisser vide pour ne pas changer)' : '*' }}</label>
-            <input type="password" name="password" class="form-control mb-2" autocomplete="new-password" placeholder="10 caractères, majuscule, chiffre et symbole" @required(! $u->exists)>
+            <input type="password" name="password" class="form-control mb-2" autocomplete="new-password" placeholder="8 caractères minimum : lettres, chiffres et caractère spécial" @required(! $u->exists)>
             <input type="password" name="password_confirmation" class="form-control" placeholder="Confirmation" autocomplete="new-password">
             <div class="form-check form-switch mt-3"><input type="checkbox" class="form-check-input" name="actif" value="1" id="actif" @checked(old('actif', $u->status === 'active'))><label for="actif" class="form-check-label">Compte actif</label></div>
         </div>

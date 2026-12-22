@@ -22,9 +22,21 @@ class User extends Authenticatable
     public const REGLE_ARRETE_FICHIER = ['file', 'mimes:pdf', 'max:5120'];
 
     public const MESSAGES_ARRETE_FICHIER = [
-        'arrete_fichier.required' => 'Joignez le PDF de l’arrêté de validation du MSJE.',
-        'arrete_fichier.mimes' => 'L’arrêté doit être un fichier PDF.',
-        'arrete_fichier.max' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.',
+        'arrete_fichier.required' => 'Joignez l’arrêté scanné en PDF.',
+        'arrete_fichier.uploaded' => 'Le PDF n’a pas pu être envoyé : réessayez avec un fichier plus léger (5 Mo maximum).',
+        'arrete_fichier.file' => 'Le PDF n’a pas pu être envoyé : sélectionnez-le de nouveau.',
+        'arrete_fichier.mimes' => 'Le fichier doit être un PDF.',
+        'arrete_fichier.max' => 'Le PDF dépasse 5 Mo : réduisez-le, ou scannez-le en qualité plus basse.',
+    ];
+
+    /** Messages de la demande de compte, à l'inscription comme à la correction après un rejet. */
+    public const MESSAGES_DEMANDE_COMPTE = [
+        'federation_name.required' => 'Indiquez le nom de votre fédération.',
+        'arrete_numero.required' => 'Indiquez le numéro de l’arrêté, par exemple 2024-0123/MSJE/SG.',
+        'arrete_date.required' => 'Indiquez la date de l’arrêté.',
+        'arrete_date.date' => 'Date non reconnue : choisissez-la dans le calendrier.',
+        'arrete_date.before_or_equal' => 'La date de l’arrêté ne peut pas être dans le futur.',
+        ...self::MESSAGES_ARRETE_FICHIER,
     ];
 
     private ?FederationTalents $federationTalentsResolue = null;

@@ -182,7 +182,12 @@ abstract class RessourceController extends Controller implements HasMiddleware
 
     protected function enregistrer(Request $request, Model $objet): void
     {
-        $donnees = $request->validate($this->regles($objet), $this->messages());
+        // Les messages d'erreur reprennent le libellé affiché à l'écran (« Date de fin » et non « date_fin »).
+        $libelles = collect($this->champs($objet))
+            ->filter(fn ($champ) => isset($champ['label']))
+            ->map(fn ($champ) => $champ['label'])
+            ->all();
+        $donnees = $request->validate($this->regles($objet), $this->messages(), $libelles);
 
         foreach ($this->champs($objet) as $nom => $champ) {
             if (($champ['type'] ?? null) === 'checkbox') {

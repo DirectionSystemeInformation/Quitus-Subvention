@@ -29,11 +29,11 @@ class ArreteFederationTest extends TestCase
     public function test_la_demande_de_compte_exige_le_pdf_de_l_arrete(): void
     {
         $this->post(route('register'), $this->demande())
-            ->assertSessionHasErrors(['arrete_fichier' => 'Joignez le PDF de l’arrêté de validation du MSJE.']);
+            ->assertSessionHasErrors(['arrete_fichier' => 'Joignez l’arrêté scanné en PDF.']);
         $this->post(route('register'), $this->demande(UploadedFile::fake()->image('arrete.jpg')))
-            ->assertSessionHasErrors(['arrete_fichier' => 'L’arrêté doit être un fichier PDF.']);
+            ->assertSessionHasErrors(['arrete_fichier' => 'Le fichier doit être un PDF.']);
         $this->post(route('register'), $this->demande(UploadedFile::fake()->create('arrete.pdf', 6000, 'application/pdf')))
-            ->assertSessionHasErrors(['arrete_fichier' => 'Le PDF de l’arrêté ne doit pas dépasser 5 Mo.']);
+            ->assertSessionHasErrors(['arrete_fichier' => 'Le PDF dépasse 5 Mo : réduisez-le, ou scannez-le en qualité plus basse.']);
         $this->assertDatabaseMissing('users', ['email' => 'judo@example.test']);
         $this->assertSame([], Storage::disk('local')->allFiles());
 
@@ -100,7 +100,7 @@ class ArreteFederationTest extends TestCase
 
         // Un fichier qui n'est pas un PDF est refusé.
         $this->actingAs($this->dshn)->put(route('dshn.federations.update', $federation), $this->modification(UploadedFile::fake()->image('arrete.png')))
-            ->assertSessionHasErrors(['arrete_fichier' => 'L’arrêté doit être un fichier PDF.']);
+            ->assertSessionHasErrors(['arrete_fichier' => 'Le fichier doit être un PDF.']);
     }
 
     public function test_supprimer_le_compte_efface_le_pdf(): void

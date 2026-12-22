@@ -62,14 +62,23 @@
                 <div class="auth-feedback auth-feedback-success" role="status">{{ session('status') }}</div>
             @endif
 
-            @if ($errors->any())
+            @php
+                // Chaque erreur s'affiche sous son champ : en haut, seulement un rappel discret
+                // (et les rares messages qui ne concernent aucun champ du formulaire).
+                $champsDuFormulaire = ['identifiant', 'password', 'federation_name', 'arrete_numero', 'arrete_date', 'arrete_fichier', 'email', 'password_confirmation'];
+                $autresErreurs = collect($errors->getMessages())->except($champsDuFormulaire)->flatten();
+                $nbChampsACorriger = count(array_intersect(array_keys($errors->getMessages()), $champsDuFormulaire));
+            @endphp
+            @if ($registerHasErrors && $nbChampsACorriger > 0)
                 <div class="auth-feedback auth-feedback-error" role="alert">
-                    <strong>Vérifiez les informations saisies.</strong>
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
+                    {{ $nbChampsACorriger === 1 ? 'Un champ est à corriger' : $nbChampsACorriger.' champs sont à corriger' }} : l’indication se trouve sous le champ concerné.
+                </div>
+            @endif
+            @if ($autresErreurs->isNotEmpty())
+                <div class="auth-feedback auth-feedback-error" role="alert">
+                    @foreach ($autresErreurs as $erreur)
+                        <p>{{ $erreur }}</p>
+                    @endforeach
                 </div>
             @endif
 
@@ -135,6 +144,7 @@
             <form class="auth-form creation-ui {{ $registerHasErrors ? 'active' : '' }}" id="registerForm" method="POST" action="{{ route('register') }}" enctype="multipart/form-data">
                 @csrf
                 <p class="auth-required-hint">Tous les champs sont obligatoires. Votre demande sera examinée par la DSHN avant l'activation du compte.</p>
+                <div id="registerResume" class="auth-feedback auth-feedback-error" role="alert" tabindex="-1" hidden></div>
                 <fieldset class="creation-auth-section"><legend><span aria-hidden="true">01</span> Votre fédération</legend>
                 <div class="form-group">
                     <label for="registerFederation" class="form-label">Dénomination de la fédération</label>
@@ -173,7 +183,7 @@
                             <line x1="8" y1="2" x2="8" y2="6"/>
                             <line x1="3" y1="10" x2="21" y2="10"/>
                         </svg>
-                        <input type="date" id="registerArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date') }}" @if ($errors->has('arrete_date')) aria-invalid="true" aria-describedby="registerArreteDateError" @endif required>
+                        <input type="date" id="registerArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date') }}" max="{{ now()->toDateString() }}" @if ($errors->has('arrete_date')) aria-invalid="true" aria-describedby="registerArreteDateError" @endif required>
                     </div>
                     @error('arrete_date')
                         <p id="registerArreteDateError" class="field-error">{{ $message }}</p>
@@ -217,7 +227,7 @@
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                             <path d="M7 11V7a5 5 0 0110 0v4"/>
                         </svg>
-                        <input type="password" name="password" class="form-input" id="registerPassword" placeholder="10 caractères : majuscule, minuscule, chiffre, symbole" autocomplete="new-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="registerPasswordError" @endif required>
+                        <input type="password" name="password" class="form-input" id="registerPassword" placeholder="8 caractères minimum : lettres, chiffres et caractère spécial" autocomplete="new-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="registerPasswordError" @endif required>
                         <button type="button" class="password-toggle" data-target="registerPassword" aria-controls="registerPassword" aria-label="Afficher le mot de passe" aria-pressed="false">
                             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -225,6 +235,12 @@
                             </svg>
                         </button>
                     </div>
+                    <ul class="mdp-regles" id="registerPasswordRegles" aria-label="Le mot de passe doit contenir">
+                        <li data-regle="longueur">8 caractères minimum</li>
+                        <li data-regle="lettre">une lettre</li>
+                        <li data-regle="chiffre">un chiffre</li>
+                        <li data-regle="special">un caractère spécial (! @ # - …)</li>
+                    </ul>
                     @error('password')
                         <p id="registerPasswordError" class="field-error">{{ $message }}</p>
                     @enderror
@@ -256,5 +272,7 @@
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
     <script src="{{ asset_versionne('js/auth-fonds.js') }}"></script>
+    <script src="{{ asset_versionne('js/verification-formulaires.js') }}"></script>
+    <script src="{{ asset_versionne('js/creation-compte.js') }}"></script>
 </body>
 </html>

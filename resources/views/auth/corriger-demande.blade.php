@@ -39,18 +39,12 @@
                 <p>Corrigez les informations concernées, puis renvoyez votre demande : la DSHN la réexaminera.</p>
             </div>
 
-            @if ($errors->any())
-                <div class="auth-feedback auth-feedback-error" role="alert">
-                    <strong>Vérifiez les informations saisies.</strong>
-                    <ul>
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
             <form class="auth-form active" method="POST" action="{{ route('demande-compte.update') }}" enctype="multipart/form-data">
+                {{-- Rappel repris et recompté par verification-formulaires.js ; le détail est sous chaque champ. --}}
+                @if ($errors->any())
+                    @php($nbChampsACorriger = count($errors->getMessages()))
+                    <div class="auth-feedback auth-feedback-error" role="alert" data-verif-resume>{{ $nbChampsACorriger === 1 ? 'Un champ est à corriger' : $nbChampsACorriger.' champs sont à corriger' }} : l’indication se trouve sous le champ concerné.</div>
+                @endif
                 @csrf
                 @method('PUT')
 
@@ -91,7 +85,7 @@
                             <line x1="8" y1="2" x2="8" y2="6"/>
                             <line x1="3" y1="10" x2="21" y2="10"/>
                         </svg>
-                        <input type="date" id="demandeArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date', optional($federation->arrete_date)->format('Y-m-d')) }}" @if ($errors->has('arrete_date')) aria-invalid="true" aria-describedby="demandeArreteDateError" @endif required>
+                        <input type="date" id="demandeArreteDate" name="arrete_date" class="form-input" value="{{ old('arrete_date', optional($federation->arrete_date)->format('Y-m-d')) }}" max="{{ now()->toDateString() }}" @if ($errors->has('arrete_date')) aria-invalid="true" aria-describedby="demandeArreteDateError" @endif required>
                     </div>
                     @error('arrete_date')
                         <p id="demandeArreteDateError" class="field-error">{{ $message }}</p>
@@ -131,5 +125,6 @@
 
     <script src="{{ asset_versionne('js/templatemo-crypto-script.js') }}"></script>
     <script src="{{ asset_versionne('js/auth-fonds.js') }}"></script>
+    <script src="{{ asset_versionne('js/verification-formulaires.js') }}"></script>
 </body>
 </html>
