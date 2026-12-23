@@ -51,9 +51,8 @@
                         </svg>
                         <input type="email" id="forgotEmail" name="email" class="form-input" placeholder="votre@email.com" value="{{ old('email') }}" autocomplete="email" autocapitalize="none" spellcheck="false" @if ($errors->has('email')) aria-invalid="true" aria-describedby="forgotEmailError" @endif required>
                     </div>
-                    @error('email')
-                        <p id="forgotEmailError" class="field-error" role="alert">{{ $message }}</p>
-                    @enderror
+                    {{-- Zone toujours présente, vide et masquée sans erreur, comme le résumé de la page de connexion --}}
+                    <p id="forgotEmailError" class="field-error" role="alert" @unless ($errors->has('email')) hidden @endunless>{{ $errors->first('email') }}</p>
                 </div>
 
                 <button type="submit" class="submit-btn">Envoyer le lien de réinitialisation</button>

@@ -20,13 +20,17 @@ class AuthController extends Controller
     /** Hachage bcrypt d'un mot de passe aléatoire, comparé quand l'identifiant n'existe pas. */
     private const HACHAGE_FICTIF = '$2y$12$v/3OVPap7eL.WugAqvOoCOO52IcJ/k5YoQWjxokHqz/08UYz8bS8W';
 
-    /** Onglets de la page de connexion : seules ces deux valeurs de ?tab= sont reconnues. */
-    private const ONGLETS = ['login', 'register'];
+    /**
+     * Valeurs de ?tab= qui ouvrent l'onglet « Créer un compte ». « register » reste reconnu pour les anciens
+     * liens ; les nouveaux utilisent « inscription », mot absent des attributs de la page (ZAP y verrait
+     * une valeur recopiée, comme avec registerEmail).
+     */
+    private const ONGLET_INSCRIPTION = ['inscription', 'register'];
 
     public function showLogin(Request $request)
     {
         // Liste blanche : toute autre valeur de ?tab= est ignorée (onglet « Connexion »), jamais réutilisée telle quelle.
-        $onglet = in_array($request->query('tab'), self::ONGLETS, true) ? $request->query('tab') : 'login';
+        $onglet = in_array($request->query('tab'), self::ONGLET_INSCRIPTION, true) ? 'register' : 'login';
 
         return view('auth.login', ['onglet' => $onglet]);
     }

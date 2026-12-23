@@ -68,6 +68,9 @@ Rappels :
   - Rien ne s'affiche : rien à faire.
   - Des noms s'affichent : ce sont des réglages nouveaux. Les ajouter
     dans le .env (nano .env) avec la bonne valeur pour la production.
+  - SECURITE_HSTS (décembre 2026) : écrire « SECURITE_HSTS=false ».
+    Le nginx placé devant la plateforme envoie déjà cet en-tête ; avec
+    « true », il part en double et le scan ZAP le signale.
 
 
 ---------------------------------------------------------------------
@@ -126,6 +129,13 @@ Rappels :
       sudo -u www-data php8.5 artisan securite:verifier | tail -2
 
   Attendu : « 200 », puis « 0 point(s) bloquant(s) ».
+
+  Depuis le PC (Git Bash), en-tête HSTS envoyé une seule fois :
+
+      curl -skI https://quitus-talents-05.msje-test.gov.bf/login | grep -ci strict-transport-security
+
+  Attendu : « 1 ». Si « 2 » s'affiche : revoir SECURITE_HSTS (étape 5),
+  puis refaire les étapes 7 et 8.
 
   Puis dans le navigateur : connexion, ouverture d'un PDF, export
   Excel, Administration > Sauvegardes.

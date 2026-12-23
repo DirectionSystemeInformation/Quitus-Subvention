@@ -107,7 +107,7 @@ class ScanVulnerabiliteTest extends TestCase
         $this->assertNotNull($page->headers->get('Content-Security-Policy'));
     }
 
-    // Traversée de chemin / attribut contrôlable (GET /login?tab=…) : seules « login » et « register » comptent.
+    // Traversée de chemin / attribut contrôlable (GET /login?tab=…) : seuls « inscription » et « register » comptent.
     public function test_le_parametre_tab_est_limite_a_une_liste(): void
     {
         foreach (['login', '../../etc/passwd', 'register"><script>', 'abcdef'] as $valeur) {
@@ -115,6 +115,24 @@ class ScanVulnerabiliteTest extends TestCase
             $this->assertStringNotContainsString('passwd', $page);
             $this->assertStringNotContainsString('<script>', $page);
         }
+
+        // Liens de l'accueil et anciens liens ouvrent « Créer un compte ». Le mot des liens ne commence aucun attribut : ZAP y verrait une valeur recopiée.
+        foreach (['inscription', 'register'] as $mot) {
+            $this->get("/login?tab=$mot")->assertOk()->assertSee('class="auth-form creation-ui active" id="registerForm"', false);
+        }
+        $this->assertDoesNotMatchRegularExpression('/=["\']inscription/i', $this->get('/login?tab=inscription')->getContent());
+        $this->get('/')->assertOk()->assertSee('login?tab=inscription')->assertDontSee('tab=register');
+    }
+
+    // Fausse alerte « traversée de chemin » : ZAP cherche une réponse avec le mot « error » et une autre sans, or deux
+    // attaques simultanées se prennent leurs messages. Les pages publiques à formulaire l'ont donc toujours (zone masquée).
+    public function test_les_formulaires_publics_ont_toujours_leur_zone_d_erreur(): void
+    {
+        foreach (['/login', '/login?tab=inscription', '/mot-de-passe-oublie'] as $url) {
+            $this->assertMatchesRegularExpression('/<\w+[^>]*class="[^"]*-error"[^>]*\shidden\s*><\/\w+>/', $this->get($url)->assertOk()->getContent(), $url);
+        }
+        $apres = $this->followingRedirects()->from('/mot-de-passe-oublie')->post('/mot-de-passe-oublie', ['email' => 'x'])->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<p id="forgotEmailError" class="field-error" role="alert"\s*>[^<]+<\/p>/', $apres);
     }
 
     // CSP : présente partout (pages d'erreur comprises), sans 'unsafe-inline' ni source externe.
@@ -196,16 +214,15 @@ class ScanVulnerabiliteTest extends TestCase
         }
     }
 
-    // Cache : pages jamais conservées ; robots.txt public, avec une durée explicite.
+    // Cache : pages et robots.txt jamais conservés.
     public function test_directives_de_cache(): void
     {
-        $page = $this->get('/login');
-        foreach (['no-cache', 'no-store', 'must-revalidate', 'private'] as $directive) {
-            $this->assertTrue($page->headers->hasCacheControlDirective($directive), $directive);
-        }
         $robots = $this->get('/robots.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
-        $this->assertSame('86400', (string) $robots->headers->getCacheControlDirective('max-age'));
-        $this->assertTrue($robots->headers->hasCacheControlDirective('public'));
+        foreach ([$this->get('/login'), $robots] as $reponse) {
+            foreach (['no-cache', 'no-store', 'must-revalidate', 'private'] as $directive) {
+                $this->assertTrue($reponse->headers->hasCacheControlDirective($directive), $directive);
+            }
+        }
         $this->assertStringContainsString('Disallow: /admin', $robots->getContent());
         $this->assertTrue(Route::has('robots'));
     }

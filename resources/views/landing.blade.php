@@ -146,7 +146,7 @@
         </a>
         <div class="landing-nav-actions">
             <a href="{{ route('login') }}" class="l-btn l-btn-outline l-btn-sm">Se connecter</a>
-            <a href="{{ route('login', ['tab' => 'register']) }}" class="l-btn l-btn-primary l-btn-sm">Créer un compte</a>
+            <a href="{{ route('login', ['tab' => 'inscription']) }}" class="l-btn l-btn-primary l-btn-sm">Créer un compte</a>
         </div>
     </nav>
 
@@ -163,7 +163,7 @@
                     <h1 id="landing-title">Votre subvention, <em>du dossier au quitus.</em></h1>
                     <p>Fédérations sportives et de loisirs : déclarez vos activités, préparez votre programme budgétisé et suivez votre dossier jusqu'à l'obtention du quitus de déblocage.</p>
                     <div class="landing-hero-actions">
-                        <a href="{{ route('login', ['tab' => 'register']) }}" class="l-btn l-btn-gold">Créer un compte fédération
+                        <a href="{{ route('login', ['tab' => 'inscription']) }}" class="l-btn l-btn-gold">Créer un compte fédération
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                         </a>
                         <a href="{{ route('login') }}" class="l-btn l-btn-ghost">Se connecter</a>
@@ -260,7 +260,7 @@
                     <h2 id="ctaTitle">Votre fédération n'a pas encore d'accès ?</h2>
                     <p>La création du compte prend quelques minutes. La DSHN valide ensuite votre demande.</p>
                 </div>
-                <a href="{{ route('login', ['tab' => 'register']) }}" class="l-btn l-btn-gold">Créer un compte fédération</a>
+                <a href="{{ route('login', ['tab' => 'inscription']) }}" class="l-btn l-btn-gold">Créer un compte fédération</a>
             </section>
         </div>
     </main>

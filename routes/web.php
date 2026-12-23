@@ -35,10 +35,9 @@ Route::get('/', function () {
 })->name('home');
 
 // Consignes aux moteurs de recherche (resources/robots.txt), servies par l'application pour porter
-// un en-tête de cache explicite : fichier public, conservé une journée.
+// les mêmes en-têtes que les pages (SecurityHeaders), sans mise en cache.
 Route::get('/robots.txt', fn () => response(file_get_contents(resource_path('robots.txt')), 200, [
     'Content-Type' => 'text/plain; charset=UTF-8',
-    'Cache-Control' => 'public, max-age=86400',
 ]))->withoutMiddleware('web')->name('robots');
 
 // Choix du portail après connexion : Quitus (subventions) ou Suivi des talents.
